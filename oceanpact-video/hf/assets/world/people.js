@@ -591,6 +591,22 @@ export function seatedOperator({ helmet = 'white', suit = null } = {}) {
   return P.group;
 }
 
+// pessoa genérica para outros módulos (Task 11: técnicos de END e calibração, supervisor, inspetor): opções de person(),
+// com suit: nome da paleta (ex.: 'orange', 'navy') e vest: cor do colete refletivo (opcional). Devolve { group, pts, setHands }.
+export function worker(o = {}) {
+  const suit = typeof o.suit === 'string' ? { top: MAT[o.suit]() } : o.suit;
+  const W = person({ ...o, suit });
+  if (o.vest) {
+    const prof = TORSO.filter(([, y]) => y >= 0.95 && y <= 1.45).map(([r, y]) => new THREE.Vector2(r + 0.02, y - 0.9)).reverse();
+    const vest = new THREE.LatheGeometry(prof, 14).scale(1, 1, 0.66).applyQuaternion(W.pts.torsoQ).translate(W.pts.pelvis.x, W.pts.pelvis.y, W.pts.pelvis.z);
+    W.group.add(mesh(vest, K.mat(o.vest, { rough: 0.6, emissive: o.vest, ei: 0.12 }), 'colete'));
+    const band = new THREE.CylinderGeometry(0.2, 0.2, 0.035, 14, 1, true).scale(1, 1, 0.68).translate(0, 0.32, 0).applyQuaternion(W.pts.torsoQ).translate(W.pts.pelvis.x, W.pts.pelvis.y, W.pts.pelvis.z);
+    W.group.add(mesh(band, MAT.refl(), 'faixas'));
+  }
+  W.group.name = o.name || 'pessoa';
+  return W;
+}
+
 export function tenderRig() {
   const Tn = person({ suit: { top: MAT.navy() }, helmet: 'white', gear: [], pelvis: [0, 0.9, 0], pitch: 0.2, headPitch: 0.3,
     ankles: { l: [0.15, 0.12, 0.12], r: [-0.15, 0.12, -0.14] }, elbows: { l: [0.7, -0.5, -0.2], r: [-0.7, -0.5, -0.2] } });

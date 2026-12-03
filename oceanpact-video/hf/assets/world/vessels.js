@@ -595,7 +595,8 @@ function knuckleCrane(P, M, o) {
   add(M.dark, gRod([tip[0], tip[1] - 0.3, 0], [tip[0], hookY + 0.6, 0], 0.03, 4), NS);
   add(acc, gBox(0.6, 0.8, 0.4, tip[0], hookY + 0.3, 0)); add(M.dark, new THREE.TorusGeometry(0.22, 0.06, 6, 10, PI * 1.4).rotateZ(-0.6).translate(tip[0], hookY - 0.2, 0), NS);
   if (o.lights) add(M.lamp, gBox(0.3, 0.25, 0.3, kn[0], kn[1] + bw * 0.7, 0), NS);
-  return { kn, tip, T };
+  const hook = V3(tip[0], hookY - 0.42, 0).applyMatrix4(T).toArray();   // fundo da curva do gancho (onde a manilha encaixa)
+  return { kn, tip, T, hook };
 }
 // cúpula de satélite (radome) sobre pedestal
 function dome(P, M, x, y, z, r, postH = 0.8) {
@@ -914,7 +915,7 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   wallKit(P, M, TA, 12.35, [['ring', 3, 0.5, 1.5], ['hose', 6, 0.3, 1.2], ['vent', 1, 0.7, 2.2], ['ring', 15, 0.5, 1.5], ['hose', 12, 0.6, 1.2], ['vent', 17, 0.4, 2.2]]);
   wallKit(P, M, TB, 15.4, [['ring', 5, 0.5, 1.5], ['vent', 2, 0.5, 2.2], ['ring', 13, 0.5, 1.5], ['vent', 16, 0.5, 2.2], ['hose', 19, 0.25, 1.2]]);
   // guindaste offshore de ré (creme) e convés de trabalho
-  knuckleCrane(P, M, { pos: [-20.5, 3.4, 5.2], pedH: 3.8, pedR: 1.35, slew: 0.12, boomL: 8.6, boomA: 0.4, jibL: 6.8, jibRel: -2.72, mat: sup2, band: K.mat(0xe0742c, { rough: 0.55 }), cab: -1, boomW: 1.05, lights: true, houseH: 2.7, houseL: 4.6, houseW: 3.2, roofRail: railC });
+  const aftCrane = knuckleCrane(P, M, { pos: [-20.5, 3.4, 5.2], pedH: 3.8, pedR: 1.35, slew: 0.12, boomL: 8.6, boomA: 0.4, jibL: 6.8, jibRel: -2.72, mat: sup2, band: K.mat(0xe0742c, { rough: 0.55 }), cab: -1, boomW: 1.05, lights: true, houseH: 2.7, houseL: 4.6, houseW: 3.2, roofRail: railC });
   [[-41, -5.4, 0x2f7a4f], [-41, -2.75, 0x2c5f86], [-33.5, -5.4, 0xc98a1f]].forEach(([x, z, c]) => container(P, M, x, 3.4, z, c));
   P.add(M.steel, gBox(3.0, 1.2, 2.0, -27.8, 4.0, -5.2)); P.add(M.galv, gBox(2.9, 0.06, 1.9, -27.8, 4.62, -5.2), NS);   // cesta de carga
   [-1, 1].forEach(s => {
@@ -930,6 +931,7 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   // forma do casco (people.js apoia peças no costado; underwater.js assenta túneis, caixas de mar, hélices e lemes e
   // projeta as cáusticas sobre a própria malha do casco)
   ship.userData.hull = { zs: (x, y) => H.zs(x, y), top: (x) => H.top(x), boot: H.boot, keelAt: (x) => H.keelAt(x), mesh: hm.mesh };
+  ship.userData.crane = { hook: aftCrane.hook };   // gancho do guindaste de ré (ndt.js pendura o peso de teste do 5.2)
   return ship;
 }
 // nicho da âncora: moldura, fundo escuro, âncora tipo Hall alojada e escorrido

@@ -117,6 +117,14 @@ export function boomSegment(crane) {
   return [foot, [foot[0] + h * c, foot[1] + v, foot[2] - h * s]];
 }
 
+// 5.1–5.4: pontos dos ensaios no navio atracado (x proa, y cima, z boreste); ndt.js monta as peças neles e test_ndt confere
+const NDT_AT = {
+  crack: [-40.37, 3.991, -9.452],   // 5.1 trinca na margem de cima do cordão do 1.1 (face interna da borda falsa de bombordo)
+  screen: [-39.2, 3.76, -9.0],      // 5.1 linha de base da tela do aparelho de ultrassom, sobre a maleta
+  cell: [-15.77, 5.95, 4.63],       // 5.2 célula de carga no gancho do guindaste de ré (vessels.js › userData.crane)
+  gauge: [-25.85, 4.66, -7.65],     // 5.3 centro do mostrador do manômetro na bomba comparadora
+  davit: [-7.9, 11.0, -4.75],       // 5.4 coluna do turco de ré da baleeira de bombordo
+};
 // pontos-chave do mundo (consumidos pelos módulos 3D, pelo HUD e pelos testes)
 export const SPOTS = {
   berth: [BERTH.x, 0, BERTH.z],
@@ -133,7 +141,8 @@ export const SPOTS = {
   coat: [1.44, 4.5, -13], paint: [1.44, 7.0, -17.5],                  // 2.3, 2.1 costado de bombordo, trecho enquadrado das frentes (COAT)
   deckRepair: [10, SHIP.deckY, 34],                                   // 2.4
   bowThruster: [15.03, -2.4, -38.75], seaChest: [21.5, -1.75, 0.1], propeller: [15.4, -3.5, 45],   // 2.2: túneis, caixas de mar e hélice de boreste
-  ndt: [3.8, 3.5, 34.2], loadTest: [18, 8, 40], gauge: [2.9, 4.6, 28], davit: [2, 12, -12],   // 5.1–5.4
+  ndt: shipToWorld(...NDT_AT.crack), utScreen: shipToWorld(...NDT_AT.screen), loadTest: shipToWorld(...NDT_AT.cell),   // 5.1–5.4
+  gauge: shipToWorld(...NDT_AT.gauge), davit: shipToWorld(...NDT_AT.davit),
 };
 // envelopes dos equipamentos do cais (quayside.js), para o teste de câmera: [[xmin,ymin,zmin],[xmax,ymax,zmax]]
 // caminhão-tanque: x local de −9,35 (armário traseiro) a +9,05 (para-choque da cabine), 2,6 m de largura, 4,6 m de altura
@@ -316,6 +325,9 @@ export function sunDirAt(s) {
 }
 
 // ---------- câmera: chaves [t, pos, alvo, fov] em spline de Hermite no tempo; segmentos separados nos CUTS ----------
+const SL = (x, y, z) => shipToWorld(x, y, z);   // chave de câmera dada no navio atracado
+// chave dada no navio, com o alvo a ≥ 1,4 m na mesma linha de visada (nas macros o assunto fica perto; o alvo segue à frente dele)
+const AIM = (t, pos, subj, fov, d = 1.4) => { const P = SL(...pos), Q = SL(...subj), v = Q.map((q, i) => q - P[i]), l = Math.hypot(...v); return [t, P, P.map((p, i) => p + v[i] * Math.max(1, d / l)), fov]; };
 const CAM = [
   // Ato 1 · debaixo d'água desde o início (coberto pelo preto da abertura); em 0:08 a linha do símbolo vira a superfície
   [0, [64, -1.6, -38], [58, -1.7, 10], 50],
@@ -386,15 +398,19 @@ const CAM = [
   [100.4, [-24, 30, 46], [4, 2, 10], 42],          // clímax: sobe e recua pelo sudoeste, olhando cais e navio
   [104.0, [-100, 80, -100], [8, 0, 4], 40],
   [108.0, [-150, 120, -150], [10, 0, 0], 38],
-  // Ato 5 · corte por forma (esfera → ponto do ensaio) em 1:48
-  [108.0, [-0.4, 6.0, 37.4], [3.8, 3.5, 34.2], 32], // 5.1 partículas magnéticas e ultrassom (macro)
-  [110.8, [-0.4, 5.6, 36.4], [3.8, 3.5, 34.4], 32],
-  [111.6, [-10, 12, 54], [16, 8, 38], 40],         // 5.2 teste de carga
-  [113.6, [-8, 11, 50], [17, 8, 40], 40],
-  [114.4, [-0.6, 5.6, 29.6], [2.9, 4.6, 28], 30],  // 5.3 calibração (macro)
-  [115.6, [-0.8, 5.6, 29.2], [2.9, 4.6, 28], 30],
-  [117.0, [-12, 15, -4], [2, 12, -12], 40],        // 5.4 baleeira e turco
-  [118.8, [-14, 16, -8], [2, 12, -13], 40],
+  // Ato 5 · corte por forma (esfera → ponto do ensaio) em 1:48; até 1:59 a câmera anda com o navio (rideShip)
+  AIM(108.0, [-40.42, 4.38, -8.84], NDT_AT.crack, 24),          // 5.1 macro: yoke na solda do 1.1, partículas convergem para a trinca
+  AIM(109.7, [-40.39, 4.36, -8.95], NDT_AT.crack, 20),
+  AIM(109.7, [-39.2, 4.38, -8.55], NDT_AT.screen, 14),          // corte por forma: linha da trinca → linha de base do ultrassom
+  AIM(110.1, [-39.2, 4.46, -8.45], NDT_AT.screen, 16),          // o eco da falha sobe quando a sonda chega à trinca
+  AIM(110.75, [-39.9, 7.1, -7.85], [-39.85, 3.7, -9.15], 26),   // sobe no corredor de bombordo: tela, cabo, sonda na solda e o yoke na trinca
+  AIM(111.45, [-34, 8.6, -7.0], [-26, 4.5, -4.0], 30),          // por cima dos contêineres, virando para o guindaste de ré
+  AIM(112.05, [-24.5, 8.2, -3.5], [-15.8, 5.0, 4.6], 24),       // 5.2 teste de carga: bolsa d'água no gancho, área isolada
+  AIM(113.6, [-23.0, 7.6, -2.4], [-15.8, 5.05, 4.6], 24),
+  AIM(114.4, [-26.45, 5.35, -8.4], NDT_AT.gauge, 24),           // 5.3 calibração (macro, pelo corredor de bombordo)
+  AIM(115.6, [-26.4, 5.13, -8.2], NDT_AT.gauge, 20),          // acima do cabeço de amarração de ré (convés + 0,85 m)
+  AIM(117.0, [-14.5, 12.8, -13.5], [-7.6, 11.0, -5.4], 36),     // 5.4 baleeira e turco (por fora do costado de bombordo)
+  AIM(118.8, [-13.2, 12.4, -12.3], [-7.7, 11.0, -5.2], 34),
   [120.6, [40, 26, 110], [14, 6, 0], 40],          // selos (mundo claro por cima); a câmera vai para a partida
   [124.0, [80, 20, 112], [16, 6, -4], 40],
   [128.0, [96, 16, 86], [34, 6, -18], 40],
@@ -415,6 +431,16 @@ function tangent1(seg, j, get) {
 function tangent(seg, j, c) {
   return Array.isArray(seg[j][c]) ? seg[j][c].map((_, i) => tangent1(seg, j, k => k[c][i])) : tangent1(seg, j, k => k[c]);
 }
+// ponto do navio parado → mesmo ponto com balanço e arfagem (como world.js põe o casco: rotação YXZ = Ry·Rx(roll)·Rz(pitch))
+export function rideShip(p, ship, bob) {
+  const dx = p[0] - ship.x, dz = p[2] - ship.z, cy = Math.cos(ship.ry), sy = Math.sin(ship.ry);
+  const x = cy * dx - sy * dz, y = p[1], z = sy * dx + cy * dz;                       // mundo → navio
+  const cz = Math.cos(bob.pitch), sz = Math.sin(bob.pitch), cx = Math.cos(bob.roll), sx = Math.sin(bob.roll);
+  const x1 = cz * x - sz * y, y1 = sz * x + cz * y;                                    // arfagem (z do navio)
+  const y2 = cx * y1 - sx * z, z2 = sx * y1 + cx * z;                                  // balanço (x do navio)
+  return [ship.x + cy * x1 + sy * z2, y2 + bob.heave, ship.z - sy * x1 + cy * z2];    // navio → mundo
+}
+export const camPathAt = (t) => camAt(t);   // trajeto das chaves (antes de acompanhar o navio)
 function camAt(t) {
   let seg = SEGS[0]; for (const s of SEGS) if (t >= s[0][0]) seg = s;
   let i = 0; while (i < seg.length - 2 && t > seg[i + 1][0]) i++;
@@ -490,9 +516,38 @@ function frontAt(t, F) {
 }
 export const hullCoatAt = (t) => ({ treat: frontAt(t, COAT.treat), paint: frontAt(t, COAT.paint) });
 
+// ---------- 5.1–5.4 inspeções e ensaios (ndt.js) ----------
+export const INSPECT = {
+  at: NDT_AT,
+  show: [107.0, 121.0],                                    // peças do ato 5 no convés (fora disso nada é desenhado)
+  ride: [108.0, 118.8, 119.6],                             // a câmera anda com o navio (macros sem tremer com o balanço)
+  pm: { conv: [108.25, 109.45] },                          // partículas magnéticas convergem para a trinca
+  ut: { cut: CUTS.find(c => c > 109 && c < 110.2), scan: [109.75, 110.45], flaw: [0.5, 0.86] },   // sonda anda pela solda; eco sobe na trinca
+  load: { fill: [111.6, 113.2], hold: [113.2, 113.45] },   // bolsa d'água enche; carga mantida
+  gauge: { pump: [114.15, 114.55], step: 114.3, target: 0.625, zeta: 0.35, omega: 14, ok: [115.25, 115.5] },
+  davit: { scan: [116.3, 117.95], ok: [118.0, 118.3] },
+};
+export function inspectAt(t) {
+  const P = INSPECT, sm = (a) => smoother(range(t, a[0], a[1]));
+  const probe = sm(P.ut.scan), echo = smooth(range(probe, P.ut.flaw[0], P.ut.flaw[1]));
+  // manômetro: resposta de 2ª ordem subamortecida ao degrau de pressão da bomba (passa do valor, oscila e assenta)
+  const G = P.gauge, tau = t - G.step, wn = G.omega, wd = wn * Math.sqrt(1 - G.zeta ** 2), a = G.zeta * wn;
+  const needle = tau <= 0 ? 0 : G.target * (1 - Math.exp(-a * tau) * (Math.cos(wd * tau) + a / wd * Math.sin(wd * tau)));
+  return {
+    pm: { conv: sm(P.pm.conv) },
+    ut: { probe, echo },
+    load: { fill: sm(P.load.fill), hold: sm(P.load.hold) },
+    gauge: { needle, ref: G.target * smooth(range(t, G.pump[0], G.pump[1])), ok: smooth(range(t, G.ok[0], G.ok[1])), stroke: range(t, G.pump[0], G.pump[1]) },
+    davit: { scan: sm(P.davit.scan), ok: smooth(range(t, P.davit.ok[0], P.davit.ok[1])) },
+  };
+}
+
 export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
-  const cam = camAt(t), ship = shipAt(t), tug = tugAt(t, ship), flows = flowsAt(t);
+  const ship = shipAt(t), tug = tugAt(t, ship), flows = flowsAt(t), moving = 1 - ship.moored;
+  const bob = { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) };
+  const cam = camAt(t), R = INSPECT.ride, ride = t >= R[0] && t < R[2] ? 1 - smooth(range(t, R[1], R[2])) : 0;
+  if (ride > 0) for (const k of ['pos', 'target']) { const q = rideShip(cam[k], ship, bob); cam[k] = cam[k].map((v, i) => lerp(v, q[i], ride)); }
   const xray = win(t, 37, 39.6, 67.4, 69), sweepX = t < 36.2 ? -1e4 : t > 39.8 ? 1e4 : lerp(-70, 70, smoother(range(t, 36.2, 39.8)));
   const svc = {}, safety = {};
   for (const b of SERVICES) {
@@ -503,12 +558,11 @@ export function stateAt(t) {
   safety['4.1'] = Math.max(safety['4.1'], win(t, 83.6, 84.2, 92.4, 93.0));    // área isolada enquanto o guincho está suspenso
   safety['4.3'] = Math.max(safety['4.3'], win(t, 91.8, 92.4, 96.8, 97.4));    // área de operação da reach stacker
   const thrusters = win(t, 15.4, 16, 19.6, 20.2) + smooth(range(t, 123.6, 124.2));
-  const moving = 1 - ship.moored;
   return {
     t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 5,
     cam,
     ship, tug, crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
-    bob: { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) },
+    bob,
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)
     xray, neon: win(t, 36.2, 36.8, 39.4, 40.6),                         // brilho do wireframe durante a varredura
@@ -518,7 +572,7 @@ export function stateAt(t) {
     hullCut: t < 36.2 ? -1e4 : t <= 39.8 ? sweepX : xray > 0.0005 ? lerp(-70, 70, xray) : -1e4,
     dusk: smoother(range(t, 119, 129)), dawn: 1 - smooth(range(t, 24, 40)),
     hullCoat: hullCoatAt(t),
-    flows, svc, safety, thrusters,
+    flows, svc, safety, thrusters, inspect: inspectAt(t),
     climax: win(t, 99, 100.2, 107.4, 108.4), seals: win(t, 119, 119.6, 123.6, 124.4), sign: smooth(range(t, 130, 131)),
   };
 }

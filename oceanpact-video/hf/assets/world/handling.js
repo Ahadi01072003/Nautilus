@@ -19,7 +19,7 @@ const PLAN = [82.6, 84.0, 92.4, 93.4], GUIDES = [89.4, 90.2, 93.2, 94.2], MODULE
 const fade = (t, [a, b, c, d]) => K.smooth(K.range(t, a, b)) * (1 - K.smooth(K.range(t, c, d)));
 const FOUND = { c: [-32, SHIP.deckY + 0.44, 2], half: [0.85, 0.65] };   // topo da fundação (local do navio) e meia-planta do guincho
 
-function trafficCone() {
+export function trafficCone() {
   const g = new THREE.Group();
   const o = K.mat(0xff5a14, { rough: 0.55 }), w = K.mat(0xf2f2ee, { rough: 0.4, emissive: 0xffffff, ei: 0.05, night: 0.6 });
   const base = K.box(0.4, 0.04, 0.4, K.mat(0x1a1a1a, { rough: 0.8 })); base.position.y = 0.02; g.add(base);

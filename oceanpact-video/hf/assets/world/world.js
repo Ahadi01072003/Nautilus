@@ -16,6 +16,7 @@ import { xray } from './xray.js';
 import { people } from './people.js';
 import { underwater } from './underwater.js';
 import { handling } from './handling.js';
+import { ndt } from './ndt.js';
 import { SHIP, UNDERWATER, shipToWorld, sunDirAt } from './director.js';
 
 const C = (h) => new THREE.Color(h);
@@ -137,6 +138,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   navMats = navMats.map(X.cloneOf);                       // o navio passou a usar cópias dos materiais
   const U = register(underwater(tex, { ship: parcel, diver: P.at.diver, diverRig: P.rigs.diver }));   // abertura submersa e 2.2 (apêndices fora do raio-X)
   const H = register(handling(tex, { ship: parcel }));   // movimentação 4.1–4.4 (depois do raio-X: cargas no convés sem gêmeos)
+  const N = register(ndt(tex, { ship: parcel }));        // inspeções e ensaios 5.1–5.4 (depois do raio-X; tudo no grupo do navio)
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
@@ -230,9 +232,9 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   const pv = new THREE.Vector3();
   const project = (x, y, z) => { pv.set(x, y, z).project(camera); return { x: (pv.x * 0.5 + 0.5) * width, y: (-pv.y * 0.5 + 0.5) * height, visible: pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 }; };
-  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors, ...U.anchors, ...H.anchors } };
+  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors, ...U.anchors, ...H.anchors, ...N.anchors } };
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
   const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.16 * (s.wet ?? 0) + 0.12 * s.climax;   // debaixo d'água a janela de Snell, os faróis e as varreduras brilham
   const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon - 0.1 * (s.wet ?? 0);
-  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, handling: H, tex };
+  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, handling: H, ndt: N, tex };
 }

@@ -2,7 +2,7 @@
 // O casco do Parcel dos Reis é o mapa de alturas medido do modelo (tools/colliders/parcel.json,
 // gerado por tools/probe_collider.cjs). Entrar no casco só é permitido no raio-X (xray > 0,5).
 import fs from 'node:fs';
-import { stateAt, toShipLocal, boomSegment, QUAY, TUG_BOX, BUILDINGS, QUAY_GEAR, cargoAt, stackerAt, forkliftAt, shipToWorld, STACKER, CARGO, SHIP } from '../hf/assets/world/director.js';
+import { stateAt, toShipLocal, boomSegment, QUAY, TUG_BOX, BUILDINGS, QUAY_GEAR, cargoAt, stackerAt, forkliftAt, shipToWorld, STACKER, CARGO, SHIP, SPOTS, INSPECT, rideShip } from '../hf/assets/world/director.js';
 import { DURATION } from '../hf/assets/world/timeline.js';
 
 let fails = 0;
@@ -75,6 +75,18 @@ for (let i = 78 * 30; i <= 104 * 30; i++) {
 }
 ok(kit.length === 0, `câmera fora das máquinas e cargas do ato 4 (${kit.length ? kit.length + ' amostras, a partir de ' + kit[0] : 'ok'})`);
 ok(unseen.length === 0, `assunto de cada beat do ato 4 no quadro (${unseen.length ? unseen.length + ' amostras, a partir de ' + unseen[0] + ' até ' + unseen[unseen.length - 1] : 'ok'})`);
+// 5.1–5.4: o ensaio de cada beat no quadro (câmera e ponto andam com o balanço do navio); 5.1 e 5.3 são macros (spec §Movimento)
+const SUB5 = INSPECT && rideShip ? [[108.1, INSPECT.ut.cut - 0.04, '5.1 trinca', SPOTS.ndt, 0.9], [INSPECT.ut.cut + 0.02, 110.1, '5.1 tela do ultrassom', SPOTS.utScreen, 1.4],
+  [111.9, 113.6, '5.2 célula de carga', SPOTS.loadTest, 30], [114.6, 115.6, '5.3 manômetro', SPOTS.gauge, 1.2], [117.0, 118.8, '5.4 turco', SPOTS.davit, 30]] : [];
+const unseen5 = [], far5 = [];
+for (let i = 108 * 30; i <= 119 * 30; i++) {
+  const t = i / 30, s = stateAt(t), sub = SUB5.find(([a, b]) => t >= a && t <= b); if (!sub) continue;
+  const p = rideShip(sub[3], s.ship, s.bob);
+  if (!inFrame(s.cam, p)) unseen5.push(`${t.toFixed(2)} (${sub[2]})`);
+  if (Math.hypot(...v3.sub(p, s.cam.pos)) > sub[4]) far5.push(`${t.toFixed(2)} (${sub[2]} a ${Math.hypot(...v3.sub(p, s.cam.pos)).toFixed(2)} m)`);
+}
+ok(SUB5.length === 5 && unseen5.length === 0, `ensaio de cada beat do ato 5 no quadro (${unseen5.length ? unseen5.length + ' amostras, a partir de ' + unseen5[0] + ' até ' + unseen5[unseen5.length - 1] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
+ok(SUB5.length === 5 && far5.length === 0, `macros do ato 5: trinca a < 0,9 m, tela a < 1,4 m, manômetro a < 1,2 m (${far5.length ? far5.length + ' amostras, a partir de ' + far5[0] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
 ok(hull.length === 0, `câmera fora do casco quando não há raio-X (${fmt(hull)})`);
 ok(under.length === 0, `câmera abaixo d’água só com under > 0,5 (${fmt(under)})`);
 ok(quay.length === 0, `câmera acima do cais (${fmt(quay)})`);

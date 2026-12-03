@@ -73,8 +73,9 @@ export const SERVICES = BEATS.filter(b => b.code);
 
 // Instantes de match cut, em que a câmera pode saltar de um quadro para o outro:
 // 0:08 — o símbolo vira linha d'água e o plano passa para baixo d'água (a câmera já está lá: sem salto);
-// 1:48 — corte por forma do clímax para o macro do ensaio (esfera de zona → ponto do ensaio, nos títulos).
-export const CUTS = [8, 108];
+// 1:48 — corte por forma do clímax para o macro do ensaio (esfera de zona → ponto do ensaio, nos títulos);
+// 1:49,7 — corte por forma no 5.1: a linha da trinca nas partículas magnéticas vira a linha de base do ultrassom.
+export const CUTS = [8, 108, 109.7];
 
 // Eventos de áudio (preenchidos na Task 15).
 export const audioEvents = () => [];

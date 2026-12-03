@@ -46,6 +46,9 @@ function softPoints(n, color, { additive = true, ring = 0 } = {}) {
   return p;
 }
 
+// pontos suaves para outros módulos (ex.: partículas magnéticas do 5.1): posição, aSize (m) e aAlpha por vértice
+export const glowPoints = (n, color, opts) => softPoints(n, color, opts);
+
 // ---------- faíscas de solda/esmeril: cabeças brilhantes com rastro, gravidade e um quique no piso ----------
 export function sparks({ seed = 1, rate = 1, color = 0xff6a1a, origin = [0, 1, 0], floorY = 0, count = 140, speed = 5, cone = 0.9, dir = [0, 1, 0], light = true } = {}) {
   const R = K.rng(seed), P = [];
