@@ -1,0 +1,13 @@
+{
+  "name": "oceanpact-video-estaleiro",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Vídeo institucional de serviços de estaleiro OceanPact LOG (3D procedural + HyperFrames)",
+  "scripts": {
+    "test": "for t in tools/test_*.mjs tools/test_*.cjs; do [ -e \"$t\" ] || continue; echo \"== $t\"; node \"$t\" || exit 1; done; for t in tools/test_*.py; do [ -e \"$t\" ] || continue; echo \"== $t\"; python3 \"$t\" || exit 1; done",
+    "smoke": "bash tools/smoke.sh"
+  },
+  "devDependencies": {
+    "hyperframes": "^0.10.10"
+  }
+}

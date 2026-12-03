@@ -1,0 +1,120 @@
+// Contrato do HyperFrames (adaptado do exemplo path-traced-3d, modo raster):
+// setup numa promessa em window.__hf.buildReady; cada quadro é desenhado só no hf-seek, a partir do tempo.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { createWorld } from './world.js';
+import { stateAt, T } from './director.js';
+import { createHud } from './hud.js';
+
+const READY_KEY = 'estaleiro-world';
+const root = document.querySelector('[data-composition-id]');
+const canvas = document.getElementById('world');
+const width = Number(root.dataset.width), height = Number(root.dataset.height);
+const vars = window.__hyperframes?.getVariables?.() ?? {};
+const quality = vars.quality === 'final' ? 'final' : 'preview';
+const scale = quality === 'final' ? 1 : 0.5;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(scale);
+renderer.setSize(width, height, false);
+renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+let world, composer, bloom, gtao, grade, hud, shownTime = null;
+// Math.random com semente durante a construção (ruído do GTAO idêntico em todos os workers de render)
+function withSeededRandom(seed, build) {
+  const nativeRandom = Math.random; let st = seed >>> 0;
+  Math.random = () => { st = (st + 0x6d2b79f5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return build(); } finally { Math.random = nativeRandom; }
+}
+// etalonagem final: contraste suave, split-tone (sombras azul-petróleo, altas luzes âmbar), vinheta e grão determinístico
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1920, 1080) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uGrain; uniform vec2 uRes; varying vec2 vUv;
+    float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(c, c * vec3(0.93, 1.0, 1.04), (1.0 - l) * 0.35);           // sombras levemente azul-petróleo
+      c = mix(c, c * vec3(1.04, 1.01, 0.95), l * 0.30);                  // altas luzes levemente âmbar
+      c = (c - 0.5) * 1.06 + 0.5;                                          // contraste
+      vec2 d = vUv - 0.5; c *= 1.0 - uVig * smoothstep(0.25, 0.85, length(d * vec2(1.0, 0.85)));
+      float g = hash(floor(vUv * uRes) + floor(uTime * 60.0) * 1.7) - 0.5; c += g * uGrain;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+};
+const pixel = new Uint8Array(4);
+function waitForGpu() { const gl = renderer.getContext(); renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }
+
+async function setup() {
+  world = await createWorld(renderer, { width, height, quality });
+  hud = createHud(root, world.hudExtra);
+  window.__hudExtra = world.hudExtra; // leitura para ferramentas de verificação (tools/), não afeta o render
+  const rt = new THREE.WebGLRenderTarget(width * scale, height * scale, { type: THREE.HalfFloatType, samples: quality === 'final' ? 4 : 2 });
+  composer = new EffectComposer(renderer, rt);
+  composer.setPixelRatio(scale); composer.setSize(width, height);
+  composer.addPass(new RenderPass(world.scene, world.camera));
+  gtao = withSeededRandom(7, () => new GTAOPass(world.scene, world.camera, width * scale, height * scale));
+  gtao.updateGtaoMaterial({ radius: 3.5, distanceExponent: 1.6, thickness: 2.5, scale: 1.0, samples: quality === 'final' ? 16 : 10 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: quality === 'final' ? 16 : 8 });
+  gtao.blendIntensity = 0; gtao.enabled = false;
+  composer.addPass(gtao);
+  bloom = new UnrealBloomPass(new THREE.Vector2(width * scale, height * scale), 0.3, 0.5, 0.97);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  grade = new ShaderPass(GradeShader); grade.uniforms.uRes.value.set(width * scale, height * scale);
+  composer.addPass(grade);
+  const s = stateAt(0); world.update(s);
+  await renderer.compileAsync(world.scene, world.camera);
+  // aquece os shaders de todas as fases (folha, wire, real, entardecer) antes do primeiro quadro
+  for (const t of [0, 14, 21, 30, 42, 52, 70, 82, 92, 99, 108, 112]) { applyPost(stateAt(t)); composer.render(); }
+  waitForGpu();
+}
+
+function applyPost(s) {
+  world.update(s);
+  bloom.strength = world.bloomFor(s);
+  bloom.threshold = world.bloomThreshold(s);
+  // oclusão ambiente só no mundo real (depois da varredura), entrando suavemente
+  const ao = Math.max(0, Math.min(1, (s.t - (T.real[0] + 1.8)) / 1.2));
+  gtao.enabled = ao > 0; gtao.blendIntensity = 0.95 * ao * ao * (3 - 2 * ao);
+  grade.uniforms.uTime.value = s.t;
+  hud.update(s, world.project);
+  grade.uniforms.uVig.value = 0.18 + 0.2 * s.real;
+}
+
+function draw(time) {
+  if (time === shownTime) return;
+  shownTime = null;
+  const s = stateAt(time);
+  applyPost(s);
+  composer.render();
+  waitForGpu();
+  shownTime = time;
+}
+
+const ready = setup();
+// depuração: câmera livre para inspecionar modelos (não usada no render)
+window.__debugShot = (time, pos, target, fov = 30) => { const s = stateAt(time); applyPost(s); world.camera.position.set(...pos); world.camera.lookAt(...target); world.camera.fov = fov; world.camera.updateProjectionMatrix(); composer.render(); waitForGpu(); };
+window.__hf = window.__hf || {};
+window.__hf.buildReady = window.__hf.buildReady || {};
+window.__hf.buildReady[READY_KEY] = ready;
+let queue = ready;
+window.addEventListener('hf-seek', (event) => {
+  const { time } = event.detail;
+  queue = queue.catch(() => {}).then(() => ready).then(() => draw(time));
+  event.detail.waitUntil(queue);
+});
+// visualização fora do HyperFrames (debug): ?t=12
+const qt = new URLSearchParams(location.search).get('t');
+if (qt !== null && !window.__hyperframes) ready.then(() => draw(Number(qt)));

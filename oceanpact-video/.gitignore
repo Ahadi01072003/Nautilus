@@ -1,0 +1,12 @@
+node_modules/
+out/
+frames/
+# material do cliente e referências de terceiros: o repositório é público, ficam só locais
+source/*.pdf
+source/ref/
+source/fotos/
+# gerados
+hf/assets/world.mp4
+hf/assets/audio/*.wav
+hf/assets/audio/events_rendered.json
+*.hold

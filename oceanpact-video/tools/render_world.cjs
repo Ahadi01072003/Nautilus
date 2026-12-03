@@ -1,0 +1,37 @@
+// node tools/render_world.cjs <outDir> <startFrame> <endFrame> <fps> [final]
+// Renderiza a camada 3D + HUD (index-3d.html) quadro a quadro, disparando hf-seek como o HyperFrames.
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', 'hf');
+const [out, f0, f1, fps, q] = [process.argv[2], +process.argv[3], +process.argv[4], +process.argv[5], process.argv[6]];
+const final = q === 'final';
+const READY_KEY = process.env.READY_KEY || 'estaleiro-world';
+fs.mkdirSync(out, { recursive: true });
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.ttf': 'font/ttf', '.css': 'text/css' };
+const srv = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+  fs.readFile(p, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); res.end(d); });
+}).listen(0, async () => {
+  const port = srv.address().port;
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => console.log('[pageerror]', e.message));
+  await page.addInitScript((fin) => { window.__hyperframes = { getVariables: () => ({ quality: fin ? 'final' : 'preview' }) }; }, final);
+  const t0 = Date.now();
+  await page.goto(`http://localhost:${port}/index-3d.html`, { waitUntil: 'load', timeout: 600000 });
+  await page.waitForFunction((k) => window.__hf?.buildReady?.[k], READY_KEY, { timeout: 900000 });
+  await page.evaluate((k) => window.__hf.buildReady[k], READY_KEY);
+  console.log(`[${f0}-${f1}] setup ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  const ts = Date.now();
+  // INTERLEAVE=1: primeiro os quadros pares (uma versão de 30 fps completa sai na metade do tempo), depois os ímpares
+  const order = []; if (process.env.INTERLEAVE) { for (let f = f0; f < f1; f++) if (f % 2 === 0) order.push(f); for (let f = f0; f < f1; f++) if (f % 2 === 1) order.push(f); } else for (let f = f0; f < f1; f++) order.push(f);
+  for (const f of order) {
+    const name = path.join(out, `f${String(f).padStart(5, '0')}.jpg`);
+    if (fs.existsSync(name)) continue; // retoma de onde parou
+    await page.evaluate(async (time) => { let p; window.dispatchEvent(new CustomEvent('hf-seek', { detail: { time, waitUntil: (q) => { p = q; } } })); await p; }, f / fps);
+    await page.screenshot({ path: name, type: 'jpeg', quality: 93 });
+    if ((f - f0) % 30 === 0) console.log(`[${f0}-${f1}] quadro ${f} · ${((Date.now() - ts) / 1000 / (f - f0 + 1)).toFixed(2)} s/quadro`);
+  }
+  console.log(`[${f0}-${f1}] pronto em ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  await b.close(); srv.close();
+});
