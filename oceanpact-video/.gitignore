@@ -13,3 +13,4 @@ hf/assets/audio/events_rendered.json
 # artefatos do CLI do HyperFrames (check, snapshot)
 hf/.hyperframes/
 hf/snapshots/
+__pycache__/

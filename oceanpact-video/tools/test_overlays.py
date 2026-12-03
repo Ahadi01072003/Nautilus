@@ -25,7 +25,7 @@ TL = json.loads((HF / 'assets' / 'timeline.json').read_text())
 TR = json.loads((HF / 'assets' / 'tracks.json').read_text())
 W, H, M = 1920, 1080, 48
 SAFE = (W * 0.1, H * 0.1, W * 0.9, H * 0.9)          # área segura de título (80%)
-GENERATED = {'assets/world.mp4'}                     # camada 3D codificada pela Task 16 (git-ignored)
+GENERATED = {'assets/world.mp4', 'assets/audio/trilha.wav'}   # camada 3D (Task 16) e trilha (tools/make_audio.py), git-ignored
 
 # ---- index.html e composições no contrato ----
 idx = (HF / 'index.html').read_text() if (HF / 'index.html').exists() else ''

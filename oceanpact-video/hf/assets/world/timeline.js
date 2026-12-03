@@ -80,5 +80,114 @@ export const CUTS = [8, 108, 109.7];
 // Áreas da tela reservadas aos títulos HyperFrames ({ id, t0, t1, rect: [x0, y0, x1, y1] } em px de 1920×1080): quem as
 // mede e grava em timeline.json › reserved é tools/make_overlays.py; as etiquetas 3D (hud.js) desviam delas.
 
-// Eventos de áudio (preenchidos na Task 15).
-export const audioEvents = () => [];
+// ---- Áudio (tools/make_audio.py, via timeline.json › events e › audioEnv) ----
+// Um evento por som: { t, kind, gain, dur?, variant?, pan?, src, ref }. t é o ponto de sincronia (a batida, o pico do
+// whoosh — ou o início, na varredura 'scan' —, o fim do riser, o início de um som contínuo). Fontes: 'motion' (uma por animação dos títulos, motionEvents de
+// tools/make_overlays.py), 'hud' (um tique por etiqueta 3D que entra), 'beat' (roteiro: risers antes das revelações,
+// impacto do clímax, varreduras, ensaios do ato 5) e '3d' (mundo: água, solda, guindaste, mergulho, cabos, câmera).
+// O diretor entra como parâmetro D (timeline.js não importa o diretor: ele é que importa a timeline).
+export const SFX_KINDS = ['whoosh', 'tick', 'riser', 'impact', 'stamp', 'hum', 'bubbles', 'weld', 'crane', 'water', 'clank', 'splash', 'underwater_in', 'underwater_out'];
+export const MOTION_SFX = {
+  spark: { kind: 'weld', gain: 0.2, dur: 2.4, variant: 'sizzle' },   // termina 0,1 s antes da ignição (respiro)
+  ignite: { kind: 'impact', gain: 0.5, variant: 'soft' },
+  symbol: { kind: 'whoosh', gain: 0.35, dur: 0.9, variant: 'air' },
+  stretch: { kind: 'whoosh', gain: 0.42, dur: 1.2, variant: 'long' },
+  line: { kind: 'tick', gain: 0.32, variant: 'line' },
+  reveal: { kind: 'whoosh', gain: 0.5, dur: 0.9 },
+  word: { kind: 'tick', gain: 0.24, variant: 'word' },
+  'word-out': { kind: 'whoosh', gain: 0.1, dur: 0.35, variant: 'soft' },
+  sphere: { kind: 'tick', gain: 0.4, variant: 'spark' },
+  iris: { kind: 'impact', gain: 0.62 },
+  land: { kind: 'tick', gain: 0.38, variant: 'land' },
+  'world-in': { kind: 'whoosh', gain: 0.45, dur: 0.6, variant: 'air' },
+  node: { kind: 'tick', gain: 0.18, variant: 'node' },
+  seal: { kind: 'stamp', gain: 0.68 },
+  'world-out': { kind: 'whoosh', gain: 0.4, dur: 0.6, variant: 'air' },
+  pillar: { kind: 'tick', gain: 0.38, variant: 'pillar' },
+  curtain: { kind: 'whoosh', gain: 0.36, dur: 0.9, variant: 'long' },
+  logo: { kind: 'impact', gain: 0.55, variant: 'soft' },
+};
+const RISERS = [[36.2, 1.4], [99.4, 1.9], [108.0, 0.6], [118.85, 1.2], [129.8, 1.0]];   // [fim (revelação), duração]
+
+// janelas em que f(t) > lim, amostrando a cada dt: [[t0, t1], ...]
+function windows(f, t0, t1, lim = 0.5, dt = 0.02) {
+  const out = []; let a = null;
+  for (let t = t0; t <= t1 + 1e-9; t += dt) { const on = f(t) > lim; if (on && a === null) a = t; if (!on && a !== null) { out.push([a, t]); a = null; } }
+  if (a !== null) out.push([a, t1]);
+  return out.map(([a, b]) => [+a.toFixed(3), +b.toFixed(3)]);
+}
+
+export function audioEvents(motionEvents = [], D = null) {
+  const ev = [];
+  const add = (t, kind, o = {}) => { const e = { t: +(+t).toFixed(3), kind, gain: 0.5, ...o }; if (e.dur !== undefined) e.dur = +(+e.dur).toFixed(3); ev.push(e); };
+  // 1) uma por animação de motion
+  for (const m of motionEvents) { const s = MOTION_SFX[m.kind]; if (s) add(m.t, s.kind, { ...s, src: 'motion', ref: `${m.kind}:${m.id}` }); }
+  // 2) um tique por etiqueta 3D, quando o ponto acende (hud.js: entrada em t0 + 0,2 s)
+  for (const b of SERVICES) add(b.t0 + 0.2, 'tick', { gain: 0.36, variant: 'hud', src: 'hud', ref: b.code });
+  // 3) roteiro
+  for (const [t, dur] of RISERS) add(t, 'riser', { gain: 0.42, dur, src: 'beat', ref: `riser@${t}` });
+  add(99.4, 'impact', { gain: 0.95, variant: 'deep', src: 'beat', ref: 'climax' });
+  add(36.2, 'whoosh', { gain: 0.4, dur: 3.6, variant: 'scan', src: 'beat', ref: 'xray-in' });     // varredura do raio-X (diretor: 36,2–39,8)
+  add(67.4, 'whoosh', { gain: 0.3, dur: 1.6, variant: 'scan', src: 'beat', ref: 'xray-out' });     // casco real volta (67,4–69)
+  add(CUTS[2], 'whoosh', { gain: 0.26, dur: 0.4, variant: 'soft', src: 'beat', ref: 'cut-ut' });
+  add(7.6, 'underwater_in', { gain: 0.5, src: 'beat', ref: 'abertura' });
+  if (!D) return ev.sort((a, b) => a.t - b.t);
+  const { stateAt, ZONES, INSPECT: I, LIFTS, STACKER, FORKLIFT } = D;
+  for (const [k, z] of Object.entries(ZONES)) add(z.t, 'tick', { gain: 0.3, variant: 'zone', src: 'beat', ref: `zone.${k}` });
+  add(I.pm.conv[0], 'hum', { gain: 0.22, dur: I.pm.conv[1] - I.pm.conv[0], variant: 'magnet', src: 'beat', ref: '5.1:pm' });
+  add(I.ut.scan[0] + (I.ut.scan[1] - I.ut.scan[0]) * I.ut.flaw[0], 'tick', { gain: 0.34, variant: 'ping', src: 'beat', ref: '5.1:eco' });
+  add(I.load.fill[0], 'water', { gain: 0.3, dur: I.load.fill[1] - I.load.fill[0], src: 'beat', ref: '5.2:bolsa' });
+  add(I.load.hold[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.2:ok' });
+  add(I.gauge.pump[0], 'tick', { gain: 0.26, variant: 'pump', src: 'beat', ref: '5.3:bomba' });
+  add(I.gauge.ok[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.3:ok' });
+  add(I.davit.scan[0], 'hum', { gain: 0.14, dur: I.davit.scan[1] - I.davit.scan[0], variant: 'scan', src: 'beat', ref: '5.4:scan' });
+  add(I.davit.ok[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.4:ok' });
+  // 4) mundo 3D
+  const S = new Map(); const st = (t) => { const k = Math.round(t * 50); if (!S.has(k)) S.set(k, stateAt(k / 50)); return S.get(k); };
+  for (const [a, b] of windows(t => st(t).wet, 8.0, DURATION)) {                    // mergulhos (a abertura já começa debaixo d'água)
+    if (a > 8.1) { add(a, 'splash', { gain: 0.5, src: '3d', ref: 'mergulho' }); add(a, 'underwater_in', { gain: 0.5, src: '3d', ref: 'mergulho' }); }
+    add(b, 'splash', { gain: 0.55, src: '3d', ref: 'superficie' }); add(b, 'underwater_out', { gain: 0.5, src: '3d', ref: 'superficie' });
+  }
+  for (const [a, b] of [[7.6, 14.95], ...windows(t => st(t).wet, 70, 90)]) add(a, 'bubbles', { gain: 0.32, dur: +(b - a).toFixed(3), src: '3d', ref: 'agua' });
+  for (const [a, b] of windows(t => st(t).svc['1.1'], 39, 45, 0.6)) add(a, 'weld', { gain: 0.5, dur: +(b - a).toFixed(3), src: '3d', ref: '1.1' });
+  const flowW = (k, a0, a1) => windows(t => st(t).flows[k], a0, a1, 0.5);
+  for (const [a, b] of flowW('diesel', 19, 37)) add(a, 'water', { gain: 0.24, dur: +(Math.min(b, 24) - a).toFixed(3), variant: 'fuel', src: '3d', ref: '3.1' });
+  for (const [a, b] of flowW('water', 23, 37)) add(a, 'water', { gain: 0.3, dur: +(Math.min(b, 27) - a).toFixed(3), src: '3d', ref: '3.2' });
+  for (const [a, b] of flowW('power', 26, 37)) add(a, 'hum', { gain: 0.3, dur: +(Math.min(b, 31) - a).toFixed(3), variant: 'electric', src: '3d', ref: '3.4' });
+  for (const [a, b] of windows(t => st(t).thrusters, 14, DURATION, 0.5)) add(a, 'hum', { gain: 0.2, dur: +(b - a).toFixed(3), variant: 'engine', src: '3d', ref: 'maquinas' });
+  // guindaste: janelas em que lança, giro ou gancho se movem
+  const L = LIFTS.equip;
+  const cm = (t) => { const a = st(t - 0.02).crane, b = st(t + 0.02).crane; return (30 * (Math.abs(b.slew - a.slew) + Math.abs(b.luff - a.luff)) + Math.abs(b.drop - a.drop)) / 0.04; };
+  for (const [a, b] of windows(cm, 60, DURATION - 0.1, 0.6)) if (b - a >= 0.6) add(a, 'crane', { gain: a > 93 ? 0.18 : 0.32, dur: +(b - a).toFixed(3), src: '3d', ref: a >= L.take[0] - 0.5 && a <= L.rise[1] ? '4.1' : 'guindaste' });
+  add(L.take[1], 'clank', { gain: 0.34, variant: 'light', src: '3d', ref: '4.1:gancho' });
+  add(L.down[1], 'clank', { gain: 0.55, src: '3d', ref: '4.2:assenta' });
+  add(STACKER.lower[1], 'clank', { gain: 0.6, variant: 'heavy', src: '3d', ref: '4.3:conteiner' });
+  add(FORKLIFT.lower[1], 'clank', { gain: 0.4, variant: 'light', src: '3d', ref: '4.4:palete' });
+  for (const [a] of windows(t => st(t).ship.moored, 14, 30, 0.5)) add(a, 'clank', { gain: 0.42, variant: 'rope', src: '3d', ref: 'amarracao' });
+  for (const [, b] of windows(t => st(t).ship.moored, 100, DURATION, 0.5)) add(b, 'clank', { gain: 0.36, variant: 'rope', src: '3d', ref: 'desatraca' });
+  // whoosh nos movimentos rápidos de câmera: velocidade (posição e alvo) suavizada em 0,2 s; picos > 25 m/s que dominam ±0,6 s,
+  // longe dos cortes e dos whooshes/impactos do roteiro
+  const busy = ev.filter(e => e.kind === 'whoosh' || e.kind === 'impact').map(e => e.t).concat(CUTS);
+  const dt = 0.04, raw = [];
+  for (let i = 1; i <= Math.round(DURATION / dt); i++) {
+    const t = i * dt, s = st(t), p = st(t - dt);
+    if (CUTS.some(c => c > t - dt - 1e-9 && c <= t + 1e-9)) { raw.push([t, 0]); continue; }   // o salto do corte não é movimento
+    const v = Math.hypot(...s.cam.pos.map((x, k) => x - p.cam.pos[k])) / dt, tv = Math.hypot(...s.cam.target.map((x, k) => x - p.cam.target[k])) / dt;
+    raw.push([t, Math.max(v, 0.6 * tv)]);
+  }
+  const sp = raw.map(([t], i) => { let a = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(raw.length - 1, i + 2); j++) { a += raw[j][1]; n++; } return [t, a / n]; });
+  const W = Math.round(0.6 / dt);
+  for (let i = W; i < sp.length - W; i++) {
+    const [t, m] = sp[i];
+    let top = true; for (let j = i - W; j <= i + W && top; j++) if (j !== i && sp[j][1] > m) top = false;
+    if (top && m > 25 && !busy.some(b => Math.abs(b - t) < 0.6)) add(t, 'whoosh', { gain: +Math.min(0.4, 0.12 + (m - 25) / 220).toFixed(3), dur: 0.8, variant: 'cam', src: '3d', ref: 'camera' });
+  }
+  return ev.sort((a, b) => a.t - b.t || a.kind.localeCompare(b.kind));
+}
+
+// curvas contínuas para a mixagem: under (câmera debaixo d'água → passa-baixa na música e nos sons do mundo)
+export function audioEnv(D, step = 0.02) {
+  const n = Math.round(DURATION / step) + 1, under = [];
+  for (let i = 0; i < n; i++) { const t = i * step; under.push(t < 7.6 ? 0 : +D.stateAt(t).under.toFixed(3)); }
+  return { step, under };
+}

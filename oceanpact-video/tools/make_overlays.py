@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # python3 tools/make_overlays.py — motion graphics HyperFrames do vídeo (spec §5 Tipografia/Movimento, §6 Roteiro).
 # Lê hf/assets/timeline.json (beats e textos, de timeline.js) e hf/assets/tracks.json (pontos 3D projetados) e escreve:
-#   • hf/index.html — raiz de 135 s: a camada 3D (assets/world.mp4, Task 16) e uma composição por momento;
+#   • hf/index.html — raiz de 135 s: a camada 3D (assets/world.mp4, Task 16), uma composição por momento e a trilha
+#     (assets/audio/trilha.wav, tools/make_audio.py);
 #   • hf/compositions/*.html — abertura (faísca → símbolo → linha d'água), frases-tese palavra por palavra, corte por
 #     forma de 1:48 (esfera de zona → ponto do ensaio), mundo claro dos selos, pilares e cortina com a assinatura;
 #   • hf/assets/brand/stripes/s*.png — as faixas do símbolo OceanPact separadas (para esticarem uma a uma);
@@ -588,6 +589,7 @@ def main():
     <div id="root" data-composition-id="main" data-start="0" data-duration="{int(T['duration'])}" data-width="{W}" data-height="{H}">
       <video id="world" class="clip" src="assets/world.mp4" muted playsinline data-start="0" data-duration="{int(T['duration'])}" data-track-index="0"></video>
 {chr(10).join(hosts)}
+      <audio id="trilha" src="assets/audio/trilha.wav" data-start="0" data-duration="{int(T['duration'])}" data-track-index="{len(lanes) + 1}" data-volume="1"></audio>
     </div>
     <script>
       window.__timelines = window.__timelines || {{}};
