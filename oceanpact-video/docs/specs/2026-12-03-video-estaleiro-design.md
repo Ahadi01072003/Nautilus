@@ -1,7 +1,7 @@
 # Vídeo institucional: Serviços de Estaleiro OceanPact LOG
 
 **Documento de direção (design) · 03/12/2026**
-Status: rascunho para aprovação. Nada é produzido antes da aprovação deste documento e do aviso de início, que dá ao cliente a chance de trocar o modelo de IA e o nível de esforço da sessão. O navio-herói não muda.
+Status: **aprovado pelo cliente em 03/12/2026**. Nada é produzido antes da aprovação deste documento e do aviso de início, que dá ao cliente a chance de trocar o modelo de IA e o nível de esforço da sessão. O navio-herói não muda.
 
 ---
 
@@ -126,6 +126,7 @@ Cada serviço de risco mostra o controle certo, desenhado como luz no 3D:
   - abafado debaixo d'água e metálico no cais;
   - guindaste, cabos e água;
   - "clique" de cada selo.
+- **SFX satisfatórios em todas as animações de motion** (pedido do cliente): cada entrada de texto, etiqueta 3D, selo, cortina e transição tem seu som curto e preciso, sincronizado ao quadro. Exemplos: *whoosh* nas transições e movimentos de câmera, *tick* ou clique suave em cada palavra ou etiqueta, *riser* antes de cada revelação, impacto grave no clímax, carimbo nos selos de evidência, zumbido elétrico na energia de terra, borbulhar no mergulho. Os sons devem ser discretos e nítidos, nunca cartunescos.
 - Na prévia de 30 fps usamos trilha temporária sintetizada (`tools/make_audio.py` do kit). Na final, a trilha definitiva.
 
 ## 6. Roteiro cena a cena (cerca de 135 s)
