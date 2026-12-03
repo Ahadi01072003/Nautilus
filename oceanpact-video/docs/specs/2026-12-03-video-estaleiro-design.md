@@ -46,6 +46,7 @@ Um filme institucional de cerca de 2 minutos que **vende os serviços de estalei
 |---|---|
 | Formato | 16:9, 1920×1080 |
 | Fluxo de render | **Prévia em 30 fps primeiro** (3D em meia resolução, sem oclusão ambiente). **Depois da validação do cliente**, versão final dedicada **Full HD em 60 fps**, com todos os efeitos |
+| Prazo | sem prazo definido: prioridade é qualidade; o cliente avisa se surgir data. Se um dia o render não couber, cede nesta ordem: (1) serviços menores contados em motion graphics em vez de 3D completo, (2) efeitos secundários, (3) duração. Os 60 fps se mantêm |
 | Duração | cerca de 2 min 15 s (135 s) |
 | Idioma | PT-BR, só texto na tela |
 | Navio-herói | **RSV Parcel dos Reis**, a partir do modelo do kit (`vessels.js › parcelDosReis`) |
@@ -257,7 +258,7 @@ O padrão de realismo é o do Parcel dos Reis no vídeo Base Açu: PBR triplanar
 6. **Prévia:** 30 fps, 3D em meia resolução, sem oclusão ambiente. É entregue para validação.
 7. **Final:** só depois da validação, 1920×1080 a **60 fps**, com todos os efeitos.
 8. **Material de origem:** o PDF, as referências e as logos são copiados das uploads da sessão para `oceanpact-video/source/` no primeiro passo.
-9. **Prévia com abertura caprichada:** na prévia de 30 fps, os primeiros 15 s e os planos do navio-herói saem em qualidade final, porque é o trecho que mais pesa na reação da diretoria. O resto sai em meia resolução.
+9. **Prévia completa e rápida:** a prévia de 30 fps traz o vídeo **inteiro e pronto** (todas as cenas, textos, motion e trilha temporária), só com qualidade de render menor (3D em meia resolução, sem oclusão ambiente e com menos amostras), para sair mais rápido.
 10. **Revisões:** a aprovação da prévia trava a imagem (tempos e câmera). Depois dela só entram ajustes que não mudam o tempo, para não re-renderizar o 3D a 60 fps.
 11. **Testes do kit:** trajetória de câmera sem atravessar objetos indevidamente, colisões e linha do tempo (`tools/test_*.mjs`), adaptados à nova cena.
 
@@ -273,7 +274,8 @@ O tempo de render por quadro ainda não foi medido na cena completa. Ele será m
 1. **Logo corporativa horizontal branca** ("símbolo + OceanPact", SVG ou PNG grande) para o casco do Parcel dos Reis. Sem ela, o casco fica só com o símbolo.
 2. **Nome do estaleiro na tela:** confirmar se aparece "Estaleiro São Tomé". O nome público pode ser outro depois da aquisição da Dock Brasil.
 3. **Frase de simultaneidade** ("Tudo em uma janela de atracação"): é uma inferência do Claude, não está no PDF. Confirmar se a operação permite afirmar isso; se não, a frase muda para algo como "Tudo com o navio no cais".
-4. **Trilha final:** composição original ou biblioteca licenciada, e quem contrata.
+4. **Música definitiva:** a prévia usa música temporária gerada aqui. Para a versão final, recomendação: a OceanPact escolhe uma faixa licenciada de biblioteca (ou contrata composição) **antes de aprovar a prévia**, para os cortes nascerem no tempo da música. O arquivo precisa ser enviado pelo cliente, porque o Claude não compra licenças nem baixa música de bibliotecas.
+6. **Revisão técnica e de segurança:** o cliente vai passar o documento para um revisor da OceanPact. A produção segue em paralelo, e as correções entram quando chegarem, antes de a imagem ser travada.
 5. **Números reais**, se a diretoria quiser dados na tela (cais, capacidades, certificações). Hoje: **nenhum número**.
 
 ## 11. Decisões tomadas pelo Claude (para conferência do cliente)
@@ -284,5 +286,4 @@ O tempo de render por quadro ainda não foi medido na cena completa. Ele será m
 - O destaque de segurança visível em cada serviço de risco.
 - A frase de abertura: "Cada dia parado é um dia fora de operação."
 - Operações simultâneas no clímax separadas por zonas e sem combinações proibidas.
-- Abertura e planos do navio-herói em qualidade final já na prévia.
 - A aprovação da prévia trava a imagem.
