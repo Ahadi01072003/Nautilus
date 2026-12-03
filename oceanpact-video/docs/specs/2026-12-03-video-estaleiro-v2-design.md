@@ -421,6 +421,72 @@ Cada célula é o início do serviço categoria.número (ex.: linha 2, coluna 4 
 6. **Folha de revisão visual:** contato de 1 quadro por segundo do vídeo inteiro mais 4 vistas de cada modelo novo (`tools/model_shot.cjs`), revisados antes de entregar.
 7. **Quadros sem assunto:** na folha de 1 quadro por segundo, nenhum quadro vazio ou quase vazio. A v1 tinha quadros assim em 1:02, 1:05, 1:14, 1:51 e 1:56.
 
+### 9.6 Processos graduais: nada surge do nada (pedido do cliente em 3/12)
+O cliente viu a pintura na prévia e apontou: "ele vinha do nada e a tinta vinha do nada também; quero algo gradual e bem detalhado. Não só nesse, mas em todos os processos." A regra vale para os 24 serviços, a atracação, o cerco e a partida, e reforça o "nada aparece do nada" da seção 4.
+
+**Cinco tempos por processo.** Cada um aparece na tela ou na passagem de câmera que leva a ele:
+1. **Chegada.** Quem trabalha entra andando, de um ponto visível ou de fora do quadro (portaló, escada, escotilha, porta do galpão), já com a ferramenta. O equipamento chega rodando, içado ou navegando. Nenhuma pessoa ou objeto surge dentro do quadro.
+2. **Preparação.** O que a segurança e o método pedem acontece à vista, antes do trabalho: sapatas da plataforma, talabarte preso, manta, extintor, etiqueta de PT, cadeado LOTO, bandeja de contenção, mangueira conectada.
+3. **Execução.** O material só aparece onde a ferramenta toca: tinta, primer, jato, cordão de solda, antiderrapante, líquido penetrante.
+   - Avança em passadas visíveis, de ida e volta, em faixas de cerca de 0,5 m sobrepostas.
+   - O gatilho corta a névoa na virada da passada.
+   - A cobertura cresce aos poucos: a primeira demão é translúcida e a sobreposição fica opaca.
+4. **Resultado.** A mudança assenta à vista: o brilho úmido perde força ao secar, o cordão esfria de laranja a cinza, a peça assenta e recebe aperto, o check acende depois da ação que o justifica.
+5. **Saída.** A pessoa recua, abaixa ou guarda a ferramenta, e o equipamento recolhe ou sai. Nada some dentro do quadro.
+
+**Compressão de tempo.** Um serviço real leva horas ou dias; o beat tem 3 s. A compressão só vale de forma legível:
+- o trecho mostrado acontece no ritmo da ferramenta (a pistola cobre a faixa que alcança, na velocidade de quem pinta);
+- o restante avança só fora do quadro ou entre cenas: depois que a câmera sai, no corte de seção, na Maré, no Eclipse ou no *whip pan*;
+- quando a câmera abre, o progresso feito fora do quadro tem autor visível, como outras equipes ou plataformas ainda trabalhando nas suas faixas.
+
+**Pintura do costado (2.3 e 2.1), em detalhe.**
+- **Chegada.** Antes do 2.3, a plataforma elevatória chega pelo cais com o giroflex aceso, para junto ao costado e baixa as sapatas. A bomba *airless* fica no cais, e a mangueira sobe pela lança até a pistola.
+- **Preparação.** O pintor entra no cesto ainda no chão e prende o talabarte (o gancho fecha à vista). Depois o cesto sobe até a faixa de trabalho.
+- **2.3, preparação de superfície.**
+  - O jato percorre um painel de cerca de 3 × 2 m em passadas horizontais, de cima para baixo.
+  - A ferrugem só sai onde o jato passa e deixa metal cinza; a poeira e as partículas vão com o vento.
+  - Em seguida o primer entra, também em passadas, sobre o metal limpo.
+- **2.1, pintura.**
+  - A pistola dá golpes de cerca de 1,2 m. O leque de névoa vai do bico à chapa, e o *overspray* fica à deriva.
+  - A tinta nova se forma faixa a faixa, com 50% de sobreposição: primeiro translúcida, depois opaca.
+  - A borda molhada brilha e perde o brilho em cerca de 1,5 s, e a mangueira acompanha o movimento.
+  - Só acima da linha d'água.
+- **Saída.** No fim do 2.1 o pintor fecha a pistola, e o cesto desce e recua. O restante do costado fica pronto entre cenas e já aparece pintado no plano aberto seguinte.
+
+**Tabela por processo** (complementa o roteiro da seção 7):
+
+| Processo | Chegada e preparação à vista | Execução e saída |
+|---|---|---|
+| Atracação | Os amarradores caminham pelo cais até os cabeços enquanto o navio encosta. | A retinida voa em arco e a alça passa pelo cabeço pela mão do amarrador; o cabo tensiona. |
+| Cerco | O tripulante leva a ponta da barreira até a proa. | A barreira sai do carretel conforme o barco anda, e os flutuadores pousam na água um a um. |
+| 3.1 | O caminhão chega de ré e para. O motorista desce, posiciona a bandeja e o kit e conecta o mangote. | A válvula abre à mão, e a linha âmbar nasce no caminhão e corre até o tanque. |
+| 3.2 | O tripulante leva o mangote azul do hidrante até a tomada de bordo e aperta o engate. | O ponteiro só gira depois que a válvula abre. |
+| 3.4 | O eletricista puxa os cabos amarelos do quadro até a tomada de bordo e encaixa os plugues. | Cada check acende depois da ação que o justifica. |
+| 3.3 | O tripulante desce o portaló com o saco. | Ele pisa no pedal, a tampa abre, o saco cai, a tampa fecha e ele volta. |
+| 1.1 | Soldador e vigia chegam pela escada, estendem a manta, posicionam o extintor e penduram a PT. | O arco acende e o cordão cresce atrás dele, esfriando de laranja a cinza. Ao fim, a escória é batida. |
+| 1.2 | O mecânico chega com a caixa de ferramentas. | Cada tampa só sobe depois que a chave gira nos seus parafusos. As peças pousam numa manta e voltam na ordem inversa. |
+| 1.3 | O eletricista abre as portas com a mão e aplica o cadeado e a etiqueta LOTO. | A varredura térmica sai da câmera na mão dele. |
+| 1.4 | O técnico chega com o torquímetro. | O aperto vai parafuso a parafuso, em estrela, e cada parafuso ganha marca de tinta. |
+| 6.1 | O brigadista puxa a mangueira do carretel, acopla e abre. | A névoa sai do esguicho. O detector é testado com a haste de fumaça e só então pisca. |
+| 6.2 | O vigia fica na boca de visita, e o técnico desce a escada com a linha de vida pagando. | Os 4 checks acendem um a um. |
+| 6.3 | O técnico abre a porta de acesso da unidade de ar. | O filtro sai e o novo entra pela mão dele. |
+| 6.4 | O técnico está no console. | Os sensores acendem em sequência ao longo da eletrocalha, como um sinal viajando. |
+| 2.4 | O soldador marca o recorte. | O corte avança incandescente pelo contorno e a chapa velha sai pelo guincho. A nova desce e é ponteada, e a esmerilhadeira passa. O antiderrapante entra com rolo, em passadas. |
+| 2.2 | O mergulhador desce pelo cabo-guia a partir do barco, e o ROV é lançado do barco. | Os faróis do ROV percorrem as peças em sequência. |
+| 4.1–4.4 | Os operadores estão visíveis nas cabines e o sinaleiro faz os gestos. Os cones da área isolada estão no lugar antes da carga subir. | A carga só se move pelo gancho ou pelos garfos. |
+| 5.1 | O inspetor aplica cada método com a mão: lanterna, sprays, yoke, cabeçote com gel. | Cada indicação aparece onde o método toca. |
+| 5.2 | As bolsas enchem pela mangueira da bomba. | A curva cresce com o enchimento. |
+| 5.3 | O técnico aciona a bomba de comparação. | O ponteiro só sobe com o bombeamento. |
+| 5.4 | A tripulação fica no comando do guincho. | A alavanca de liberação é puxada à vista. |
+| Partida | Os amarradores tiram as alças dos cabeços com as mãos. | Os cabos sobem a bordo pelo guincho. |
+
+**Portão automático "nada do nada"** (`tools/test_gradual.cjs`, roda no `npm test`). Percorre o filme inteiro a 30 quadros por segundo com a câmera do diretor e acompanha cada pessoa e cada equipamento móvel. Com o objeto dentro do quadro e sem corte de câmera naquele quadro, o portão falha se o objeto:
+- aparece ou some de um quadro para o outro;
+- salta mais do que a velocidade possível: 3 m/s para pessoa e, para equipamento, o limite que ele declara;
+- muda de escala.
+
+Para cada processo com material, um teste próprio exige que a área coberta cresça só perto do ponto de contato da ferramenta ativa. As violações que já existem em módulos que tasks posteriores vão refazer ficam em `tools/gradual-exceptions.json`, cada uma com a task dona. Essa lista só encolhe: a task dona do módulo zera as suas entradas.
+
 ## 10. Cartela final (especificação do cliente, a partir de 2:20,6)
 
 Os tempos abaixo são relativos ao início da cartela (T = 0 em 140,6 s). A duração é de 4,4 s, e a cena da partida continua visível por baixo.

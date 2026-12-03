@@ -31,6 +31,7 @@ Uma tabela, `timeline.js`, alimenta as três camadas via `timeline.json`. **Muda
 - **Tudo local**: nenhuma URL externa em HTML ou JS. HDRIs CC0 e a fonte OFL vêm de `raw.githubusercontent.com` e do npm só em tempo de montagem do projeto, com licença registrada.
 - **Repositório público:** não versionar o PDF do cliente, vídeos de referência nem fotos (`source/` fica no `.gitignore`).
 - Determinismo: nenhum `Math.random` sem semente (`K.rng(seed)`); mesmo `t` → mesmo quadro em qualquer worker, inclusive com oclusão, desfoque e gotas. "Nada aparece do nada": objeto entra por movimento, varredura, luz ou *match cut*, nunca por *pop*.
+- **Processos graduais (spec §9.6, pedido do cliente em 3/12):** todo processo tem chegada, preparação, execução, resultado e saída à vista. Material (tinta, primer, jato, solda, revestimento, spray) só aparece onde a ferramenta toca, em passadas, com acúmulo gradual. `tools/test_gradual.cjs` (Task 9b) falha em *pop*, salto ou escala de pessoa ou equipamento dentro do quadro. Cada task zera as suas entradas em `tools/gradual-exceptions.json`, e a lista só encolhe.
 - **Integridade:** toda task que refaz ou cria um modelo remove as entradas dele de `tools/integrity-exceptions.json` e não cria exceção nova; `npm test` falha se a lista crescer ou se uma exceção já resolvida continuar nela.
 - **Tempo de cena sempre `rel(id, dt)`** (Task 2): nenhum segundo literal de roteiro em `director.js` ou nos módulos 3D.
 - Câmera 3D sempre em movimento e, em todo segundo, pelo menos um evento visível. Sem corte seco: travessia, corte de seção, Maré, Eclipse ou *whip pan*.
@@ -212,6 +213,36 @@ tools/
 - [ ] **Step 4: Rodar e ver passar; revisão visual** (vista do corte em 4 ângulos). `npm test` verde.
 - [ ] **Step 5: Commit e push.**
 
+### Task 9b: Portão "nada do nada" e processos graduais já feitos (atracação, cerco, Ato 3)
+
+**Files:**
+- Modify: `hf/assets/world/figure.js`, `people.js`, `yard.js` e `world.js` (cabos e cabeços), `response.js`, `quayside.js`, `bins.js`, `director.js` e os demais módulos que criam equipamento móvel (só para marcar `userData.prop`)
+- Create: `tools/gradual_scan.cjs`, `tools/test_gradual.cjs`, `tools/gradual-exceptions.json`
+
+**Interfaces:**
+- Consumes: `person(...)` (Task 5); `CAM_CUTS` e `stateAt` (diretor); módulos das Tasks 6–8.
+- Produces: todo grupo de `person()` com `userData.actor = '<id>'`; equipamento móvel com `userData.prop = '<id>'` e `userData.vmax` (m/s); `gradual_scan.cjs <t0> <t1> [fps=30]` imprime JSON por quadro `{ t, cut, objs: { id: { vis, inFrame, pos, scale } } }`; `tools/gradual-exceptions.json` = `[{ id, kind: 'pop' | 'salto' | 'escala', t0, t1, owner: 'Task N' }]`.
+
+- [ ] **Step 1: Teste `test_gradual.cjs`.**
+  - O teste roda o filme inteiro a 30 fps. Em cada quadro sem corte de câmera e com o objeto dentro do quadro (caixa projetada > 0,05% da tela), nenhuma pessoa ou equipamento:
+    - troca `visible` efetivo entre quadros;
+    - anda mais que `vmax·dt` (pessoa 3 m/s);
+    - muda de escala.
+  - Toda pessoa criada por `person()` tem `actor`, e todo equipamento que muda de posição tem `prop`.
+  - A lista de exceções só tem entradas de tasks posteriores (≥ 10), e cada uma ainda ocorre. Exceção resolvida e esquecida na lista também falha.
+- [ ] **Step 2: Rodar e ver falhar** (marcações ausentes; violações atuais).
+- [ ] **Step 3: Implementar** as marcações e corrigir as violações dos processos das Tasks 5–9, conforme a tabela do spec §9.6:
+  - **Atracação:** amarradores caminham até os cabeços; a alça passa pela mão.
+  - **Cerco:** o tripulante leva a ponta da barreira; os flutuadores pousam um a um.
+  - **3.1:** o caminhão chega e o motorista conecta o mangote e abre a válvula antes da linha âmbar.
+  - **3.2:** o engate é apertado e a válvula abre antes do ponteiro girar.
+  - **3.4:** os cabos são puxados e encaixados antes dos checks.
+  - **3.3:** o tripulante desce o portaló com o saco e volta.
+
+  As violações em módulos que as Tasks 10–16 refazem vão para `gradual-exceptions.json`, cada uma com a sua dona.
+- [ ] **Step 4: Rodar e ver passar; revisão visual.** Folha de contato a 6 quadros por segundo de cada processo das Tasks 6–8, olhando chegada, preparação, execução e saída. `npm test` verde.
+- [ ] **Step 5: Commit e push.**
+
 ### Task 10: Motor auxiliar explodível e quadro elétrico (1.2, 1.3)
 
 **Files:**
@@ -219,6 +250,8 @@ tools/
 
 **Interfaces:**
 - Produces: `auxGenerator(tex): { group, setExplode(u), setRun(u), parts: string[] }` com peças nomeadas `bloco`, `cabecote-1..6`, `tampa-valvulas-1..6`, `turbo`, `coletor`, `alternador`, `base`, `filtro-oleo`, `filtro-combustivel`, `tubulacao`; `switchboard(tex): { group, setDoor(u), setThermal(u), setLock(u) }`; `status()` do módulo: `explode`, `run`, `door`, `thermal`, `lock`.
+
+- **Processos graduais (spec §9.6):** a linha da tabela de cada processo desta task vira asserção no Step 1. Pessoas e equipamentos entram e saem andando ou rodando, e o material só cresce perto da ferramenta ativa. A task zera as suas entradas em `tools/gradual-exceptions.json`.
 
 - [ ] **Step 1: Teste.** Todas as peças nomeadas existem; com `setExplode(1)` cada peça se desloca ≥ 0,2 m da posição montada e, com `setExplode(0)`, volta à posição inicial (erro < 1e-6); `status().explode` é 0 antes de `rel('s1.2', 0.5)`, chega a 1 por volta do meio e volta a 0 em `rel('s1.2', 3.2)`; `run > 0` depois disso (vibração de marcha lenta); quadro: portas abrem 0→1,6 rad, `thermal` varre os disjuntores de 0 a 1, `lock` (cadeado e etiqueta LOTO) acende depois da varredura; sem arestas abertas.
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
@@ -233,6 +266,8 @@ tools/
 
 **Interfaces:**
 - Produces: `hydraulicUnit`, `fireMain`, `confinedTank`, `hvacUnit`, `automationConsole`, cada um `(tex) → { group, … , status() }`. `status()` de cada: hidráulica `boltsDone` (inteiro) e `pressure`; incêndio `pressure`, `mist`, `detector`; tanque `checks` (0–4); ventilação `filterOut` (0–1); automação `sensorsLit`.
+
+- **Processos graduais (spec §9.6):** a linha da tabela de cada processo desta task vira asserção no Step 1. Pessoas e equipamentos entram e saem andando ou rodando, e o material só cresce perto da ferramenta ativa. A task zera as suas entradas em `tools/gradual-exceptions.json`.
 
 - [ ] **Step 1: Teste.** Hidráulica: flange de 8 parafusos recebe torque na ordem cruzada `[0, 4, 2, 6, 1, 5, 3, 7]` (`boltsDone` cresce nessa ordem em `beat('s1.4')`) e `pressure` sobe; incêndio: `pressure` 0→1, `mist` liga em `rel('s6.1', 2)`, hidrante, mangueira, aspersor, detector e extintores existem; tanque: reforços, boca de visita, vigia presente e `checks` vai de 0 a 4 em ordem, EPI do técnico e linha de vida; ventilação: `filterOut` 0→1→0 e ventilador gira; automação: ≥ 8 sensores com `sensorsLit` crescente e console com tela; todas as peças fechadas.
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
@@ -249,6 +284,24 @@ tools/
 - Consumes: `person(...)` (Task 5).
 - Produces: `status()` com `weld.arc`, `weld.lookout`, `weld.blanket`, `weld.extinguisher`, `weld.ptTag` (1.1); `coat.treat`, `coat.paint`, `dust` (2.3); `platform.lifeline`, `mist` (2.1); `plate.replaced`, `grinder`, `nonslip` (2.4).
 
+- **Processos graduais (spec §9.6):** a linha da tabela de cada processo desta task vira asserção no Step 1. Pessoas e equipamentos entram e saem andando ou rodando, e o material só cresce perto da ferramenta ativa. A task zera as suas entradas em `tools/gradual-exceptions.json`.
+
+- **Pintura do costado (spec §9.6, em detalhe):**
+  - **Chegada e preparação.** A plataforma chega pelo cais (`mewp.drive` 0→1) e baixa as sapatas (`mewp.outriggers`). O pintor entra no cesto no chão e prende o talabarte (`lanyard.clipped` antes de `raise > 0`). A bomba *airless* fica no cais, com a mangueira até a pistola.
+  - **Cobertura.** Cada camada tem um campo de cobertura no tempo (textura com o instante em que o bico passou por cada ponto do painel), na ordem ferrugem → metal jateado → primer → tinta.
+  - **Passadas.** A trajetória do bico faz golpes horizontais de cerca de 1,2 m, de cima para baixo, com 50% de sobreposição, e a névoa corta na virada. A primeira demão é translúcida (opacidade ≈ 0,6) e a sobreposição fica opaca. O brilho úmido cai em cerca de 1,5 s.
+  - **Saída.** O cesto desce e recua no fim do 2.1.
+  - **Teste `test_coat.mjs`:**
+    - entre quadros consecutivos, a área nova de cada camada fica a ≤ 0,8 m do `nozzleHit` daquele quadro;
+    - a cobertura dentro do quadro nunca cresce com o bico desligado;
+    - a ordem das camadas é respeitada em todo ponto;
+    - nada é pintado abaixo da linha d'água;
+    - o talabarte está preso antes da subida;
+    - a plataforma chega e sai rodando, sem *pop*;
+    - o brilho úmido de um ponto decresce com o tempo desde a sua passada.
+  - **Revisão visual.** Folha de contato a 6 quadros por segundo de 2.3 e 2.1.
+- **Solda (1.1) e chapa (2.4):** o cordão cresce só atrás do arco e esfria de laranja a cinza. O corte avança pelo contorno. O antiderrapante entra com rolo, com o mesmo campo de cobertura no tempo.
+
 - [ ] **Step 1: Teste.** 1.1: arco só com vigia, manta, extintor e etiqueta de permissão presentes (nunca solda sem os quatro); 2.3: frentes `treat` e `paint` monotônicas, `dust` > 0 e `paint` só acima da linha d'água; 2.1: plataforma com linha de vida presa e `mist` > 0 durante o beat; 2.4: `plate.replaced` 0→1 e só depois `grinder` com faíscas; `nonslip` aparece ao fim.
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
 - [ ] **Step 3: Implementar** (faíscas e névoa em `fx.js`; plataforma elevatória refeita com `parts.js`); chaves de câmera dos quatro beats.
@@ -264,6 +317,8 @@ tools/
 **Interfaces:**
 - Produces: `stateAt(t).crossing = { k, dir, drops }` (`k` 0–1 progresso, `dir` +1 sobe e −1 desce, `drops` 0–1 gotas na lente); `stateAt(t).wet` passa a ser **contínuo** (a troca de uma vez da v1 sai); passe `crossing(renderer, ...)` de pós-processamento com menisco e refração; `status().skirtVisible`, `status().alphaFlag` no módulo subaquático.
 
+- **Processos graduais (spec §9.6):** a linha da tabela de cada processo desta task vira asserção no Step 1. Pessoas e equipamentos entram e saem andando ou rodando, e o material só cresce perto da ferramenta ativa. A task zera as suas entradas em `tools/gradual-exceptions.json`.
+
 - [ ] **Step 1: Testes.** `wet` contínuo: `max |Δwet| ≤ 0,08` por quadro a 60 fps em `[0, 145]`; a travessia de `beat('surface')` com `y` da câmera crescente e velocidade contínua (sem corte); `drops(rel('surface', 1.2 + fim)) ≤ 0,05` um segundo e pouco depois de a lente sair d'água; o quadro do menisco difere do mesmo quadro sem o passe (faixa de refração presente); ROV com ≥ 2 faróis, hélice, leme, thrusters e tomadas de mar parados no `s2.2`; mergulhador com umbilical ligado ao barco de apoio e `alphaFlag` verdadeiro durante `s2.2`; `skirtVisible` verdadeiro em `s2.2`; `test_determinism.cjs` com o passe ligado dá hash igual.
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
 - [ ] **Step 3: Implementar** o passe de travessia (menisco, refração, gotas com semente) e remodelar ROV e mergulhador; a travessia do `s2.2` em sentido inverso ao da abertura.
@@ -278,6 +333,8 @@ tools/
 **Interfaces:**
 - Produces: `RINGS = [{ t, code, anchor }]` (um anel de sonar por serviço ativo do clímax, em ordem, dentro de `beat('climax')`; `RINGS.length === CLIMAX_CODES.length`); `stateAt(t).window = { draw, slots }` (barra da janela de atracação: `draw` 0→1, `slots` com os códigos já encaixados); `export_timeline.mjs` grava `timeline.json › climax = { rings, window }` para os painéis da Task 18.
 
+- **Processos graduais (spec §9.6):** a linha da tabela de cada processo desta task vira asserção no Step 1. Pessoas e equipamentos entram e saem andando ou rodando, e o material só cresce perto da ferramenta ativa. A task zera as suas entradas em `tools/gradual-exceptions.json`.
+
 - [ ] **Step 1: Teste.** Reach stacker com lança que estende e garfo de contêiner; empilhadeira com garfos que sobem (0 a 1,85 m); contêineres e módulos empilhados sem sobreposição de caixas (exceto pares declarados de empilhamento); `RINGS` em ordem e dentro do clímax; `window.draw` monotônico 0→1; `light.golden > 0,8` no meio do clímax; câmera do clímax **sobe e se afasta** (altitude e distância crescentes) sem atravessar colisor; `SIMOPS_FORBIDDEN` respeitado.
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
 - [ ] **Step 3: Implementar** os equipamentos refeitos (`parts.js`, `materials.js`) e o clímax como recuo em hora dourada.
@@ -291,6 +348,8 @@ tools/
 
 **Interfaces:**
 - Produces: `inspectAt(t)` com `method` (índice 0–3: VT, LP, PM, UT), `lp.stage` (0 spray vermelho, 1 revelador branco, 2 indicação), `pm.conv`, `ut.probe`, `ut.echo`; `load.fill`, `load.curve`, `load.hold`; `lab.door`, `gauge.needle`, `gauge.ref`, `calib.points` (0–5); `davit.phase` (0–3: inspeção, arriamento, liberação, recolhimento) e `davit.steps` (4 valores 0–1), `lifeboat.lowered` (0–1), `release` (evento).
+
+- **Processos graduais (spec §9.6):** a linha da tabela de cada processo desta task vira asserção no Step 1. Pessoas e equipamentos entram e saem andando ou rodando, e o material só cresce perto da ferramenta ativa. A task zera as suas entradas em `tools/gradual-exceptions.json`.
 
 - [ ] **Step 1: Teste.** Métodos em ordem em `beat('s5.1')` (VT, LP, PM, UT em janelas consecutivas) e cada indicação aparece no instante do resultado; `lp.stage` passa 0→1→2; bolsas d'água enchem e `load.curve` chega à linha de prova com área isolada acesa; laboratório-contêiner com porta que abre, `gauge.needle` converge para `ref` e `calib.points` chega a 5 sobre a reta (tolerância 0,02); salvatagem: fases em ordem, a baleeira desce até a linha d'água e volta (`lowered` 0→1→0), `release` cai dentro da fase 2, balsa em casulo visível; **nenhum número** em nenhum painel.
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
@@ -307,6 +366,8 @@ tools/
 **Interfaces:**
 - Consumes: `boom`, `boat`, `lines` (Tasks 6 e 7).
 - Produces: `UNDOCK = { recover: [t0, t1], start: t, release: [t0, t1], leave: [t0, t1] }`; `stateAt(t).smokePuff` (0–1 no instante da partida do motor).
+
+- **Processos graduais (spec §9.6):** a linha da tabela de cada processo desta task vira asserção no Step 1. Pessoas e equipamentos entram e saem andando ou rodando, e o material só cresce perto da ferramenta ativa. A task zera as suas entradas em `tools/gradual-exceptions.json`.
 
 - [ ] **Step 1: Teste.** Recolhimento da barreira (`recover`) termina **antes** de qualquer cabo soltar; só depois `lines[*].tension` vai de 1 a 0; `smokePuff` máximo dentro de ±0,5 s de `rel('depart', 0)` e a fumaça das chaminés volta; `thrust.bow > 0` durante o afastamento lateral e `x` monotônico para longe do cais; o navio nunca cruza o colisor do cais nem o barco cruza o navio; velocidade contínua; navio fora do enquadramento do berço a 100 m ou mais ao fim de `depart`; `dossier`: navio atracado ao entardecer (`light.dusk > 0,6`) com câmera em deriva lenta e `cam.focus` definido.
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
@@ -387,7 +448,7 @@ tools/
 - [ ] **Step 2: Rodar e ver falhar.** → FAIL.
 - [ ] **Step 3: Implementar.** `preview.sh` mede 12 quadros por ato antes de renderizar, chama `estimate_render.py` e **para com a mensagem** se o código for 3 (o executor pergunta ao cliente antes de seguir). Depois do 3D, `compose.sh`, `check_render.py`, `contact_sheet.py` e `integrity_views.cjs`.
 - [ ] **Step 4: Rodar e ver passar.** `npm test` verde.
-- [ ] **Step 5: Render da prévia.** `npm run preview` em segundo plano com `Monitor`; ao fim, `check_render.py` em TUDO OK, `contact_sheet.py` sem quadro vazio e a folha de 1 quadro por segundo revisada olhando as imagens (travessia, atracação, cerco, as 10 lixeiras, corte de seção, ensaios, calibração, salvatagem, dossiê, partida, cartela).
+- [ ] **Step 5: Render da prévia.** `npm run preview` em segundo plano com `Monitor`; ao fim, `check_render.py` em TUDO OK, `contact_sheet.py` sem quadro vazio a folha de 1 quadro por segundo revisada olhando as imagens, e uma folha a 6 quadros por segundo de cada processo conferida nos cinco tempos do spec §9.6 (travessia, atracação, cerco, as 10 lixeiras, corte de seção, ensaios, calibração, salvatagem, dossiê, partida, cartela).
 - [ ] **Step 6: Entrega e portão.** Enviar a prévia ao cliente com `SendUserFile`, listar os tempos medidos e **esperar a validação**. Commit e push.
 
 ### Task 22: Final Full HD 60 fps (só depois da validação)
