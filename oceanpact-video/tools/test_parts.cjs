@@ -51,6 +51,14 @@ srv.listen(0, async () => {
         open: openEdges(cat), sphere: bs.center.distanceTo(b2) <= bs.radius + 1e-6 && bs.center.distanceTo(a2) <= bs.radius + 1e-6, keep: (cat.setEnds([0, 5, 0], [8, 4, 2]), cat.userData.sag) };
       // mangueira: fechada, passa perto dos pontos
       const hs = P.hoseAlong([[0, 0, 0], [1, 0.5, 0], [2, 0, 0.5], [3, 0.2, 1]], 0.04, M); out.hose = { open: openEdges(hs) };
+      // sweep: perfil fechado (N = cima, B = lateral) varrido por um caminho de n pontos que muda a cada quadro (barreira)
+      if (typeof P.sweep === 'function') {
+        const V = (x, y, z) => new THREE.Vector3(x, y, z), path = (k) => Array.from({ length: 20 }, (_, i) => V(i * k, 0.1 * Math.sin(i), 0.2 * i * k));
+        const rect = [[-0.05, 0.01], [-0.05, -0.01], [-0.5, -0.01], [-0.5, 0.01]], sw = P.sweep(20, rect, M);
+        sw.setPath(path(1)); const bb1 = new THREE.Box3().setFromBufferAttribute(sw.geometry.attributes.position);
+        sw.setPath(path(0.5)); const bb2 = sw.geometry.boundingBox.clone();
+        out.sweep = { open: openEdges(sw), top: bb1.max.y, bottom: bb1.min.y, x1: bb1.max.x, x2: bb2.max.x, circ: openEdges(P.sweep(12, P.circle(0.1, 8), M).setPath(path(1))) };
+      }
       // decalque: texto e pictograma pintam pixels
       const coverage = (tex) => { const c = tex.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 16) n++; return n / (c.width * c.height); };
       const t1 = decal({ text: 'PAPEL', w: 512, h: 256 }), t2 = decal({ text: 'RESÍDUOS\nPERIGOSOS', icon: 'hazard', w: 512, h: 256 }), t3 = decal({ icon: 'recycle', w: 256, h: 256 });
@@ -87,6 +95,10 @@ srv.listen(0, async () => {
     ok(E.e0 < 1e-5 && E.e1 < 1e-5 && Math.abs(E.sag - 0.5) <= 0.005 && E.midXZ < 1e-4, `setEnds(a, b, 0,5) move os extremos e refaz a flecha (${E.e0.toExponential(1)}, ${E.e1.toExponential(1)}, ${E.sag.toFixed(4)})`);
     ok(E.open === 0 && E.sphere && E.keep === 0.5, `setEnds mantém o cabo fechado, atualiza a esfera envolvente e, sem flecha, conserva a atual (${E.open}, ${E.sphere}, ${E.keep})`);
     ok(r.cat.open === 0 && r.hose.open === 0, `catenária e mangueira fechadas (${r.cat.open}, ${r.hose.open})`);
+    const W = r.sweep || {};
+    ok(W.open === 0 && W.circ === 0, `sweep(n, perfil): malha fechada com perfil retangular e circular (${W.open}, ${W.circ})`);
+    ok(Math.abs(W.top - (0.1 * Math.sin(1) * 0 + 0.1 * Math.max(...Array.from({ length: 20 }, (_, i) => Math.sin(i))) - 0.05)) < 0.02 && W.bottom < -0.45, `perfil preso ao caminho: N = cima (topo ${W.top?.toFixed(3)}, fundo ${W.bottom?.toFixed(3)})`);
+    ok(Math.abs(W.x1 - 19) < 0.1 && Math.abs(W.x2 - 9.5) < 0.1, `setPath refaz a malha e a caixa envolvente (${W.x1?.toFixed(2)} → ${W.x2?.toFixed(2)})`);
     ok(r.decal.isTex && r.decal.srgb, 'decal devolve CanvasTexture em sRGB');
     ok(r.decal.c1 >= 0.05 && r.decal.c2 >= 0.05 && r.decal.c3 >= 0.05, `decalques com ≥ 5% de pixels visíveis (${[r.decal.c1, r.decal.c2, r.decal.c3].map(v => (v * 100).toFixed(1) + '%').join(', ')})`);
     ok(r.picto.n >= 12 && !r.picto.bad.length, `${r.picto.n} pictogramas, todos desenham (${r.picto.bad.join(', ') || 'ok'})`);

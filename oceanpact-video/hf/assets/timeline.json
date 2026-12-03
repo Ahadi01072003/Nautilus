@@ -1628,7 +1628,7 @@
       "t": 14,
       "kind": "hum",
       "gain": 0.2,
-      "dur": 7.66,
+      "dur": 5.56,
       "variant": "engine",
       "src": "3d",
       "ref": "maquinas"
@@ -1700,12 +1700,29 @@
       "ref": "word-out:dock-2"
     },
     {
-      "t": 21.34,
+      "t": 21.28,
       "kind": "clank",
       "gain": 0.42,
       "variant": "rope",
       "src": "3d",
       "ref": "amarracao"
+    },
+    {
+      "t": 21.4,
+      "kind": "hum",
+      "gain": 0.14,
+      "dur": 9.6,
+      "variant": "engine",
+      "src": "3d",
+      "ref": "barco-resposta"
+    },
+    {
+      "t": 22.6,
+      "kind": "clank",
+      "gain": 0.3,
+      "variant": "rope",
+      "src": "3d",
+      "ref": "barreira:proa"
     },
     {
       "t": 23.5,
@@ -1765,6 +1782,14 @@
       "ref": "word:boom-2"
     },
     {
+      "t": 29.6,
+      "kind": "clank",
+      "gain": 0.32,
+      "variant": "rope",
+      "src": "3d",
+      "ref": "barreira:popa"
+    },
+    {
       "t": 30.2,
       "kind": "whoosh",
       "gain": 0.1,
@@ -1782,6 +1807,15 @@
       "ref": "3.1"
     },
     {
+      "t": 32.2,
+      "kind": "whoosh",
+      "gain": 0.249,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
+    },
+    {
       "t": 32.82,
       "kind": "water",
       "gain": 0.24,
@@ -1789,6 +1823,15 @@
       "variant": "fuel",
       "src": "3d",
       "ref": "3.1"
+    },
+    {
+      "t": 33.6,
+      "kind": "whoosh",
+      "gain": 0.293,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
     },
     {
       "t": 36.7,
@@ -2532,6 +2575,15 @@
       "ref": "word:dossier-1"
     },
     {
+      "t": 128.72,
+      "kind": "hum",
+      "gain": 0.14,
+      "dur": 7.08,
+      "variant": "engine",
+      "src": "3d",
+      "ref": "barco-resposta"
+    },
+    {
       "t": 128.79,
       "kind": "tick",
       "gain": 0.24,
@@ -2582,7 +2634,7 @@
       "ref": "word:dossier-2"
     },
     {
-      "t": 131.8,
+      "t": 131.4,
       "kind": "clank",
       "gain": 0.36,
       "variant": "rope",

@@ -355,7 +355,15 @@ const CAM = [
   [rel('surface', 0.833), [62.5, -0.5, -16], [44, 1, -2], 46],     // rompe a superfície devagar (a linha d'água atravessa o quadro)
   [rel('surface', 2.167), [63.5, 0.5, -11], [40, 2, 0], 46],
   [rel('dock'), [70, 10, 2], [20, 3, -2], 44],            // sobe e recua para o sul
-  [rel('dock', 7.111), [36, 62, 140], [-6, 0, 0], 40],           // aéreo do estaleiro ao amanhecer; o navio encosta
+  [rel('dock', 6.4), [58, 30, -92], [8, 2, -30], 42],            // aéreo baixo de nordeste: o navio encosta, os cabos tensionam na proa
+  // cerco: mergulha até o rolo de popa do barco de resposta (primeiros flutuadores em velocidade natural)
+  [rel('boom', 0.8), [6.5, 9, -67], [1.6, 0.8, -60.2], 38],      // por cima da borda: carretel, rolo, barreira e a equipe no cais
+  [rel('boom', 2.2), [8.5, 7.5, -66.5], [3.6, 0.6, -59.6], 38],
+  [rel('boom', 3.4), [13, 26, -68], [10, 0, -36], 44],           // sobe ao norte da proa antes de ir para o sul
+  [rel('boom', 5.4), [24, 95, 6], [14, 0, 6], 48],              // zenital: o arco fecha em volta do navio, linha ciano à frente
+  [rel('boom', 7.2), [22, 92, 8], [13, 0, 7], 48],
+  [rel('boom', 9.4), [46, 1.2, 26], [34, 0.1, 13], 40],          // desce ao nível da água: flutuadores e saia contra o costado
+  [rel('boom', 11.0), [24, 9, 84], [-2, 3, 50], 42],             // passa ao sul da popa rumo ao cais
   // Ato 2 · o cais conecta
   [rel('s3.1', 2.25), [-30, 11, 64], [-3, 3.6, 38], 42],        // 3.1 caminhão-tanque → bordo (caminhão inteiro no quadro)
   [rel('s3.1', 4.275), [-22, 7, 46], [0, 4, 29], 42],
@@ -532,6 +540,108 @@ function shipAt(t, lines = linesAt(t)) {
 // defensas: deflexão do costado sobre a face livre (0 antes do contato; 0,28/0,6 ≈ 0,47 com o navio no berço)
 const fendersAt = (ship) => ({ compress: Math.min(1, Math.max(0, BERTH.x + FENDER.berth - ship.x) / FENDER.rated) });
 
+// ---------- cerco preventivo: barco de resposta e barreira de contenção (spec v2 §7 Ato 2, §8 e §6.5) ----------
+// Arco de 180° fechado no cais: superelipse (34 m para o mar, expoente 3,5) da proa (z −60, entre as defensas de −66 e
+// −54) à popa (z +72, entre 66 e 78), reamostrada por comprimento de arco. Folga mínima ~8 m do casco, com o bote de
+// apoio do mergulho (DIVE.boat) dentro do cerco. O barco (≈18 m) lança a barreira pela popa e anda sobre o próprio
+// rastro: o rolo de popa fica `lead` m à frente da ponta e a proa, BOAT.length adiante no arco. Perto do fim a proa
+// alcançaria o cais: em BOOM.hand o barco larga a ponta (vai para a espera a ré do cerco) e um tripulante puxa a ponta
+// por um cabo até o olhal do cais. Tempo (§6.5): primeiros flutuadores em velocidade natural, o arco completa acelerado
+// (zenital) e a câmera desce com ele pronto. Na desatracação o caminho se inverte: o barco busca a ponta, recolhe em
+// marcha a ré e termina onde começou, na proa.
+export const BOAT = { length: 18, beam: 5.6, lead: 1.5 };
+const ARC = (() => {
+  const a = 34, bb = 60, bs = 72, n = 3.5, x0 = QUAY.edgeX + 0.3, N = 1400, raw = [];
+  for (let i = 0; i <= N; i++) {
+    const th = Math.PI * i / N, s = Math.sin(th), c = Math.cos(th);
+    raw.push([x0 + a * Math.pow(Math.max(0, s), 2 / n), BERTH.z - (c > 0 ? bb : bs) * Math.sign(c) * Math.pow(Math.abs(c), 2 / n)]);
+  }
+  const cum = [0]; for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  return { raw, cum, L: cum[N] };
+})();
+function arcAt(s) {
+  s = Math.max(0, Math.min(ARC.L, s));
+  let lo = 0, hi = ARC.cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ARC.cum[m] <= s) lo = m; else hi = m; }
+  const p = ARC.raw[lo], q = ARC.raw[hi], k = (s - ARC.cum[lo]) / Math.max(1e-9, ARC.cum[hi] - ARC.cum[lo]), tx = q[0] - p[0], tz = q[1] - p[1], l = Math.hypot(tx, tz) || 1;
+  return { p: [p[0] + tx * k, p[1] + tz * k], T: [tx / l, tz / l] };
+}
+export const BOOM = {
+  length: ARC.L,
+  hand: 0.84,                                   // fração em que o barco larga a ponta (a proa ainda a ≥ 3 m das defensas)
+  ends: [ARC.raw[0].slice(), ARC.raw[ARC.raw.length - 1].slice()],
+  // [x, z] do extremo da proa até a fração f do arco (um ponto a cada ~step m e o último exato)
+  pointsAt(f, step = 1.5) {
+    const e = Math.max(0, Math.min(1, f)) * ARC.L;
+    if (e <= 1e-9) return [ARC.raw[0].slice()];
+    const n = Math.max(1, Math.ceil(e / step)), out = [];
+    for (let i = 0; i <= n; i++) out.push(arcAt(e * i / n).p);
+    return out;
+  },
+  at: (f) => arcAt(Math.max(0, Math.min(1, f)) * ARC.L),
+};
+// integral da velocidade "natural": rampa de 0,6 s até V, cruzeiro e desligamento suave em [d0, d1] (s desde o início)
+const S1 = (u) => u * u * u - u * u * u * u / 2;   // ∫ smooth
+function natLen(tau, V, d0, d1) {
+  if (tau <= 0) return 0;
+  if (tau < 0.6) return V * 0.6 * S1(tau / 0.6);
+  if (tau < d0) return V * (tau - 0.3);
+  if (tau < d1) { const w = (tau - d0) / (d1 - d0); return V * (d0 - 0.3 + (d1 - d0) * (w - S1(w))); }
+  return V * (d0 - 0.3 + 0.5 * (d1 - d0));
+}
+const B0 = rel('boom'), UN = rel('undock'), S_HAND = BOOM.hand * ARC.L;
+export const BOOM_T = {
+  deploy: [B0, rel('boom', 7.6)], fast: [rel('boom', 2.3), rel('boom', 6.2)], hand: rel('boom', 6.2), park: [rel('boom', 6.2), rel('boom', 9.0)],
+  fetch: [rel('dossier', 0.8), rel('undock', -0.1)], recover: [UN, rel('undock', 3)], pickup: rel('undock', 1.1),
+};
+const NAT_D = { V: 1.1, d0: 6.2, d1: 7.6 }, NAT_R = { V: 1.3, d0: 0.6, d1: 1.05 };
+const paidLen = (t) => {   // comprimento lançado (m) da ponta da proa até a ponta livre
+  if (t >= BOOM_T.deploy[1]) return ARC.L;
+  const nat = (u) => natLen(u - B0, NAT_D.V, NAT_D.d0, NAT_D.d1), NH = nat(BOOM_T.hand);
+  return nat(t) + trapezoid(t, ...BOOM_T.fast, S_HAND - NH, 1.2) + trapezoid(t, BOOM_T.hand, BOOM_T.deploy[1], ARC.L - S_HAND - (nat(1e9) - NH), 0.45);
+};
+const leftLen = (t) => {   // comprimento ainda na água durante o recolhimento
+  if (t <= UN) return ARC.L; if (t >= BOOM_T.recover[1]) return 0;
+  const nat = natLen(t - UN, NAT_R.V, NAT_R.d0, NAT_R.d1), NT = natLen(1e9, NAT_R.V, NAT_R.d0, NAT_R.d1);
+  return ARC.L - nat - trapezoid(t, rel('undock', 0.4), BOOM_T.pickup, ARC.L - S_HAND - NT, 0.3) - trapezoid(t, BOOM_T.pickup, BOOM_T.recover[1], S_HAND, 0.55);
+};
+// barco sobre o arco com o rolo de popa em s + lead: centro entre popa e proa, rumo da popa para a proa
+function boatOnArc(s) {
+  const r = arcAt(s + BOAT.lead).p, f = arcAt(s + BOAT.lead + BOAT.length).p;
+  return { x: (r[0] + f[0]) / 2, z: (r[1] + f[1]) / 2, ry: yawOf(f[0] - r[0], f[1] - r[1]) };
+}
+const PARK = { x: 10.5, z: 86, ry: yawOf(0, 1) };   // espera a ré do cerco, paralelo ao cais (proa para o sul)
+// Hermite de pose: de A (velocidade vA em m/s, rumo de A) até B parado; rumo interpolado pelo caminho mais curto
+function poseHermite(A, vA, B, u, D) {
+  const h00 = 2 * u ** 3 - 3 * u * u + 1, h10 = u ** 3 - 2 * u * u + u, h01 = -2 * u ** 3 + 3 * u * u;
+  const dry = Math.atan2(Math.sin(B.ry - A.ry), Math.cos(B.ry - A.ry));
+  return { x: h00 * A.x + h10 * vA[0] * D + h01 * B.x, z: h00 * A.z + h10 * vA[1] * D + h01 * B.z, ry: A.ry + dry * smooth(u) };
+}
+const HAND_POSE = boatOnArc(S_HAND), HAND_V = (() => {   // velocidade do barco no instante em que larga a ponta
+  const h = 1e-3, a = boatOnArc(paidLen(BOOM_T.hand - h)), b = boatOnArc(paidLen(BOOM_T.hand));
+  return [(b.x - a.x) / h, (b.z - a.z) / h];
+})();
+function boatPose(t) {
+  if (t < BOOM_T.hand) return boatOnArc(t < B0 ? 0 : paidLen(t));
+  if (t < BOOM_T.fetch[0]) { const [a, b] = BOOM_T.park; return t >= b ? PARK : poseHermite(HAND_POSE, HAND_V, PARK, range(t, a, b), b - a); }
+  if (t < UN) { const [a, b] = BOOM_T.fetch; return poseHermite(PARK, [0, 0], HAND_POSE, smooth(range(t, a, b)), b - a); }
+  const left = leftLen(t);
+  return left >= S_HAND ? HAND_POSE : boatOnArc(left);
+}
+function boatAt(t) {
+  const p = boatPose(t), h = 1 / 240, a = boatPose(t - h), b = boatPose(t + h);
+  const speed = Math.hypot(b.x - a.x, b.z - a.z) / (2 * h);
+  const active = (t >= B0 - 0.6 && t < BOOM_T.park[1]) || (t >= BOOM_T.fetch[0] - 0.6 && t < BOOM_T.recover[1] + 0.8);
+  const paid = t < BOOM_T.hand ? (t < B0 ? 0 : paidLen(t)) : t < UN ? S_HAND : Math.min(S_HAND, leftLen(t));
+  return { ...p, active, speed: speed < 1e-6 ? 0 : speed, reel: paid / 0.9 };   // reel: giro do tambor (rad, raio útil 0,9 m)
+}
+function boomAt(t) {
+  const deploy = t <= B0 ? 0 : t >= BOOM_T.deploy[1] ? 1 : Math.min(1, paidLen(t) / ARC.L);
+  const recover = t <= UN ? 0 : t >= BOOM_T.recover[1] ? 1 : 1 - leftLen(t) / ARC.L;
+  // linha ciano (zenital): a rota planejada inteira, da ponta lançada ao fim do arco, desenrola em 1,4 s e é ocupada pela barreira
+  const guide = { head: Math.min(1, deploy + smooth(range(t, rel('boom', 2.0), rel('boom', 3.4)))), opacity: win(t, rel('boom', 2.0), rel('boom', 2.8), rel('boom', 7.4), rel('boom', 8.4)) };
+  return { deploy, recover, guide, held: t < BOOM_T.hand || (t > BOOM_T.pickup && t < BOOM_T.recover[1]) };
+}
+
 // ---------- atividade dos serviços (svc), controles de segurança e fluxos ----------
 const RAMP = 0.2;
 const beatLevel = (t, b) => win(t, b.t0, b.t0 + 2 * RAMP, b.t1 - 2 * RAMP, b.t1);   // rampas dentro do beat: vizinhos nunca se sobrepõem
@@ -610,7 +720,7 @@ export function stateAt(t) {
   return {
     t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 8,
     cam,
-    ship, fenders: fendersAt(ship), lines, crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
+    ship, fenders: fendersAt(ship), lines, boat: boatAt(t), boom: boomAt(t), crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
     bob,
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)

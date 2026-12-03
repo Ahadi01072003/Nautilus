@@ -191,6 +191,12 @@ export function audioEvents(motionEvents = [], D = null) {
   add(FORKLIFT.lower[1], 'clank', { gain: 0.4, variant: 'light', src: '3d', ref: '4.4:palete' });
   for (const [a] of windows(t => st(t).ship.moored, rel('dock'), rel('boom', 8), 0.5)) add(a, 'clank', { gain: 0.42, variant: 'rope', src: '3d', ref: 'amarracao' });
   for (const [, b] of windows(t => st(t).ship.moored, rel('climax'), DURATION, 0.5)) add(b, 'clank', { gain: 0.36, variant: 'rope', src: '3d', ref: 'desatraca' });
+  // barco de resposta: motor enquanto manobra; cabos das pontas da barreira amarrados no cais (Task 20 troca por popa e catraca)
+  if (D.BOOM_T) {
+    for (const [a, b] of windows(t => (st(t).boat?.active ? 1 : 0), rel('boom', -1), DURATION, 0.5)) add(a, 'hum', { gain: 0.14, dur: +(b - a).toFixed(3), variant: 'engine', src: '3d', ref: 'barco-resposta' });
+    add(rel('boom', 0.6), 'clank', { gain: 0.3, variant: 'rope', src: '3d', ref: 'barreira:proa' });
+    add(D.BOOM_T.deploy[1], 'clank', { gain: 0.32, variant: 'rope', src: '3d', ref: 'barreira:popa' });
+  }
   // whoosh nos movimentos rápidos de câmera: velocidade (posição e alvo) suavizada em 0,2 s; picos > 25 m/s que dominam ±0,6 s,
   // longe dos cortes e dos whooshes/impactos do roteiro
   const ALL_CUTS = [...new Set([...CUTS, ...CAM_CUTS])];

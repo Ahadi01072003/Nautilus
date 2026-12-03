@@ -19,6 +19,7 @@ import { underwater } from './underwater.js';
 import { handling } from './handling.js';
 import { ndt } from './ndt.js';
 import { climax } from './climax.js';
+import { response } from './response.js';
 import { SHIP, UNDERWATER, DOCK, shipToWorld, sunDirAt } from './director.js';
 import { rel } from './timeline.js';
 import { HDRI, loadFonts } from './brand.js';
@@ -174,6 +175,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const H = register(handling(tex, { ship: parcel }));   // movimentação 4.1–4.4 (depois do raio-X: cargas no convés sem gêmeos)
   const N = register(ndt(tex, { ship: parcel }));        // inspeções e ensaios 5.1–5.4 (depois do raio-X; tudo no grupo do navio)
   const C = register(climax(tex, { ship: parcel }));     // clímax: volumes de luz das zonas e arcos dos fluxos (depois do raio-X)
+  const RB = register(response(tex, {}));               // barco de resposta e barreira de contenção (cerco no atracar, recolhe na partida)
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);

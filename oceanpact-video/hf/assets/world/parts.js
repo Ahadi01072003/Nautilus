@@ -6,6 +6,8 @@
 //   catenary(a, b, sag, r, mat, segs)  cabo pendurado entre a e b, flecha `sag` no meio; setSag(s) muda sem recriar;
 //                                      setEnds(a, b, sag?) move os extremos (cabo preso a um navio que se move)
 //   hoseAlong(points, r, mat)          mangueira suave passando pelos pontos, com pontas fechadas
+//   sweep(n, profile, mat)             perfil fechado [[n, b], ...] (N = cima, B = lateral) varrido por um caminho de n pontos;
+//                                      setPath(points) refaz a malha a cada quadro (barreira, saia, cabo); circle(r, k) = perfil redondo
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -119,4 +121,36 @@ export function hoseAlong(points, r, mat) {
   const curve = new THREE.CatmullRomCurve3(V, false, 'centripetal');
   const len = curve.getLength(), n = Math.max(8, Math.ceil(len / Math.max(r * 2, 0.02)));
   return shade(new THREE.Mesh(tubeGeometry(curve.getSpacedPoints(Math.min(n, 400)), r, 10), mat));
+}
+
+// perfil redondo para sweep: k pontos no raio r
+export const circle = (r, k = 8) => Array.from({ length: k }, (_, j) => [Math.cos(j / k * Math.PI * 2) * r, Math.sin(j / k * Math.PI * 2) * r]);
+// perfil fechado varrido por um caminho de n pontos (referencial de transporte paralelo: num caminho quase horizontal N fica
+// para cima e B na horizontal). Tampas em leque pelo centro do perfil (perfis convexos). setPath(points) reescreve tudo.
+export function sweep(n, profile, mat) {
+  const k = profile.length, area = profile.reduce((a, p, j) => { const q = profile[(j + 1) % k]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const prof = area >= 0 ? profile : [...profile].reverse();   // anti-horário no plano (N, B): normal para fora
+  const cn = prof.reduce((a, p) => a + p[0], 0) / k, cb = prof.reduce((a, p) => a + p[1], 0) / k;
+  const g = new THREE.BufferGeometry(), pos = new Float32Array((n * k + 2) * 3), idx = [];
+  for (let i = 0; i + 1 < n; i++) for (let j = 0; j < k; j++) {
+    const a = i * k + j, b = i * k + (j + 1) % k, c = (i + 1) * k + j, d = (i + 1) * k + (j + 1) % k;
+    idx.push(a, b, c, b, d, c);
+  }
+  const s0 = n * k, s1 = s0 + 1;
+  for (let j = 0; j < k; j++) { idx.push(s0, (j + 1) % k, j); idx.push(s1, (n - 1) * k + j, (n - 1) * k + (j + 1) % k); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+  const mesh = shade(new THREE.Mesh(g, mat));
+  mesh.setPath = (points) => {
+    const P = points.map(p => p.isVector3 ? p : new THREE.Vector3(...p)), { N, B } = tubeFrames(P);
+    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) {
+      const [u, v] = prof[j], o = (i * k + j) * 3;
+      pos[o] = P[i].x + N[i].x * u + B[i].x * v; pos[o + 1] = P[i].y + N[i].y * u + B[i].y * v; pos[o + 2] = P[i].z + N[i].z * u + B[i].z * v;
+    }
+    const e0 = P[0], e1 = P[n - 1];
+    pos.set([e0.x + N[0].x * cn + B[0].x * cb, e0.y + N[0].y * cn + B[0].y * cb, e0.z + N[0].z * cn + B[0].z * cb,
+      e1.x + N[n - 1].x * cn + B[n - 1].x * cb, e1.y + N[n - 1].y * cn + B[n - 1].y * cb, e1.z + N[n - 1].z * cn + B[n - 1].z * cb], s0 * 3);
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+    return mesh;
+  };
+  return mesh;
 }
