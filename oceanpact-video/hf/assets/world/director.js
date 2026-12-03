@@ -132,7 +132,7 @@ export const SPOTS = {
   firePump: [12, 1.0, 3], tank: [10, 1.8, -8], hvac: [10, 12, -22], bridge: [10, 20, -38],   // 6.1–6.4
   coat: [1.44, 4.5, -13], paint: [1.44, 7.0, -17.5],                  // 2.3, 2.1 costado de bombordo, trecho enquadrado das frentes (COAT)
   deckRepair: [10, SHIP.deckY, 34],                                   // 2.4
-  bowThruster: [12, -2.5, -42], seaChest: [22.5, -3.5, 0], propeller: [12, -2.5, 47],   // 2.2
+  bowThruster: [15.03, -2.4, -38.75], seaChest: [21.5, -1.75, 0.1], propeller: [15.4, -3.5, 45],   // 2.2: túneis, caixas de mar e hélice de boreste
   ndt: [3.8, 3.5, 34.2], loadTest: [18, 8, 40], gauge: [2.9, 4.6, 28], davit: [2, 12, -12],   // 5.1–5.4
 };
 // envelopes dos equipamentos do cais (quayside.js), para o teste de câmera: [[xmin,ymin,zmin],[xmax,ymax,zmax]]
@@ -162,6 +162,44 @@ export const SIMOPS_FORBIDDEN = [['1.1', '3.1'], ['2.2', '4.1'], ['2.2', '4.3'],
 // serviços de risco: cada um aparece com seu controle de segurança visível (spec §5)
 export const RISKY = ['1.1', '1.3', '2.1', '2.2', '3.1', '3.4', '4.1', '4.2', '4.3', '5.2', '6.2'];
 export const SERVICE_CODES = SERVICES.map(b => b.code);
+
+// ---------- 2.2 inspeção subaquática (underwater.js): bote de apoio, mergulhador, ROV e varreduras ----------
+// Coordenadas locais do navio no berço (x = proa, y = cima, z = boreste), exceto o bote (mundo). O mergulhador fica com
+// as mãos na ponta de uma pá da hélice de boreste (posição tirada da geometria da hélice). O ROV troca da proa para a
+// popa num instante em que nenhum dos dois pontos está no quadro; bote e ROV entram e saem fora do quadro (test_underwater).
+export const UNDERWATER = { fogNear: 1.5, fogFar: 48 };   // visibilidade na água do porto
+export const DIVE = {
+  boat: { pos: [21.5, 0, 55.5], ry: 0, window: [75.8, 87.52] },   // bote de apoio a ré do navio, proa para o navio (−z)
+  diver: { prop: 'boreste' },
+  rov: [
+    { t: [77.6, 81.2], a: [37.9, -3.35, 4.75], b: [39.9, -3.15, 4.1], look: [38.75, -2.4, 3.03] },   // túneis de proa
+    { t: [81.2, 87.0], a: [-50.4, -3.4, 7.8], b: [-49.0, -3.1, 6.9], look: [-46.2, -3.3, 3.4] },     // hélice e leme
+  ],
+  scan: [
+    { part: 'proa', t: [79.0, 80.8] }, { part: 'caixa', t: [80.9, 82.6] },
+    { part: 'leme', t: [83.3, 84.35] }, { part: 'helice', t: [84.35, 85.6] },
+  ],
+};
+// ROV no instante t: posição e alvo (locais do navio), visível ou não; anda devagar de a para b e balança um pouco
+export function rovAt(t) {
+  const st = DIVE.rov.find(r => t >= r.t[0] && t < r.t[1]);
+  if (!st) return { pos: [...DIVE.rov[0].a], look: [...DIVE.rov[0].look], visible: false, stop: -1 };
+  const u = smooth(range(t, st.t[0], st.t[1])), bob = 0.05 * Math.sin(1.7 * t), sway = 0.04 * Math.sin(0.9 * t + 1);
+  const pos = st.a.map((v, i) => lerp(v, st.b[i], u) + (i === 1 ? bob : i === 2 ? sway : 0));
+  return { pos, look: [...st.look], visible: true, stop: DIVE.rov.indexOf(st) };
+}
+// varredura ativa em t: { part, level } (nível sobe e desce nas pontas da janela)
+export function scanAt(t) {
+  const sc = DIVE.scan.find(w => t >= w.t[0] && t < w.t[1]);
+  if (!sc) return { part: null, level: 0, u: 0 };
+  const [a, b] = sc.t;
+  return { part: sc.part, level: win(t, a, a + 0.25, b - 0.25, b), u: smooth(range(t, a + 0.1, b - 0.1)) };
+}
+// direção do sol (unitária, apontando para o sol): amanhecer → dia → entardecer; o azimute fica (as sombras só alongam)
+export function sunDirAt(s) {
+  const a = s.dawn, d = s.dusk, el = lerp(lerp(0.75, 0.2, a), 0.07, d), az = lerp(-2.35, -2.9, d);
+  return [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
+}
 
 // ---------- câmera: chaves [t, pos, alvo, fov] em spline de Hermite no tempo; segmentos separados nos CUTS ----------
 const CAM = [
@@ -217,7 +255,7 @@ const CAM = [
   [81.4, [29, -6, -12], [22, -3.5, 0], 44],        // caixas de mar
   [83.2, [27, -6, 30], [14, -4, 44], 44],
   [84.8, [25, -4, 58], [12, -3, 48], 44],          // hélice e leme, mergulhador e ROV
-  [85.7, [24.5, -0.6, 63], [10, 2, 44], 44],       // volta à superfície atrás da popa
+  [85.7, [24.5, -0.2, 63], [10, 2, 44], 44],       // volta à superfície atrás da popa (fora d'água antes do mergulhador sair de cena)
   [86.4, [24, 0.6, 67], [8, 4, 44], 44],
   // Ato 4 · simultaneidade
   [87.6, [-8, 14, 78], [-4, 10, 34], 42],
@@ -353,6 +391,7 @@ export function stateAt(t) {
     ship, tug, crane: { ...CRANE.parked },
     bob: { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) },
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
+    wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)
     xray, neon: win(t, 36.2, 36.8, 39.4, 40.6),                         // brilho do wireframe durante a varredura
     sweepX, sweepDir: [0, 0, -1],                                       // a varredura anda da popa para a proa
     // corte do casco (só no navio): real onde d·p >= hullCut, raio-X onde d·p <= hullCut; na volta (1:07,4–1:09) o real

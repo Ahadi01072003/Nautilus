@@ -14,7 +14,8 @@ import { quayside } from './quayside.js';
 import { interior } from './interior.js';
 import { xray } from './xray.js';
 import { people } from './people.js';
-import { SHIP, shipToWorld } from './director.js';
+import { underwater } from './underwater.js';
+import { SHIP, UNDERWATER, shipToWorld, sunDirAt } from './director.js';
 
 const C = (h) => new THREE.Color(h);
 const PAL = {
@@ -22,7 +23,7 @@ const PAL = {
   skyTopDay: C(0x5f93c4), skyHorDay: C(0xd9e6ee), skyTopDawn: C(0x3f5f8c), skyHorDawn: C(0xf0bc92),
   skyTopDusk: C(0x1d3566), skyHorDusk: C(0xf2a07a), ground: C(0x8a8f7a),
   sunDay: C(0xfff2dc), sunDawn: C(0xffb987), sunDusk: C(0xff8a4c),
-  underFog: C(0x0b3b48),
+  underFog: C(0x0b3b48), sunWater: C(0x7fd6cc), hemiWater: C(0x5fa8b0), hemiGroundWater: C(0x0b2a30), hemiGround: C(0x6b6248),
 };
 const lerp = THREE.MathUtils.lerp;
 
@@ -114,9 +115,9 @@ export async function createWorld(renderer, { width, height, quality }) {
   const bedG = new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2).translate(2000, -14, 0); K.planarUV(bedG, 1 / 25);
   const bed = new THREE.Mesh(bedG, K.realize(new THREE.MeshStandardMaterial({ map: sand, color: 0x5d6a5e, roughness: 1 }))); bed.receiveShadow = true; scene.add(bed);
 
-  // ---- água (do kit): física, espelhada no céu, normal animada; vista também de baixo ----
+  // ---- água (do kit): física, espelhada no céu, normal animada (vista de baixo: underwater.js) ----
   waterNormal.repeat.set(60, 60);
-  const waterM = K.realize(new THREE.MeshPhysicalMaterial({ color: 0x0b4d63, roughness: 0.06, metalness: 0, normalMap: waterNormal, normalScale: new THREE.Vector2(0.4, 0.4), clearcoat: 0.35, clearcoatRoughness: 0.12, side: THREE.DoubleSide }));
+  const waterM = K.realize(new THREE.MeshPhysicalMaterial({ color: 0x0b4d63, roughness: 0.06, metalness: 0, normalMap: waterNormal, normalScale: new THREE.Vector2(0.4, 0.4), clearcoat: 0.35, clearcoatRoughness: 0.12, side: THREE.FrontSide }));   // de baixo quem desenha é underwater.js
   const water = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), waterM); water.receiveShadow = true; water.position.set(1500, 0, 0); scene.add(water);
 
   // ---- estaleiro ----
@@ -133,6 +134,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const P = register(people(tex, { ship: parcel, interior: I }));   // pessoas e manutenção externa (1.1, 2.1, 2.3, 2.4; equipe do tanque 6.2) — antes do raio-X
   const X = register(xray(parcel, { interior: I }));     // raio-X: corte só do navio, gêmeos translúcidos, faixa neon, interior pelo lado raio-X
   navMats = navMats.map(X.cloneOf);                       // o navio passou a usar cópias dos materiais
+  const U = register(underwater(tex, { ship: parcel, diver: P.at.diver, diverRig: P.rigs.diver }));   // abertura submersa e 2.2 (apêndices fora do raio-X)
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
@@ -192,11 +194,10 @@ export async function createWorld(renderer, { width, height, quality }) {
     modules.forEach(m => m.update(s));
     // luz: amanhecer → dia → entardecer (o azimute fica: as sombras só alongam)
     const a = s.dawn, d = s.dusk;
-    const el = lerp(lerp(0.75, 0.2, a), 0.07, d), az = lerp(-2.35, -2.9, d);
-    sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+    sunDir.set(...sunDirAt(s));
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 900);
     sun.color.copy(PAL.sunDay).lerp(PAL.sunDawn, a).lerp(PAL.sunDusk, d); sun.intensity = lerp(lerp(2.5, 1.7, a), 1.0, d);
-    hemi.intensity = lerp(lerp(0.55, 0.42, a), 0.4, d); hemi.color.setHex(0xdfeaf2).lerp(PAL.skyTopDusk, d * 0.6);
+    hemi.intensity = lerp(lerp(0.55, 0.42, a), 0.4, d); hemi.color.setHex(0xdfeaf2).lerp(PAL.skyTopDusk, d * 0.6); hemi.groundColor.copy(PAL.hemiGround);
     scene.environmentIntensity = lerp(lerp(0.95, 0.65, a), 0.5, d);
     const u = sky.material.uniforms;
     u.top.value.copy(PAL.skyTopDay).lerp(PAL.skyTopDawn, a).lerp(PAL.skyTopDusk, d);
@@ -205,11 +206,16 @@ export async function createWorld(renderer, { width, height, quality }) {
     // raio-X (conceito B): o ambiente escurece para os sistemas internos lerem como num espaço escuro
     const xd = X.dim;
     if (xd > 0) { sun.intensity *= 1 - 0.4 * xd; hemi.intensity *= 1 - 0.6 * xd; scene.environmentIntensity *= 1 - 0.75 * xd; u.top.value.lerp(XR_TOP, 0.92 * xd); u.hor.value.lerp(XR_HOR, 0.88 * xd); }
-    // debaixo d'água (base; a Task 9 acrescenta partículas, raios de luz e cáusticas): névoa densa azul-petróleo
-    const w = s.under;
+    // debaixo d'água (underwater.js): ao cruzar a superfície a câmera troca de uma vez névoa, céu e luz (s.wet)
+    const w = s.wet ?? 0;
     scene.fog.color.copy(u.hor.value).lerp(PAL.underFog, w);
-    scene.fog.near = lerp(700, 1, w); scene.fog.far = lerp(3800, 75, w);
-    sky.visible = w < 0.999;
+    scene.fog.near = lerp(700, UNDERWATER.fogNear, w); scene.fog.far = lerp(3800, UNDERWATER.fogFar, w);
+    sky.visible = w < 0.999; scene.background = w > 0.001 ? scene.fog.color : null;
+    if (w > 0) {
+      sun.color.lerp(PAL.sunWater, w); sun.intensity *= 1 - 0.45 * w;
+      hemi.color.lerp(PAL.hemiWater, w); hemi.groundColor.lerp(PAL.hemiGroundWater, w); hemi.intensity *= 1 + 0.2 * w;
+      scene.environmentIntensity *= 1 - 0.65 * w;
+    }
     const night = K.smooth((d - 0.35) / 0.5);
     nightMats.forEach(m => { m.emissiveIntensity = m.userData.night * night; });
     navMats.forEach(m => { m.emissiveIntensity = 0.2 + 3.5 * night; });
@@ -222,9 +228,9 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   const pv = new THREE.Vector3();
   const project = (x, y, z) => { pv.set(x, y, z).project(camera); return { x: (pv.x * 0.5 + 0.5) * width, y: (-pv.y * 0.5 + 0.5) * height, visible: pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 }; };
-  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors } };
+  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors, ...U.anchors } };
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
-  const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.12 * s.under + 0.12 * s.climax;
-  const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon;
-  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, tex };
+  const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.3 * (s.wet ?? 0) + 0.12 * s.climax;   // debaixo d'água a janela de Snell, os faróis e as varreduras brilham
+  const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon - 0.25 * (s.wet ?? 0);
+  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, tex };
 }

@@ -15,6 +15,8 @@ const wrap = (fx) => ({ ...fx, set: ({ u = 1, t = 0 } = {}) => { fx.update(u, t)
 // O tamanho é em metros: o mundo chama setPointScale(alturaDoViewport / (2·tan(fov/2))) a cada quadro.
 const POINT_MATS = [];
 export function setPointScale(px) { for (const m of POINT_MATS) m.uniforms.uScale.value = px; }
+// materiais de pontos de outros módulos (ex.: partículas do subaquático) recebem a mesma escala em metros
+export function trackPoints(m) { POINT_MATS.push(m); return m; }
 function softPoints(n, color, { additive = true, ring = 0 } = {}) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));

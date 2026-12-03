@@ -927,7 +927,9 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   { const tt = textTex(name, { weight: 600, spacing: 0.1 }), w = 8.4; wallDecal(D, tt, new THREE.Matrix4().makeRotationY(-HP).setPosition(hm.xOf(2.45) - 0.03, 2.45, 0), w, w / aspectOf(tt), 0); }
   P.build(ship); D.build(ship);
   ship.userData.coat = hullCoat(ship, H);   // ferrugem, primer e frentes do costado (2.3, 2.1)
-  ship.userData.hull = { zs: (x, y) => H.zs(x, y), top: (x) => H.top(x), boot: H.boot };   // forma do casco (people.js apoia peças no costado)
+  // forma do casco (people.js apoia peças no costado; underwater.js assenta túneis, caixas de mar, hélices e lemes e
+  // projeta as cáusticas sobre a própria malha do casco)
+  ship.userData.hull = { zs: (x, y) => H.zs(x, y), top: (x) => H.top(x), boot: H.boot, keelAt: (x) => H.keelAt(x), mesh: hm.mesh };
   return ship;
 }
 // nicho da âncora: moldura, fundo escuro, âncora tipo Hall alojada e escorrido

@@ -565,14 +565,31 @@ function diverModel() {
   const D = person({ suit: { top: MAT.dry() }, suitName: 'roupa-seca', head: 'diver', fins: true, bailout: true, gear: ['cinto'],
     pelvis: [0, 0.905, 0], headPitch: -0.5, ankles: { l: [0.12, 0.13, -0.1], r: [-0.12, 0.16, -0.2] }, knees: { l: [0.05, 0, 1], r: [-0.05, 0, 1] },
     foot: { l: { dir: [0, -1, -0.15], up: [0, 0, 1] }, r: { dir: [0, -1, -0.2], up: [0, 0, 1] } }, elbows: { l: [0.8, -0.2, -0.4], r: [-0.8, -0.2, -0.4] } });
-  D.setHands({ l: V(0.2, 1.84, 0.2), r: V(-0.2, 1.84, 0.2) });
+  D.pts.hands = { l: V(0.2, 1.84, 0.2), r: V(-0.2, 1.84, 0.2) };
+  D.setHands(D.pts.hands);
   // lanterna de inspeção na mão direita e umbilical saindo do bloco lateral do capacete, pelas costas, para trás
-  D.group.add(mesh(cylAt(0.03, V(-0.2, 1.9, 0.22), V(-0.2, 2.06, 0.25), 12), MAT.dark(), 'lanterna-mergulho'));
+  // (pts.torch: base e lente da lanterna; pts.umb: dois últimos pontos do umbilical — a Task 9 continua dali até o bote)
+  D.pts.torch = [V(-0.2, 1.9, 0.22), V(-0.2, 2.06, 0.25)]; D.pts.umb = [V(0.3, -2.2, -1.3), V(0.2, -3.4, -2.2)];
+  D.group.add(mesh(cylAt(0.03, D.pts.torch[0], D.pts.torch[1], 12), MAT.dark(), 'lanterna-mergulho'));
   const hs = D.pts.HC(-0.19, 0.0, 0.02);
-  D.group.add(mesh(tube([hs, hs.clone().add(V(-0.06, -0.1, -0.12)), D.pts.T(-0.1, 0.35, -0.24), D.pts.T(-0.05, 0.0, -0.26), V(-0.05, 0.2, -0.5), V(0.1, -0.8, -0.9), V(0.3, -2.2, -1.3), V(0.2, -3.4, -2.2)], 0.024, 60, 8), MAT.diveYellow(), 'umbilical'));
+  D.group.add(mesh(tube([hs, hs.clone().add(V(-0.06, -0.1, -0.12)), D.pts.T(-0.1, 0.35, -0.24), D.pts.T(-0.05, 0.0, -0.26), V(-0.05, 0.2, -0.5), V(0.1, -0.8, -0.9), ...D.pts.umb], 0.024, 60, 8), MAT.diveYellow(), 'umbilical'));
   D.group.rotation.x = Math.PI / 2; D.group.position.y = 0.0;   // de bruços, nadando para +z
   outer.add(D.group); outer.visible = false;
   return { group: outer, person: D };
+}
+
+// auxiliar de mergulho no bote de apoio (Task 9): colete salva-vidas laranja, inclinado para a frente, segurando o umbilical
+// com as duas mãos à frente do corpo (pessoa olhando para +z); hands = pulsos no referencial dela (o umbilical passa por eles)
+export function tenderRig() {
+  const Tn = person({ suit: { top: MAT.navy() }, helmet: 'white', gear: [], pelvis: [0, 0.9, 0], pitch: 0.2, headPitch: 0.3,
+    ankles: { l: [0.15, 0.12, 0.12], r: [-0.15, 0.12, -0.14] }, elbows: { l: [0.7, -0.5, -0.2], r: [-0.7, -0.5, -0.2] } });
+  Tn.group.name = 'auxiliar-mergulho';
+  const prof = TORSO.filter(([, y]) => y >= 0.95 && y <= 1.45).map(([r, y]) => new THREE.Vector2(r + 0.035, y - 0.9)).reverse();
+  const vest = new THREE.LatheGeometry(prof, 14).scale(1, 1, 0.68).applyQuaternion(Tn.pts.torsoQ).translate(Tn.pts.pelvis.x, Tn.pts.pelvis.y, Tn.pts.pelvis.z);
+  Tn.group.add(mesh(vest, MAT.orange(), 'colete'));
+  const hands = { l: V(0.1, 1.0, 0.44), r: V(-0.07, 1.1, 0.38) };
+  Tn.setHands(hands);
+  return { rig: Tn, group: Tn.group, hands };
 }
 
 // ---------------------------------------------------------------- módulo
@@ -612,7 +629,7 @@ export function people(tex = {}, { ship = null, interior = null } = {}) {
     return { at: A, weld: weld?.status() || {}, mewp: lift.status(), deck: deck?.status() || {}, obstacles: obstacles() };
   }
   update(lastS);
-  return { group, update, status, at, anchors: { '1.1': SPOTS.weld, '2.3': SPOTS.coat, '2.1': SPOTS.paint, '2.4': SPOTS.deckRepair } };
+  return { group, update, status, at, rigs, anchors: { '1.1': SPOTS.weld, '2.3': SPOTS.coat, '2.1': SPOTS.paint, '2.4': SPOTS.deckRepair } };
 }
 
 // ---------------------------------------------------------------- sonda (tools/test_people.cjs, model_shot)

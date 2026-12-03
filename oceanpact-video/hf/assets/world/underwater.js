@@ -1,0 +1,903 @@
+// underwater.js — subaquático (Task 9; spec 0:08–0:14 abertura e 1:17–1:26 inspeção 2.2).
+//   • Abertura: superfície vista de baixo (normal animada em função de t, janela de Snell no ângulo crítico, reflexão
+//     total fora dela), raios de luz, partículas em suspensão, bolhas da onda de proa, cáusticas no casco, no fundo e no
+//     muro; as hélices giram com o avanço do navio.
+//   • 2.2 inspeção: duas hélices de 4 pás com eixos, mancais e pé de galinha; dois lemes NACA com flap; dois túneis de
+//     proa (interior desenhado por mapeamento de interior, com impelidor parado); quatro caixas de mar com grade; anodos e
+//     quilhas de bojo. Mergulhador com a mão na pá da hélice de boreste, lanterna e exaustão de bolhas; umbilical até o
+//     auxiliar no bote de apoio com a bandeira Alfa (réplica rígida). ROV com luzes, cabo e laser; linhas de varredura nas
+//     peças. Hélices e túneis parados durante o mergulho (bloqueio, SIMOPS_FORBIDDEN).
+// Tudo que fica no navio está no referencial dele (x = proa, y = cima, z = boreste); superfície, raios, partículas, ROV e
+// bote ficam no mundo. Só aparece com a câmera debaixo d'água (s.wet), exceto o bote, a bandeira e o auxiliar.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as K from './kit.js';
+import * as fx from './fx.js';
+import { DURATION, DIVE, UNDERWATER, SPOTS, rovAt, scanAt, sunDirAt, stateAt, toShipLocal } from './director.js';
+import { parcelDosReis } from './vessels.js';
+import { people as peopleModule, tenderRig } from './people.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const TAU = Math.PI * 2, HP = Math.PI / 2;
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const fract = (x) => x - Math.floor(x);
+const hash = (n) => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
+const hot = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
+const N_WATER = 1.333;
+const NEON = 0x3fd0e0;
+
+// ---------------------------------------------------------------- materiais e geometria
+const MAT = {
+  bronze: () => K.mat(0xb0874e, { rough: 0.28, metal: 0.9, side: THREE.DoubleSide }),
+  antifoul: () => K.mat(0x8f2a22, { rough: 0.6, metal: 0.15, side: THREE.DoubleSide }),
+  zinc: () => K.mat(0x9aa1a5, { rough: 0.6, metal: 0.7 }),
+  steel: () => K.mat(0x3a4046, { rough: 0.5, metal: 0.6 }),
+  yellow: () => K.mat(0xf2b705, { rough: 0.45 }),
+  black: () => K.mat(0x1b1d20, { rough: 0.6 }),
+  alu: () => K.mat(0xb8bec4, { rough: 0.35, metal: 0.8 }),
+  glass: () => K.mat(0x0e1418, { rough: 0.05, metal: 0.3 }),
+  lamp: () => K.mat(0xffffff, { emissive: 0xdff4ff, ei: 3.2 }),
+  laser: () => K.mat(0x103018, { emissive: 0x39ff7a, ei: 3 }),
+  hullGrey: () => K.mat(0x2b3035, { rough: 0.55, side: THREE.DoubleSide }),
+  tube: () => K.mat(0xd9541e, { rough: 0.6 }),
+  deck: () => K.mat(0x3a3f43, { rough: 0.9 }),
+  white: () => K.mat(0xd8dcde, { rough: 0.4 }),
+  dark: () => K.mat(0x22262a, { rough: 0.5 }),
+  umb: () => K.mat(0xf2b705, { rough: 0.3, metal: 0.1 }),
+  tether: () => K.mat(0xff7a1a, { rough: 0.5 }),
+  gas: () => K.mat(0x3d5a3c, { rough: 0.4, metal: 0.4 }),
+};
+function mesh(g, m, name, cast = true) { const o = new THREE.Mesh(g, m); o.name = name; o.castShadow = cast; o.receiveShadow = true; o.userData.noEdges = true; return o; }
+function cylAt(r, a, b, seg = 12, r2 = r, open = false) {   // cilindro (ou cone r→r2) entre dois pontos
+  const d = b.clone().sub(a), L = d.length(), g = new THREE.CylinderGeometry(r2, r, L, seg, 1, open);
+  g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g;
+}
+const tubeGeo = (pts, r, seg = 40, rs = 8, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), seg, r, rs, closed);
+// haste de seção elíptica entre a e b (largura w ao longo do x do navio = sentido do escoamento, espessura th)
+function strutGeo(a, b, w, th) {
+  const d = b.clone().sub(a), L = d.length(), y = d.clone().normalize();
+  const g = new THREE.CylinderGeometry(1, 1, L, 14); g.scale(w / 2, 1, th / 2); g.translate(0, L / 2, 0);
+  const x = V(1, 0, 0).addScaledVector(y, -y.x).normalize(), z = x.clone().cross(y);
+  g.applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z).setPosition(a)); return g;
+}
+// anéis fechados (mesmo número de pontos) ligados em sequência; tampas com vértices próprios
+function ringLoft(rings, caps = true) {
+  const n = rings[0].length, pos = [], idx = [];
+  rings.forEach(r => r.forEach(p => pos.push(p.x, p.y, p.z)));
+  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < n; k++) {
+    const a = i * n + k, b = i * n + (k + 1) % n, c = (i + 1) * n + k, d = (i + 1) * n + (k + 1) % n; idx.push(a, c, b, b, c, d);
+  }
+  if (caps) [0, rings.length - 1].forEach((ri, e) => {
+    const r = rings[ri], cen = r.reduce((s, p) => s.add(p), V()).multiplyScalar(1 / n), b0 = pos.length / 3;
+    r.forEach(p => pos.push(p.x, p.y, p.z)); pos.push(cen.x, cen.y, cen.z);
+    for (let k = 0; k < n; k++) e ? idx.push(b0 + n, b0 + k, b0 + (k + 1) % n) : idx.push(b0 + n, b0 + (k + 1) % n, b0 + k);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const merge = (gs) => mergeGeometries(gs.map(g => g.index ? g.toNonIndexed() : g).map(g => { ['uv', 'uv1', 'uv2'].forEach(a => g.deleteAttribute(a)); return g; }));
+
+// ---------------------------------------------------------------- hélices (passo fixo, 4 pás com skew e caimento)
+export const PROP = { x: -45, y: -3.5, z: 3.4, R: 1.3, rh: 0.36, Pg: 2.7, n: 4, skewTip: -0.38, rakeTip: -0.12 };
+function bladePoint(xi, eta) {   // eta: −0,5 bordo de fuga … +0,5 bordo de ataque
+  const r0 = 0.92 * PROP.rh, r = r0 + xi * (PROP.R - r0);
+  const c = PROP.R * (0.34 + 0.3 * Math.sin(2.3 * xi)) * Math.sqrt(Math.max(0, 1 - xi ** 5)) + 0.02;
+  const phi = Math.atan(PROP.Pg / (TAU * r)), a = eta * c, th = PROP.skewTip * xi * xi + a * Math.cos(phi) / r;
+  return V(a * Math.sin(phi) + PROP.rakeTip * xi, r * Math.cos(th), r * Math.sin(th));
+}
+function bladeNormal(xi, eta) {
+  const e = 1e-3, p = bladePoint(xi, eta);
+  const dx = bladePoint(Math.min(1, xi + e), eta).sub(p), de = bladePoint(xi, eta + e).sub(p);
+  return dx.cross(de).normalize();
+}
+function bladeGeo() {
+  const NR = 16, NC = 14, pos = [], idx = [], row = NC + 1, sheet = (NR + 1) * row;
+  for (const sg of [1, -1]) for (let i = 0; i <= NR; i++) for (let j = 0; j <= NC; j++) {
+    const xi = i / NR, eta = j / NC - 0.5, p = bladePoint(xi, eta), n = bladeNormal(xi, Math.max(-0.49, Math.min(0.49, eta)));
+    const th = (0.075 * (1 - 0.85 * xi) + 0.006) * Math.pow(Math.max(0, 1 - (2 * eta) ** 2), 0.6);
+    p.addScaledVector(n, sg * th / 2); pos.push(p.x, p.y, p.z);
+  }
+  for (let s = 0; s < 2; s++) for (let i = 0; i < NR; i++) for (let j = 0; j < NC; j++) {
+    const a = s * sheet + i * row + j, b = a + 1, c = a + row, d = c + 1; s ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d);
+  }
+  const border = []; for (let j = 0; j <= NC; j++) border.push(NR * row + j); for (let i = NR; i >= 0; i--) border.push(i * row + NC); for (let j = NC; j >= 0; j--) border.push(j); for (let i = 0; i <= NR; i++) border.push(i * row);
+  for (let k = 0; k < border.length - 1; k++) { const a = border[k], b = border[k + 1]; if (a === b) continue; idx.push(a, b, a + sheet, b, b + sheet, a + sheet); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function hubGeo() {   // cubo + cone de ré (boss cap) + concordância com o eixo, ao longo de x (+x = vante)
+  const prof = [[0.001, -1.0], [0.06, -0.97], [0.16, -0.86], [0.27, -0.66], [0.34, -0.5], [0.36, -0.42], [0.36, 0.38], [0.3, 0.46], [0.2, 0.55], [0.17, 0.62], [0.001, 0.62]];
+  return new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 24).rotateZ(-HP);
+}
+
+// ---------------------------------------------------------------- shaders
+const FOG_FADE = `
+  #ifdef USE_FOG
+    #ifdef FOG_EXP2
+      float fogF = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+    #else
+      float fogF = smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+  #else
+    float fogF = 0.0;
+  #endif`;
+const VERT_W = `
+  varying vec3 vW; varying vec3 vN;
+  #include <fog_pars_vertex>
+  void main() {
+    vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+    vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }`;
+// cáusticas: rede de Voronoi (F2 − F1) em duas camadas com distorção; mais suaves com a profundidade
+const CAUSTIC = `
+  vec2 ch2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+  float cvor(vec2 p, float t) {
+    vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y)), o = ch2(i + g); o = 0.5 + 0.45 * sin(t + 6.2831 * o);
+      vec2 r = g + o - f; float d = dot(r, r);
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+    }
+    return sqrt(d2) - sqrt(d1);
+  }
+  float caustic(vec2 p, float t, float depth) {
+    vec2 w = p + 0.3 * vec2(sin(p.y * 1.3 + t * 0.8), cos(p.x * 1.1 - t * 0.7));
+    float wd = 0.05 + 0.012 * depth;
+    float a = 1.0 - smoothstep(0.0, wd, cvor(w, t * 0.9));
+    float b = 1.0 - smoothstep(0.0, wd * 1.3, cvor(w * 1.6 + 7.3, -t * 1.1));
+    return a * 0.7 + b * 0.45 + a * b * 1.2;
+  }`;
+const fogUniforms = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
+
+// cáusticas aditivas sobre uma superfície (kind 0 casco, 1 fundo com a sombra do navio, 2 muro)
+function causticMaterial(kind, shipInv) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...fogUniforms(), uTime: { value: 0 }, uL: { value: V(0, 1, 0) }, uLevel: { value: 0 }, uCol: { value: hot(0xa8f0ff, 1.0) }, uKind: { value: kind }, uShipInv: shipInv, uTau: { value: kind === 0 ? 2.6 : 9.0 } },
+    vertexShader: VERT_W,
+    fragmentShader: `
+      uniform float uTime; uniform vec3 uL; uniform float uLevel; uniform vec3 uCol; uniform int uKind; uniform mat4 uShipInv; uniform float uTau;
+      varying vec3 vW; varying vec3 vN;
+      #include <fog_pars_fragment>
+      ${CAUSTIC}
+      void main() {
+        vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+        float depth = max(0.0, -vW.y), under = smoothstep(0.02, 0.35, depth);
+        vec2 ps = vW.xz + uL.xz / max(0.2, uL.y) * depth;          // até a superfície ao longo da luz refratada
+        float c = caustic(ps * (0.8 - min(0.35, depth * 0.02)), uTime, depth);
+        float face = mix(0.3, 1.0, smoothstep(-0.3, 0.6, dot(N, uL))) * (1.0 - 0.8 * smoothstep(0.2, 0.9, -N.y));
+        float shade = 1.0;
+        if (uKind == 1) {   // fundo: o casco tapa o sol (pegada do navio projetada ao longo da luz)
+          vec3 q = (uShipInv * vec4(vW + uL * ((-2.5 - vW.y) / max(0.2, uL.y)), 1.0)).xyz;
+          float hw = 9.5 * sqrt(max(0.0, 1.0 - pow(max(0.0, q.x - 28.0) / 21.5, 2.0)));
+          float sd = max(abs(q.x) - 49.3, abs(q.z) - hw);
+          shade = mix(0.12, 1.0, smoothstep(-1.0, 1.6, sd));
+        }
+        vec3 col = uCol * c * face * shade * exp(-depth / uTau) * under * uLevel;
+        ${FOG_FADE}
+        gl_FragColor = vec4(col * (1.0 - fogF), 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, toneMapped: false,
+  });
+}
+
+// interior desenhado: túnel do propulsor (modo 0, cilindro ao longo de z) ou recesso da caixa de mar (modo 1)
+function interiorMaterial(o) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...fogUniforms(), uMode: { value: o.mode }, uC: { value: new THREE.Vector2(...(o.c || [0, 0])) }, uR: { value: o.R || 1 }, uSide: { value: o.side }, uFar: { value: o.far || 0 },
+      uAng: { value: 0 }, uB0: { value: V(...(o.b0 || [0, 0, 0])) }, uB1: { value: V(...(o.b1 || [0, 0, 0])) }, uBack: { value: o.back || 0 }, uLamp: o.lamp, uWater: o.water,
+    },
+    vertexShader: `
+      varying vec3 vObj; varying vec3 vDir;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0); vObj = position; vDir = transpose(mat3(modelMatrix)) * (w.xyz - cameraPosition);
+        vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      uniform int uMode; uniform vec2 uC; uniform float uR; uniform float uSide; uniform float uFar; uniform float uAng;
+      uniform vec3 uB0; uniform vec3 uB1; uniform float uBack; uniform vec4 uLamp; uniform vec3 uWater;
+      varying vec3 vObj; varying vec3 vDir;
+      #include <fog_pars_fragment>
+      float lamp(vec3 h) { vec3 d = h - uLamp.xyz; return uLamp.w / (1.0 + dot(d, d)); }
+      float slab(float o, float d, float lo, float hi) { return abs(d) < 1e-5 ? 1e9 : (d > 0.0 ? (hi - o) / d : (lo - o) / d); }
+      void main() {
+        vec3 o = vObj, d = normalize(vDir), col;
+        if (uMode == 0) {
+          vec2 p = o.xy - uC, q = d.xy; float qq = max(dot(q, q), 1e-6), pq = dot(p, q), cc = dot(p, p) - uR * uR;
+          float tw = (-pq + sqrt(max(0.0, pq * pq - qq * cc))) / qq;
+          float ti = (-d.z * uSide) > 1e-4 ? -o.z / d.z : 1e9;      // plano do impelidor em z = 0
+          vec3 h = o + d * tw; bool solid = false;
+          if (ti < tw) {
+            vec3 m = o + d * ti; vec2 rq = (m.xy - uC) / uR; float rr = length(rq);
+            float an = atan(rq.y, rq.x) - uAng, ad = abs(mod(an + 0.7854, 1.5708) - 0.7854);
+            float hub = 1.0 - smoothstep(0.26, 0.29, rr);
+            float bl = (1.0 - smoothstep(0.30 - 0.12 * rr, 0.34 - 0.12 * rr, ad)) * (1.0 - smoothstep(0.9, 0.95, rr));
+            if (max(hub, bl) > 0.5) {
+              solid = true; float dep = uSide * o.z;
+              col = (hub > 0.5 ? vec3(0.018, 0.02, 0.022) * (0.7 + 0.3 * rq.y) : vec3(0.06, 0.04, 0.018) * (0.75 + 0.25 * cos(an * 4.0 + 1.0))) * exp(-dep * 0.15) + vec3(0.5, 0.45, 0.35) * lamp(m) * 0.25;
+            }
+          }
+          if (!solid) {
+            float zf = uSide * h.z, far = uSide * uFar;
+            if (zf < far) col = uWater * 1.6;                          // passou da abertura do outro bordo: água
+            else {
+              vec2 wn = -(h.xy - uC) / uR;
+              float dep = uSide * o.z - zf;
+              float seam = 1.0 - 0.35 * smoothstep(0.44, 0.49, abs(fract(h.z * 1.4) - 0.5));
+              col = vec3(0.022, 0.024, 0.024) * (0.55 + 0.45 * wn.y) * seam * exp(-dep * 0.3) + uWater * exp(-(zf - far) * 0.9) * 0.7 + vec3(0.5, 0.5, 0.45) * lamp(h) * 0.2;
+            }
+          }
+        } else {
+          float tx = slab(o.x, d.x, uB0.x, uB1.x), ty = slab(o.y, d.y, uB0.y, uB1.y), tz = abs(d.z) < 1e-5 ? 1e9 : (uBack - o.z) / d.z;
+          if (tz < 0.0) tz = 1e9;
+          float tt = min(tx, min(ty, tz)); vec3 h = o + d * tt; float dep = abs(o.z - h.z);
+          if (tt == tz) {
+            vec2 cc = h.xy - (uB0.xy + uB1.xy) * 0.5; float hole = smoothstep(0.24, 0.28, length(cc * vec2(1.0, 1.15)));
+            col = vec3(0.02, 0.02, 0.019) * mix(0.06, 1.0, hole);
+          } else col = vec3(0.026, 0.024, 0.022) * (tt == ty && d.y < 0.0 ? 1.2 : 0.8);
+          col = col * exp(-dep * 0.9) + vec3(0.5, 0.5, 0.45) * lamp(h) * 0.2;
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <fog_fragment>
+      }`,
+    fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+}
+
+// varredura: faixa neon que atravessa a peça ao longo de n (de d0 a d1) e deixa uma grade fraca no que já passou
+function scanMaterial(shipInv) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...fogUniforms(), uShipInv: shipInv, uN: { value: V(0, 1, 0) }, uT: { value: V(1, 0, 0) }, uD: { value: 0 }, uDir: { value: 1 }, uMin: { value: V() }, uMax: { value: V() }, uLevel: { value: 0 }, uCol: { value: hot(NEON, 3) } },
+    vertexShader: `
+      uniform mat4 uShipInv; varying vec3 vS;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0); vS = (uShipInv * w).xyz;
+        vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      uniform vec3 uN; uniform vec3 uT; uniform float uD; uniform float uDir; uniform vec3 uMin; uniform vec3 uMax; uniform float uLevel; uniform vec3 uCol;
+      varying vec3 vS;
+      #include <fog_pars_fragment>
+      void main() {
+        vec3 lo = smoothstep(uMin, uMin + 0.12, vS), hi = 1.0 - smoothstep(uMax - 0.12, uMax, vS);
+        float m = lo.x * lo.y * lo.z * hi.x * hi.y * hi.z;
+        float sd = (dot(vS, uN) - uD) * uDir;                            // > 0: ainda não varrido
+        float band = exp(-sd * sd / 0.0025) + 0.35 * exp(-sd * sd / 0.04);
+        float g = max(smoothstep(0.93, 1.0, abs(sin(dot(vS, uN) * 15.708))), smoothstep(0.93, 1.0, abs(sin(dot(vS, uT) * 15.708))));
+        float trail = step(sd, 0.0) * (0.06 + 0.3 * g) * exp(sd * 0.9);
+        vec3 col = uCol * (band + trail) * m * uLevel;
+        ${FOG_FADE}
+        gl_FragColor = vec4(col * (1.0 - fogF), 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, toneMapped: false,
+  });
+}
+
+// pontos com tamanho em metros (mesma escala do fx) — disco suave ou anel de bolha
+function softPointsMat(color, ring, additive) {
+  return fx.trackPoints(new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: color }, uRing: { value: ring }, uScale: { value: 1484 } },
+    vertexShader: `attribute float aSize; attribute float aAlpha; varying float vA; uniform float uScale;
+      void main() { vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * uScale / max(0.1, -mv.z); }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uRing; varying float vA;
+      void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard;
+        float disc = 1.0 - smoothstep(0.2, 1.0, r);
+        float rim = smoothstep(0.55, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r)) + 0.5 * smoothstep(0.0, 0.08, 0.08 - length(c - vec2(-0.35, 0.35)));
+        gl_FragColor = vec4(uColor, mix(disc, rim + 0.08, uRing) * vA); }`,
+    transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false,
+  }));
+}
+function pointCloud(n, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1));
+  const p = new THREE.Points(g, mat); p.frustumCulled = false; p.renderOrder = 5; return p;
+}
+const touch = (p) => { const a = p.geometry.attributes; a.position.needsUpdate = a.aSize.needsUpdate = a.aAlpha.needsUpdate = true; };
+
+// normal map de reserva (sonda sem texturas): soma de senos em RGB
+function fallbackNormal() {
+  const n = 128, d = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = i / n * TAU, v = j / n * TAU;
+    const dx = 0.5 * Math.cos(u * 3 + v) + 0.3 * Math.cos(u * 5 - v * 2), dy = 0.5 * Math.cos(v * 3 - u) + 0.3 * Math.cos(v * 4 + u * 2);
+    const l = Math.hypot(dx, dy, 2.2), k = (j * n + i) * 4;
+    d[k] = 128 + 127 * dx / l; d[k + 1] = 128 + 127 * dy / l; d[k + 2] = 128 + 127 * 2.2 / l; d[k + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+}
+function foulingTexture() {   // incrustação no muro de cais: faixa escura logo abaixo da linha d'água, manchas
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d'), r = K.rng(907);
+  x.clearRect(0, 0, 512, 256);
+  for (let i = 0; i < 900; i++) {
+    const px = r() * 512, py = Math.pow(r(), 1.6) * 256, a = 0.5 * (1 - py / 256) * (0.3 + 0.7 * r());
+    x.fillStyle = r() < 0.6 ? `rgba(38,52,28,${a.toFixed(3)})` : `rgba(64,52,34,${a.toFixed(3)})`;
+    x.beginPath(); x.ellipse(px, py, 3 + r() * 14, 2 + r() * 7, r() * 3, 0, TAU); x.fill();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
+}
+function flagTexture() {   // bandeira Alfa (CIS "A"): branca na tralha, azul com rabo de andorinha no batente
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 210; const x = cv.getContext('2d');
+  x.clearRect(0, 0, 256, 210);
+  x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, 128, 210);
+  x.fillStyle = '#0b3d91'; x.beginPath(); x.moveTo(128, 0); x.lineTo(256, 0); x.lineTo(176, 105); x.lineTo(256, 210); x.lineTo(128, 210); x.closePath(); x.fill();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// ---------------------------------------------------------------- módulo
+export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {}) {
+  const group = new THREE.Group(); group.name = 'subaquatico';
+  const H = ship.userData.hull;
+  const shipInv = { value: new THREE.Matrix4() };            // compartilhado pelos shaders (mundo → navio)
+  const water = { value: new THREE.Color(0x0b3b48).multiplyScalar(0.9) };
+  const lampU = { value: new THREE.Vector4(0, 0, 0, 0) };    // luz do ROV no referencial do navio (interiores desenhados)
+  const app = new THREE.Group(); app.name = 'apendices'; app.userData.xraySkip = true; ship.add(app);
+  const scanSrc = { proa: [H.mesh], caixa: [H.mesh], leme: [], helice: [] };
+
+  // ---- hélices, cubos, eixos, mancais, pé de galinha
+  const blade = bladeGeo(), bladeSet = (side) => {
+    const gs = []; for (let k = 0; k < PROP.n; k++) { const g = blade.clone(); if (side < 0) { g.scale(1, 1, -1); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const a = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = a; } } g.rotateX(side * k * TAU / PROP.n); gs.push(g); }
+    const m = mergeGeometries(gs); m.computeVertexNormals(); return m;
+  };
+  const tipTheta = PROP.skewTip, Rm = fract((HP - tipTheta) / (TAU / PROP.n)) * (TAU / PROP.n);   // ângulo atracado: uma pá aponta para +z
+  const props = [1, -1].map(side => {
+    const g = new THREE.Group(); g.name = side > 0 ? 'helice-be' : 'helice-bb'; g.position.set(PROP.x, PROP.y, side * PROP.z);
+    const bl = mesh(bladeSet(side), MAT.bronze(), 'pas'), hub = mesh(hubGeo(), MAT.bronze(), 'cubo');
+    g.add(bl, hub); app.add(g);
+    if (side > 0) scanSrc.helice.push(bl, hub);
+    return { g, side, blades: bl };
+  });
+  const shaftG = [];
+  [1, -1].forEach(side => {
+    const z = side * PROP.z, y = PROP.y;
+    shaftG.push(cylAt(0.16, V(-35.5, y, z), V(-44.6, y, z), 16));
+    shaftG.push(cylAt(0.46, V(-34.4, y, z), V(-37.9, y, z), 20, 0.21));   // bosso do tubo telescópico
+    shaftG.push(cylAt(0.28, V(-42.55, y, z), V(-43.45, y, z), 18));        // mancal do pé de galinha
+    [-1, 1].forEach(k => shaftG.push(strutGeo(V(-43, y + 0.15, z + k * 0.12), V(-43, -2.12, z + k * 0.85), 0.42, 0.11)));
+  });
+  app.add(mesh(merge(shaftG), MAT.antifoul(), 'eixos'));
+
+  // ---- lemes (NACA 0018, corpo + flap articulado, chapa de topo inferior, anodos)
+  const RUD = { le: -46.45, c: 2.45, top: -0.8, bot: -4.6, t: 0.18 };
+  const naca = (u) => 5 * RUD.t * (0.2969 * Math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u ** 3 - 0.1036 * u ** 4);
+  const profile = (u0, u1, n, z, y, sc = 1) => {
+    const up = [], dn = [];
+    for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * (1 - Math.cos(i / n * Math.PI)) / 2, x = RUD.le - u * RUD.c, h = Math.max(0.004, naca(u) * RUD.c) * sc; up.push(V(x, y, z + h)); dn.push(V(x, y, z - h)); }
+    return [...up, ...dn.reverse().slice(1, -1)];
+  };
+  const rudders = [1, -1].map(side => {
+    const z = side * PROP.z, g = new THREE.Group(); g.name = side > 0 ? 'leme-be' : 'leme-bb';
+    const span = (u0, u1) => ringLoft([0, 1, 2, 3, 4].map(k => profile(u0, u1, 18, z, RUD.top + (RUD.bot - RUD.top) * k / 4)));
+    const body = mesh(span(0, 0.72), MAT.antifoul(), 'leme'), flap = mesh(span(0.735, 1), MAT.antifoul(), 'flap');
+    const plate = mesh(ringLoft([profile(0, 1, 18, z, RUD.bot, 1.35), profile(0, 1, 18, z, RUD.bot - 0.05, 1.35)]), MAT.antifoul(), 'chapa');
+    const an = merge([-1, 1].map(s => new THREE.BoxGeometry(0.42, 0.22, 0.06).translate(RUD.le - 0.55, -2.9, z + s * (naca(0.22) * RUD.c + 0.03))));
+    g.add(body, flap, plate, mesh(an, MAT.zinc(), 'anodo')); app.add(g);
+    if (side > 0) scanSrc.leme.push(body, flap, plate);
+    return { g, side };
+  });
+
+  // ---- quilhas de bojo (a 45° do bojo, meia-nau) e anodos do casco
+  const bkG = [];
+  [1, -1].forEach(side => {
+    const n = V(0, -Math.SQRT1_2, side * Math.SQRT1_2), base = V(0, -3.856, side * 8.856).addScaledVector(n, -0.03);
+    const sh = new THREE.Shape([new THREE.Vector2(-16, 0), new THREE.Vector2(8, 0), new THREE.Vector2(6.4, 0.42), new THREE.Vector2(-14.4, 0.42)]);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: false }).translate(0, 0, -0.0125);
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(V(1, 0, 0), n, V(1, 0, 0).cross(n)).setPosition(base)); bkG.push(g);
+  });
+  app.add(mesh(merge(bkG), MAT.antifoul(), 'quilhas-de-bojo'));
+  const anG = [];
+  [1, -1].forEach(side => {
+    [-20, 0, 20].forEach(x => anG.push(new THREE.BoxGeometry(0.6, 0.14, 0.07).translate(x, -1.9, side * (H.zs(x, -1.9) + 0.035))));
+    [-40.5, -38].forEach(x => anG.push(new THREE.BoxGeometry(0.6, 0.07, 0.14).translate(x, H.keelAt(x) - 0.035, side * 5.6)));
+  });
+  app.add(mesh(merge(anG), MAT.zinc(), 'anodos'));
+
+  // ---- túneis de proa: abertura no casco com interior desenhado, aro e barras de grade
+  const TUN = { xs: [37.5, 40.0], y: -2.4, R: 0.9 };
+  const tunnels = [], tunnelMats = [];
+  let onHullTun = 0;
+  TUN.xs.forEach(xc => [1, -1].forEach(side => {
+    const NR = 5, NA = 48, pos = [], idx = [];
+    for (let i = 0; i <= NR; i++) for (let a = 0; a < NA; a++) {
+      const rho = TUN.R * i / NR, al = a / NA * TAU, x = xc + rho * Math.cos(al), y = TUN.y + rho * Math.sin(al), z = side * (H.zs(x, y) + 0.015);
+      pos.push(x, y, z); if (i === NR) onHullTun = Math.max(onHullTun, Math.abs(Math.abs(z) - H.zs(x, y)));
+    }
+    for (let i = 0; i < NR; i++) for (let a = 0; a < NA; a++) { const p = i * NA + a, q = i * NA + (a + 1) % NA, r = p + NA, s = q + NA; side > 0 ? idx.push(p, q, r, q, s, r) : idx.push(p, r, q, q, r, s); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = interiorMaterial({ mode: 0, c: [xc, TUN.y], R: TUN.R, side, far: -side * H.zs(xc, TUN.y), lamp: lampU, water });
+    const disc = mesh(g, m, 'tunel-proa', false); disc.renderOrder = 1; app.add(disc); tunnelMats.push(m);
+    const ring = []; for (let a = 0; a <= 64; a++) { const al = a / 64 * TAU, x = xc + (TUN.R + 0.02) * Math.cos(al), y = TUN.y + (TUN.R + 0.02) * Math.sin(al); ring.push(V(x, y, side * (H.zs(x, y) + 0.012))); }
+    const bars = [-0.54, -0.18, 0.18, 0.54].map(dy => { const hw = Math.sqrt(TUN.R ** 2 - dy * dy) - 0.02, pts = []; for (let k = 0; k <= 10; k++) { const x = xc - hw + 2 * hw * k / 10; pts.push(V(x, TUN.y + dy, side * (H.zs(x, TUN.y + dy) + 0.03))); } return tubeGeo(pts, 0.022, 20, 6); });
+    const rim = mesh(merge([tubeGeo(ring, 0.03, 96, 6, true), ...bars]), MAT.antifoul(), 'aro-tunel'); app.add(rim);
+    if (side > 0) scanSrc.proa.push(disc, rim);
+    tunnels.push({ xc, side, disc, rim });
+  }));
+
+  // ---- caixas de mar: recesso desenhado, grade de barras chatas e moldura no costado plano
+  const CH = { xs: [2.0, -2.2], y0: -2.22, y1: -1.28, w: 1.7, face: 9.512, back: 8.85 };
+  const chests = [];
+  CH.xs.forEach(xc => [1, -1].forEach(side => {
+    const yc = (CH.y0 + CH.y1) / 2, h = CH.y1 - CH.y0, zf = side * CH.face;
+    const fg = new THREE.PlaneGeometry(CH.w, h); if (side < 0) fg.rotateY(Math.PI); fg.translate(xc, yc, zf);
+    const face = mesh(fg, interiorMaterial({ mode: 1, side, b0: [xc - CH.w / 2, CH.y0, 0], b1: [xc + CH.w / 2, CH.y1, 0], back: side * CH.back, lamp: lampU, water }), 'caixa-de-mar', false);
+    const gr = [];
+    for (let k = 1; k < 12; k++) gr.push(new THREE.BoxGeometry(0.032, h, 0.04).translate(xc - CH.w / 2 + CH.w * k / 12, yc, zf + side * 0.02));
+    gr.push(new THREE.BoxGeometry(CH.w + 0.12, 0.06, 0.05).translate(xc, CH.y1 + 0.03, zf + side * 0.02), new THREE.BoxGeometry(CH.w + 0.12, 0.06, 0.05).translate(xc, CH.y0 - 0.03, zf + side * 0.02));
+    gr.push(new THREE.BoxGeometry(0.06, h, 0.05).translate(xc - CH.w / 2 - 0.03, yc, zf + side * 0.02), new THREE.BoxGeometry(0.06, h, 0.05).translate(xc + CH.w / 2 + 0.03, yc, zf + side * 0.02));
+    const grill = mesh(merge(gr), MAT.antifoul(), 'grade-caixa-de-mar');
+    app.add(face, grill); chests.push({ xc, side, face, grill, z: zf });
+    if (side > 0) scanSrc.caixa.push(grill);
+  }));
+
+  // ---- superfície vista de baixo: janela de Snell (refração água → ar), reflexão total fora dela
+  const nrm = tex.waterNormal || fallbackNormal();
+  const surfM = new THREE.ShaderMaterial({
+    uniforms: {
+      ...fogUniforms(), uN: { value: nrm }, uO1: { value: new THREE.Vector2() }, uO2: { value: new THREE.Vector2() },
+      uZen: { value: hot(0xbfe8f2, 2.4) }, uHor: { value: hot(0x7fc2cc, 1.2) }, uDeep: { value: new THREE.Color(0x0b3b48).multiplyScalar(1.15) },
+      uSun: { value: V(0, 1, 0) }, uSunCol: { value: hot(0xfff2dc, 6) }, uTint: { value: new THREE.Color(0.62, 0.92, 1.0) },
+    },
+    vertexShader: `
+      varying vec3 vW;
+      #include <fog_pars_vertex>
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      uniform sampler2D uN; uniform vec2 uO1; uniform vec2 uO2; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uDeep; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uTint;
+      varying vec3 vW;
+      #include <fog_pars_fragment>
+      void main() {
+        vec3 n1 = texture2D(uN, vW.xz * 0.085 + uO1).xyz * 2.0 - 1.0, n2 = texture2D(uN, vW.xz * 0.027 + uO2).xyz * 2.0 - 1.0;
+        vec3 Nup = normalize(vec3(n1.x + n2.x, 3.2, n1.y + n2.y));
+        vec3 Vd = normalize(vW - cameraPosition);
+        vec3 r = refract(Vd, -Nup, ${N_WATER.toFixed(3)});
+        float cosi = clamp(dot(Vd, Nup), 0.0, 1.0), sin2t = ${(N_WATER * N_WATER).toFixed(4)} * (1.0 - cosi * cosi);
+        float F = sin2t >= 1.0 ? 1.0 : 0.0204 + 0.9796 * pow(1.0 - sqrt(1.0 - sin2t), 5.0);
+        vec3 sky = (mix(uHor, uZen, pow(clamp(r.y, 0.0, 1.0), 0.6)) + uSunCol * pow(max(dot(normalize(r + vec3(0.0, 1e-4, 0.0)), uSun), 0.0), 350.0)) * uTint;
+        gl_FragColor = vec4(mix(sky, uDeep, F), 1.0);
+        #include <fog_fragment>
+      }`,
+    fog: true, side: THREE.FrontSide,
+  });
+  const surface = mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(HP), surfM, 'superficie-de-baixo', false);
+  surface.position.set(1500, -0.012, 0); surface.receiveShadow = false; surface.frustumCulled = false; group.add(surface);
+  const SNELL = THREE.MathUtils.radToDeg(Math.asin(1 / N_WATER));
+
+  // ---- cáusticas: casco (mesma forma), fundo (com a sombra do navio) e muro de cais (com incrustação)
+  const caHull = mesh(H.mesh.geometry, causticMaterial(0, shipInv), 'causticas-casco', false); caHull.renderOrder = 2; H.mesh.add(caHull);
+  const bedG = new THREE.PlaneGeometry(140, 240, 1, 1).rotateX(-HP).translate(70, -13.96, 0);
+  const caBed = mesh(bedG, causticMaterial(1, shipInv), 'causticas-fundo', false); caBed.renderOrder = 2; group.add(caBed);
+  const wallG = new THREE.PlaneGeometry(300, 13.85).rotateY(HP).translate(0.05, -13.9 / 2 - 0.05, 0);
+  const caWall = mesh(wallG, causticMaterial(2, shipInv), 'causticas-muro', false); caWall.renderOrder = 2; group.add(caWall);
+  const foulT = foulingTexture(); foulT.repeat.set(12, 1);
+  const foul = mesh(new THREE.PlaneGeometry(300, 3.2).rotateY(HP).translate(0.03, -1.65, 0), K.realize(new THREE.MeshStandardMaterial({ map: foulT, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })), 'incrustacao-muro', false);
+  group.add(foul);
+  const caustics = [caHull, caBed, caWall];
+
+  // ---- raios de luz (quads aditivos em volta da câmera, presos ao mundo em ladrilhos de 72 m)
+  const NRAY = 18, rayPos = new Float32Array(NRAY * 4 * 3), rayUv = new Float32Array(NRAY * 4 * 2), rayA = new Float32Array(NRAY * 4), rayIdx = [];
+  for (let i = 0; i < NRAY; i++) { rayUv.set([0, 0, 1, 0, 0, 1, 1, 1], i * 8); const b = i * 4; rayIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+  const rayG = new THREE.BufferGeometry(); rayG.setAttribute('position', new THREE.BufferAttribute(rayPos, 3)); rayG.setAttribute('uv', new THREE.BufferAttribute(rayUv, 2)); rayG.setAttribute('aA', new THREE.BufferAttribute(rayA, 1)); rayG.setIndex(rayIdx);
+  const rayM = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: hot(0xbff4ff, 0.9) }, uLevel: { value: 0 } },
+    vertexShader: `attribute float aA; varying vec2 vUv; varying float vA; void main() { vUv = uv; vA = aA; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uLevel; varying vec2 vUv; varying float vA;
+      void main() { float ac = sin(3.14159 * vUv.x); ac *= ac; float al = pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.04, vUv.y);
+        gl_FragColor = vec4(uCol * ac * al * vA * uLevel, 1.0); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const rays = new THREE.Mesh(rayG, rayM); rays.name = 'raios-de-luz'; rays.frustumCulled = false; rays.renderOrder = 4; group.add(rays);
+
+  // ---- partículas em suspensão (neve marinha), presas em volta da câmera no shader
+  const NSNOW = 3500, snowG = new THREE.BufferGeometry(), sp = new Float32Array(NSNOW * 3), ss = new Float32Array(NSNOW), sd = new Float32Array(NSNOW);
+  { const R = K.rng(4242); for (let i = 0; i < NSNOW; i++) { sp.set([R() * 36 - 18, R() * 36 - 18, R() * 36 - 18], i * 3); ss[i] = 0.008 + 0.026 * Math.pow(R(), 2); sd[i] = R(); } }
+  snowG.setAttribute('position', new THREE.BufferAttribute(sp, 3)); snowG.setAttribute('aSize', new THREE.BufferAttribute(ss, 1)); snowG.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+  const snowM = fx.trackPoints(new THREE.ShaderMaterial({
+    uniforms: { uCam: { value: V() }, uTime: { value: 0 }, uScale: { value: 1484 }, uLevel: { value: 0 }, uColor: { value: new THREE.Color(0x9fc9c6) } },
+    vertexShader: `attribute float aSize; attribute float aSeed; uniform vec3 uCam; uniform float uTime; uniform float uScale; uniform float uLevel; varying float vA;
+      void main() {
+        vec3 p = position + vec3(0.15 * sin(uTime * 0.3 + aSeed * 6.0), -0.03 * uTime, 0.15 * cos(uTime * 0.23 + aSeed * 4.0));
+        p = uCam + mod(p - uCam + 18.0, 36.0) - 18.0;
+        vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z;
+        gl_PointSize = aSize * uScale / max(0.1, d);
+        vA = uLevel * smoothstep(0.25, 1.0, d) * (1.0 - smoothstep(9.0, 17.0, length(p - uCam))) * step(p.y, -0.06) * step(-13.9, p.y);
+      }`,
+    fragmentShader: `uniform vec3 uColor; varying float vA; void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard; gl_FragColor = vec4(uColor, 0.55 * vA * (1.0 - smoothstep(0.25, 1.0, r))); }`,
+    transparent: true, depthWrite: false, toneMapped: false,
+  }));
+  const snow = new THREE.Points(snowG, snowM); snow.name = 'particulas'; snow.frustumCulled = false; snow.renderOrder = 5; group.add(snow);
+
+  // ---- bolhas: onda de proa (no navio) e lente da câmera nas travessias da superfície
+  const NBOW = 260, bowPts = pointCloud(NBOW, softPointsMat(hot(0xd8f4ff, 1.3), 1, true)); bowPts.name = 'bolhas-proa'; ship.add(bowPts);
+  const NLENS = 60, lensPts = pointCloud(NLENS, softPointsMat(hot(0xd8f4ff, 1.1), 1, true)); lensPts.name = 'bolhas-lente'; group.add(lensPts);
+  const LENS_WIN = [[14.25, 15.05], [77.95, 79.1], [85.45, 85.92]];
+
+  // ---- ROV (frente = +z local): flutuador, placas, propulsores vetorizados, domo da câmera, faróis, laser, manipulador
+  const rov = rovModel(); group.add(rov.group);
+  const rovSpot = new THREE.SpotLight(0xdff4ff, 0, 16, 0.55, 0.6, 1.6); rovSpot.position.set(0, 0.06, 0.55); rov.group.add(rovSpot, rovSpot.target); rovSpot.target.position.set(0, -0.3, 6);
+  const tether = mesh(new THREE.BufferGeometry(), MAT.tether(), 'cabo-rov', false); tether.visible = false; group.add(tether);
+  const float = mesh(new THREE.SphereGeometry(0.22, 14, 10).scale(1, 0.6, 1), MAT.tether(), 'boia-cabo'); float.visible = false; group.add(float);
+  const laserG = new THREE.BufferGeometry(); laserG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+  const laser = new THREE.Mesh(laserG, new THREE.MeshBasicMaterial({ color: hot(0x39ff7a, 2.2), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  laser.name = 'laser-rov'; laser.frustumCulled = false; laser.visible = false; group.add(laser);
+
+  // ---- bote de apoio (RIB) com a bandeira Alfa e o auxiliar segurando o umbilical
+  const boat = boatModel(); group.add(boat.group);
+  const umb = mesh(new THREE.BufferGeometry(), MAT.umb(), 'umbilical-bote'); umb.visible = false; group.add(umb);
+
+  // ---- mergulhador: mão esquerda na face de vante de uma pá da hélice de boreste (a que aponta para +z atracada)
+  const dvState = { ok: !!diver };
+  const rotX = (v, a) => V(v.x, v.y * Math.cos(a) - v.z * Math.sin(a), v.y * Math.sin(a) + v.z * Math.cos(a));
+  const bladeUp = (() => { let best = 0, bz = -1e9; for (let k = 0; k < PROP.n; k++) { const tip = rotX(bladePoint(1, 0), Rm + k * TAU / PROP.n); if (tip.z > bz) { bz = tip.z; best = k; } } return best; })();
+  const holdA = Rm + bladeUp * TAU / PROP.n, hold = rotX(bladePoint(0.8, 0.05), holdA).add(V(PROP.x, PROP.y, PROP.z));
+  let hn = rotX(bladeNormal(0.8, 0.05), holdA); if (hn.x < 0) hn.negate();
+  const handL = hold.clone().addScaledVector(hn, 0.06);
+  const Rd = new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 1, 0), V(0, 0, -1));
+  let dvLocal = new THREE.Matrix4(), innerM = new THREE.Matrix4(), torchLight = null, torchGlow = null, dvBub = null;
+  const ptsOuter = (p) => p.clone().applyMatrix4(innerM);   // pessoa → grupo externo do mergulhador
+  if (diver) {
+    const inner = diver.children[0]; inner.updateMatrix(); innerM.copy(inner.matrix);
+    const hl = diverRig?.pts?.hands?.l || V(0.2, 1.84, 0.2), off = ptsOuter(hl).applyMatrix4(Rd);   // mão esquerda no referencial do navio (relativa)
+    const origin = handL.clone().sub(off);
+    dvLocal.copy(Rd).setPosition(origin);
+    diver.matrixAutoUpdate = false;
+    const tor = diverRig?.pts?.torch || [V(-0.2, 1.9, 0.22), V(-0.2, 2.06, 0.25)];
+    torchLight = new THREE.SpotLight(0xfff1d8, 0, 9, 0.42, 0.5, 1.7); torchLight.position.copy(ptsOuter(tor[1]));
+    diver.add(torchLight, torchLight.target);
+    const hubOuter = V(PROP.x, PROP.y, PROP.z).sub(origin).applyMatrix4(Rd.clone().transpose()); torchLight.target.position.copy(hubOuter);
+    torchGlow = fx.glowSprite(0xfff1d8, 0.35); torchGlow.group.position.copy(ptsOuter(tor[1])); diver.add(torchGlow.group);
+    // exaustão de bolhas do capacete (sobe até o fundo do casco)
+    const hd = diverRig?.pts?.HC ? diverRig.pts.HC(0.06, 0.16, -0.08) : V(0, 1.86, -0.05);
+    const ex = ptsOuter(hd).applyMatrix4(dvLocal);
+    dvBub = fx.bubbles({ seed: 29, origin: [ex.x, ex.y, ex.z], count: 120, rise: 0.9, wobble: 0.1, surfaceY: H.keelAt(ex.x) - 0.06, rate: 1 });
+    dvBub.group.name = 'bolhas-mergulhador'; ship.add(dvBub.group);
+    dvState.umbEnd = diverRig?.pts?.umb || [V(0.3, -2.2, -1.3), V(0.2, -3.4, -2.2)];
+  }
+
+  // ---- varreduras nas peças (cópias aditivas que dividem a geometria das peças)
+  const SCAN = {
+    proa: { n: [0, 1, 0], t: [1, 0, 0], d: [-3.6, -1.2], box: [[35.8, -3.7, 0.5], [41.9, -1.0, 5]], laser: (d) => [[36.0, d, H.zs(36.0, d) + 0.05], [41.6, d, H.zs(41.6, d) + 0.05]] },
+    caixa: { n: [1, 0, 0], t: [0, 1, 0], d: [3.4, -3.6], box: [[-3.8, -2.6, 8.8], [3.8, -0.9, 9.9]], laser: null },
+    leme: { n: [0, 1, 0], t: [1, 0, 0], d: [-1.3, -4.7], box: [[-49.3, -4.9, 2.8], [-46.2, -1.0, 4.0]], laser: (d) => [[RUD.le, d, PROP.z + 0.06], [RUD.le - RUD.c + 0.05, d, PROP.z + 0.02]] },
+    helice: { n: [0, 0, 1], t: [0, 1, 0], d: [5.0, 1.8], box: [[-46.3, -5, 1.8], [-43.6, -2, 5]], laser: (d) => { const h = Math.sqrt(Math.max(0, PROP.R ** 2 - (d - PROP.z) ** 2)); return [[PROP.x + 0.05, PROP.y - h, d], [PROP.x + 0.05, PROP.y + h, d]]; } },
+  };
+  const scanMats = {};
+  for (const [part, cfg] of Object.entries(SCAN)) {
+    const m = scanMaterial(shipInv); m.uniforms.uN.value.set(...cfg.n); m.uniforms.uT.value.set(...cfg.t); m.uniforms.uMin.value.set(...cfg.box[0]); m.uniforms.uMax.value.set(...cfg.box[1]);
+    m.uniforms.uDir.value = Math.sign(cfg.d[1] - cfg.d[0]); scanMats[part] = m;
+    scanSrc[part].forEach(src => { const c = new THREE.Mesh(src.geometry, m); c.name = 'varredura-' + part; c.renderOrder = 3; c.userData.noEdges = true; c.visible = false; src.add(c); });
+  }
+
+  // ---- giro dos túneis: integral de s.thrusters (tabela a 30 Hz)
+  const TH_DT = 1 / 30, thAng = [0];
+  for (let t = 0; t < DURATION + 1; t += TH_DT) thAng.push(thAng[thAng.length - 1] + 9 * stateAt(t).thrusters * TH_DT);
+  const tunnelAngle = (t) => { const f = Math.max(0, t) / TH_DT, i = Math.min(thAng.length - 2, Math.floor(f)); return K.lerp(thAng[i], thAng[i + 1], f - i); };
+  const propAngle = (s) => Rm - s.ship.z * TAU / 9;   // gira com o avanço do navio (9 m por volta); atracado volta ao ângulo Rm
+
+  // ---------------------------------------------------------------- quadro
+  const tmpM = new THREE.Matrix4(), tmpV = V(), tmpV2 = V(), up = V(0, 1, 0);
+  const last = { t: 0, wet: 0, lw: V(0, 1, 0), rovStop: -1, rovPos: V(), rovFwd: V(), boatOn: false, dvOn: false, umbTop: V(), umbGap: 99, scan: { part: null, level: 0 }, laser: false, bowLevel: 0, dvLevel: 0, propSpin: 0, tunSpin: 0, offset: [0, 0] };
+  const w2s = (p) => tmpV.copy(p).applyMatrix4(shipInv.value);
+  function update(s) {
+    const t = s.t, wet = s.wet ?? 0, cam = V(...s.cam.pos);
+    ship.updateWorldMatrix(true, false); shipInv.value.copy(ship.matrixWorld).invert();
+    last.t = t; last.wet = wet;
+    // luz do sol refratada (aponta para o sol, dentro d'água)
+    const sd0 = sunDirAt(s), lw = V(sd0[0] / N_WATER, 0, sd0[2] / N_WATER); lw.y = Math.sqrt(Math.max(0.05, 1 - lw.x * lw.x - lw.z * lw.z)); lw.normalize(); last.lw.copy(lw);
+    // superfície, cáusticas, raios, partículas
+    surface.visible = wet > 0.001;
+    surfM.uniforms.uO1.value.set(t * 0.02, t * 0.013); surfM.uniforms.uO2.value.set(-t * 0.015, t * 0.021); last.offset = [t * 0.02, t * 0.013];
+    surfM.uniforms.uSun.value.set(...sd0);
+    const dawnK = 1 - 0.45 * s.dawn - 0.6 * s.dusk; surfM.uniforms.uZen.value.copy(hot(0xbfe8f2, 2.4 * dawnK)); surfM.uniforms.uHor.value.copy(hot(0x7fc2cc, 1.2 * dawnK));
+    caustics.forEach(c => { c.visible = wet > 0.001; c.material.uniforms.uLevel.value = wet * (0.55 + 0.45 * (1 - s.dawn)); c.material.uniforms.uTime.value = t; c.material.uniforms.uL.value.copy(lw); });
+    foul.visible = wet > 0.001;
+    rays.visible = wet > 0.001; rayM.uniforms.uLevel.value = wet * (0.6 + 0.4 * (1 - s.dawn));
+    if (rays.visible) {
+      const dl = lw.clone().negate();
+      for (let i = 0; i < NRAY; i++) {
+        const hx = hash(i * 3 + 1) * 72 + 0.6 * Math.sin(0.05 * t + i), hz = hash(i * 3 + 2) * 72 + 0.6 * Math.cos(0.04 * t + i * 2);
+        const x = cam.x + ((((hx - cam.x) % 72) + 72) % 72) - 36, z = cam.z + ((((hz - cam.z) % 72) + 72) % 72) - 36;
+        const top = V(x, -0.03, z), L = 20 + 12 * hash(i + 9), wd = 0.7 + 1.8 * hash(i + 3), bot = top.clone().addScaledVector(dl, L);
+        const mid = top.clone().lerp(bot, 0.35), hd = Math.hypot(mid.x - cam.x, mid.z - cam.z);
+        const lp = toShipLocal(s.ship, [x, 0, z]), underShip = Math.abs(lp[0]) < 50 && Math.abs(lp[2]) < 10.6;
+        const a = underShip || x < 0.4 ? 0 : 0.22 * (0.6 + 0.4 * Math.sin(0.7 * t + 6 * hash(i))) * (1 - K.smooth((hd - 20) / 14)) * K.smooth((hd - 1.5) / 2.5);
+        const side = V().crossVectors(dl, tmpV2.copy(mid).sub(cam)).normalize();
+        const p = [top.clone().addScaledVector(side, -wd / 2), top.clone().addScaledVector(side, wd / 2), bot.clone().addScaledVector(side, -wd * 0.8), bot.clone().addScaledVector(side, wd * 0.8)];
+        p.forEach((v, k) => { rayPos.set([v.x, v.y, v.z], (i * 4 + k) * 3); rayA[i * 4 + k] = a; });
+      }
+      rayG.attributes.position.needsUpdate = rayG.attributes.aA.needsUpdate = true;
+    }
+    snow.visible = wet > 0.001; snowM.uniforms.uCam.value.copy(cam); snowM.uniforms.uTime.value = t; snowM.uniforms.uLevel.value = wet;
+    // hélices e túneis
+    props.forEach(p => { p.g.rotation.x = p.side * propAngle(s); });
+    const ta = tunnelAngle(t); tunnelMats.forEach((m, i) => { m.uniforms.uAng.value = (i % 2 ? -1 : 1) * ta; });
+    { const a = stateAt(Math.max(0, t - 1 / 120)), b = stateAt(Math.min(DURATION, t + 1 / 120)); last.propSpin = Math.abs(propAngle(b) - propAngle(a)) / Math.max(1e-6, b.t - a.t); }
+    last.tunSpin = 9 * (s.thrusters || 0);
+    // bolhas da proa: ar arrastado pela onda de proa, correndo para ré pelos dois bordos
+    const bowLevel = Math.min(1, s.ship.v || 0) * wet; last.bowLevel = bowLevel;
+    bowPts.visible = bowLevel > 0.001;
+    if (bowPts.visible) {
+      const a = bowPts.geometry.attributes, flow = 6 * Math.min(1, s.ship.v || 0);
+      for (let i = 0; i < NBOW; i++) {
+        const life = 2.2 + hash(i + 7), age = fract((t + hash(i) * 10) / life) * life, side = i % 2 ? 1 : -1;
+        const x = 47.6 - 1.6 * hash(i + 1) - flow * 0.7 * age, y = Math.min(-0.15, -0.25 - 2.4 * hash(i + 2) + 0.3 * age);
+        const z = side * (H.zs(x, y) + 0.12 + 0.6 * hash(i + 3) * age / life);
+        a.position.array.set([x, y, z], i * 3); a.aSize.array[i] = (0.02 + 0.05 * hash(i + 4)) * (1 + 0.5 * age / life);
+        a.aAlpha.array[i] = bowLevel * 0.85 * K.smooth(age / 0.25) * (1 - K.smooth((age - life + 0.6) / 0.6));
+      }
+      touch(bowPts);
+    }
+    // bolhas na lente (câmera cruzando a superfície)
+    const lw0 = LENS_WIN.find(([a, b]) => t >= a && t < b), lensLevel = lw0 ? wet * Math.sin(Math.PI * (t - lw0[0]) / (lw0[1] - lw0[0])) : 0;
+    lensPts.visible = lensLevel > 0.001;
+    if (lensPts.visible) {
+      const f = V(...s.cam.target).sub(cam).normalize(), r = V().crossVectors(f, up).normalize(), u = V().crossVectors(r, f), th = Math.tan(THREE.MathUtils.degToRad(s.cam.fov) / 2), a = lensPts.geometry.attributes;
+      for (let i = 0; i < NLENS; i++) {
+        const dz = 0.7 + 0.8 * hash(i + 11), age = fract(hash(i + 12) + (t - lw0[0]) * (0.25 + 0.4 * hash(i + 13)));
+        const px = (hash(i + 14) * 2 - 1) * th * dz * 1.7, py = (age * 2 - 1) * th * dz * 1.1;
+        const p = cam.clone().addScaledVector(f, dz).addScaledVector(r, px + 0.02 * Math.sin(6 * age + i)).addScaledVector(u, py);
+        a.position.array.set([p.x, p.y, p.z], i * 3); a.aSize.array[i] = 0.006 + 0.016 * hash(i + 15); a.aAlpha.array[i] = lensLevel * 0.9;
+      }
+      touch(lensPts);
+    }
+    // bote de apoio
+    const [b0, b1] = DIVE.boat.window, bOn = t >= b0 && t < b1; last.boatOn = bOn; boat.group.visible = bOn;
+    const bp = DIVE.boat.pos;
+    boat.group.position.set(bp[0], 0.05 * Math.sin(1.3 * t), bp[2]); boat.group.rotation.set(0.015 * Math.sin(1.1 * t), DIVE.boat.ry, 0.025 * Math.sin(0.9 * t + 1), 'YXZ');
+    boat.group.updateMatrixWorld(true);
+    // ROV
+    const rs = rovAt(t); last.rovStop = rs.visible ? rs.stop : -1;
+    rov.group.visible = rs.visible;
+    rovSpot.intensity = rs.visible ? 40 : 0;
+    rov.lamps.forEach(l => l.update(rs.visible ? 1 : 0)); rov.cones.forEach(c => { c.material.uniforms.uLevel.value = rs.visible ? 1 : 0; c.visible = rs.visible; });
+    if (rs.visible) {
+      const wp = ship.localToWorld(V(...rs.pos)), wl = ship.localToWorld(V(...rs.look));
+      rov.group.position.copy(wp); rov.group.lookAt(wl); rov.group.updateMatrixWorld(true);
+      last.rovPos.copy(wp); rov.group.getWorldDirection(last.rovFwd);
+      lampU.value.set(...w2s(rov.group.localToWorld(V(0, 0.06, 0.9))).toArray(), 0.9);
+      // cabo: da popa do ROV até a boia na superfície (proa) ou até o bote (popa)
+      const a0 = rov.group.localToWorld(V(0, 0.2, -0.5)), a1 = rov.group.localToWorld(V(0, 0.5, -1.6));
+      let end;
+      if (rs.stop === 0) { end = ship.localToWorld(V(40.5, 0, 12.5)); end.y = -0.08; float.visible = true; float.position.set(end.x, 0.02, end.z); }
+      else { end = boat.group.localToWorld(V(1.25, 0.1, 0.9)); float.visible = false; }
+      const m1 = a1.clone().lerp(end, 0.45); m1.y = Math.min(m1.y, end.y - 0.6) - 0.4;
+      tether.geometry.dispose(); tether.geometry = tubeGeo([a0, a1, m1, end.clone().add(V(0, -0.25, 0)), end], 0.013, 60, 5); tether.visible = true;
+      // laser: liga o emissor à faixa da varredura nas peças que o ROV inspeciona
+      const sc = scanAt(t), cfg = sc.part && SCAN[sc.part];
+      last.laser = !!(cfg && cfg.laser && sc.level > 0);
+      laser.visible = last.laser;
+      if (last.laser) {
+        const d = K.lerp(cfg.d[0], cfg.d[1], sc.u), [e1, e2] = cfg.laser(d).map(p => ship.localToWorld(V(...p))), em = rov.group.localToWorld(rov.laserPt.clone());
+        laserG.attributes.position.array.set([em.x, em.y, em.z, e1.x, e1.y, e1.z, e2.x, e2.y, e2.z]); laserG.attributes.position.needsUpdate = true;
+        laser.material.opacity = 0.16 * sc.level;
+      }
+    } else { tether.visible = false; float.visible = false; laser.visible = false; last.laser = false; lampU.value.w = 0; }
+    // varreduras
+    const sc = scanAt(t); last.scan = { part: sc.part, level: sc.level };
+    for (const [part, m] of Object.entries(scanMats)) {
+      const on = sc.part === part && sc.level > 0; m.uniforms.uLevel.value = on ? sc.level : 0;
+      if (on) m.uniforms.uD.value = K.lerp(SCAN[part].d[0], SCAN[part].d[1], sc.u);
+      scanSrc[part].forEach(src => src.children.forEach(c => { if (c.material === m) c.visible = on; }));
+    }
+    // mergulhador
+    const dvOn = !!diver && (s.svc?.['2.2'] || 0) > 0.001; last.dvOn = dvOn;
+    if (diver) {
+      diver.visible = dvOn;
+      const sway = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.02 * Math.sin(0.8 * t), 0.025 * Math.sin(0.6 * t + 1), 0.015 * Math.sin(0.7 * t + 2)));
+      const pivot = handL.clone(), local = new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z).multiply(sway).multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z)).multiply(dvLocal);
+      const parentInv = diver.parent ? tmpM.copy(diver.parent.matrixWorld).invert() : tmpM.identity();
+      diver.matrix.copy(parentInv).multiply(ship.matrixWorld).multiply(local); diver.matrixWorldNeedsUpdate = true; diver.updateMatrixWorld(true);
+      torchLight.intensity = dvOn ? 14 : 0; torchGlow.update(dvOn ? 0.8 : 0);
+      last.dvLevel = dvOn ? 1 : 0;
+      dvBub.update(dvOn ? 1 : 0, t); dvBub.group.visible = dvOn;
+      // umbilical: das costas do mergulhador, por fora do casco, até a proa do bote e as mãos do auxiliar
+      umb.visible = dvOn && bOn;
+      if (umb.visible) {
+        const toW = (p) => ptsOuter(p).applyMatrix4(diver.matrixWorld);
+        const e0 = toW(dvState.umbEnd[0]), e1 = toW(dvState.umbEnd[1]), ext = e1.clone().addScaledVector(e1.clone().sub(e0).normalize(), 0.7);
+        const B = (x, y, z) => boat.group.localToWorld(V(x, y, z));
+        const entry = B(1.25, -0.28, -3.0), top = B(0.82, 0.74, -2.95), sag = ext.clone().lerp(entry, 0.5); sag.y = Math.min(ext.y, entry.y) - 0.5;
+        const hR = boat.tender.group.localToWorld(boat.tender.hands.r.clone()), hL = boat.tender.group.localToWorld(boat.tender.hands.l.clone()), coil = B(-0.45, 0.62, -1.15);
+        umb.geometry.dispose(); umb.geometry = tubeGeo([e1, ext, sag, entry, top, hR, hL, coil], 0.022, 160, 6);
+        last.umbTop.copy(top);
+        const tl = boat.group.worldToLocal(top.clone()); last.umbGap = Math.max(0, boat.tubePts.reduce((m, p) => Math.min(m, p.distanceTo(tl)), 1e9) - boat.tubeR);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- status (tools/test_underwater.cjs)
+  const bb = new THREE.Box3();
+  const visibleNow = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const box = (o) => { o.updateWorldMatrix(true, true); bb.setFromObject(o); return [bb.min.toArray().map(r3), bb.max.toArray().map(r3)]; };
+  const localBox = (o, a, b) => {   // caixa local (sem cones de luz) levada ao mundo
+    o.updateWorldMatrix(true, false); bb.makeEmpty();
+    for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) bb.expandByPoint(V(x, y, z).applyMatrix4(o.matrixWorld));
+    return [bb.min.toArray().map(r3), bb.max.toArray().map(r3)];
+  };
+  function status() {
+    const t = last.t, wet = last.wet;
+    // folga das pás para o casco (pior caso na volta inteira: raio de cada vértice)
+    let tipClear = 1e9; { const pa = props[0].blades.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), rho = Math.hypot(pa.getY(i), pa.getZ(i)); tipClear = Math.min(tipClear, H.keelAt(PROP.x + x) - (PROP.y + rho)); } }
+    let embedded = true; for (let u = 0; u <= 1.0001; u += 0.1) { const x = RUD.le - u * RUD.c; if (!(RUD.top > H.keelAt(x))) embedded = false; }
+    const chestDev = chests.reduce((m, c) => Math.max(m, Math.abs(Math.abs(c.z) - H.zs(c.xc, -1.75))), 0);
+    const out = {
+      wet: r3(wet),
+      surface: { visible: surface.visible, offset: last.offset.map(r3), snell: r3(SNELL) },
+      rays: { level: rays.visible ? r3(rayM.uniforms.uLevel.value) : 0, count: NRAY },
+      snow: { level: snow.visible ? r3(snowM.uniforms.uLevel.value) : 0, count: NSNOW, center: snowM.uniforms.uCam.value.toArray().map(r3) },
+      caustics: { hull: caHull.visible ? r3(caHull.material.uniforms.uLevel.value) : 0, bed: caBed.visible ? r3(caBed.material.uniforms.uLevel.value) : 0, wall: caWall.visible ? r3(caWall.material.uniforms.uLevel.value) : 0, sharesHull: caHull.geometry === H.mesh.geometry },
+      bubbles: { bow: r3(last.bowLevel), diver: r3(last.dvLevel) },
+      props: { count: props.length, blades: PROP.n, spin: r3(last.propSpin), tipClear: r3(tipClear) },
+      rudders: { count: rudders.length, embedded },
+      tunnels: { openings: tunnels.length, spin: r3(last.tunSpin), onHull: r3(onHullTun) },
+      seaChests: { count: chests.length, onHull: r3(chestDev) },
+      scan: { part: last.scan.part, level: r3(last.scan.level), laser: last.laser },
+    };
+    // ROV
+    const rv = { visible: last.rovStop >= 0, lights: r3(rovSpot.intensity) };
+    if (rv.visible) {
+      const P = last.rovPos;
+      if (last.rovStop === 0) { const sp = V(...SPOTS.bowThruster); rv.near = 'proa'; rv.nearDist = r3(P.distanceTo(sp)); rv.facing = r3(last.rovFwd.dot(sp.clone().sub(P).normalize())); }
+      else {
+        const pr = V(...SPOTS.propeller), rd = ship.localToWorld(V(RUD.le - RUD.c / 2, (RUD.top + RUD.bot) / 2, PROP.z));
+        rv.near = 'popa'; rv.nearDist = r3(Math.min(P.distanceTo(pr), P.distanceTo(rd))); rv.facing = r3(last.rovFwd.dot(rd.clone().sub(P).normalize()));
+      }
+      rv.pos = P.toArray().map(r3);
+    }
+    out.rov = rv;
+    // mergulhador
+    const dv = { visible: !!diver && visibleNow(diver) };
+    if (diver) {
+      const hw = ship.localToWorld(handL.clone()), pa = props[0].blades.geometry.attributes.position, bm = props[0].blades.matrixWorld;
+      props[0].blades.updateWorldMatrix(true, false);
+      let hd = 1e9; for (let i = 0; i < pa.count; i++) { tmpV2.fromBufferAttribute(pa, i).applyMatrix4(bm); hd = Math.min(hd, tmpV2.distanceTo(hw)); }
+      const dp = V().setFromMatrixPosition(diver.matrixWorld);
+      Object.assign(dv, { pos: dp.toArray().map(r3), handToBlade: r3(hd), umbilicalTop: last.umbTop.toArray().map(r3), umbilicalToBoat: r3(last.umbGap) });
+    }
+    out.diver = dv;
+    // bote e bandeira
+    const fl = boat.flag; fl.updateWorldMatrix(true, false); bb.setFromObject(fl);
+    out.boat = { visible: boat.group.visible, tender: !!boat.tender && visibleNow(boat.tender.group),
+      flag: { visible: visibleNow(fl), rigid: !fl.userData.cloth, height: r3(bb.max.y - bb.min.y), swallowtail: true, colors: ['white', 'blue'], y: r3((bb.max.y + bb.min.y) / 2) } };
+    // obstáculos (caixas no mundo) para o teste de câmera
+    const obstacles = {};
+    if (rov.group.visible) obstacles.rov = localBox(rov.group, [-0.4, -0.3, -0.56], [0.4, 0.36, 0.8]);
+    if (diver && visibleNow(diver)) obstacles.diver = box(diver);
+    if (boat.group.visible) obstacles.boat = box(boat.group);
+    props.forEach(p => { obstacles[p.g.name] = box(p.g); });
+    rudders.forEach(r => { obstacles[r.g.name] = box(r.g); });
+    out.obstacles = obstacles;
+    return out;
+  }
+  update(stateAt(0));
+  return { group, update, status, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': SPOTS.propeller, '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };
+}
+
+// ---------------------------------------------------------------- ROV
+function rovModel() {
+  const g = new THREE.Group(); g.name = 'rov';
+  const yel = MAT.yellow(), blk = MAT.black(), alu = MAT.alu();
+  g.add(mesh(new RoundedBoxGeometry(0.72, 0.2, 0.98, 3, 0.05).translate(0, 0.21, 0), yel, 'flutuador'));
+  g.add(mesh(new RoundedBoxGeometry(0.5, 0.05, 0.6, 2, 0.02).translate(0, 0.33, -0.05), MAT.black(), 'tampa'));
+  [-1, 1].forEach(s => g.add(mesh(new RoundedBoxGeometry(0.03, 0.42, 1.0, 2, 0.012).translate(s * 0.355, -0.02, 0), blk, 'placa-lateral')));
+  const bars = [];
+  [[-0.38, -0.2], [0.38, -0.2], [-0.38, 0.06], [0.38, 0.06], [0, -0.21]].forEach(([z, y]) => bars.push(cylAt(0.018, V(-0.34, y, z), V(0.34, y, z), 8)));
+  [-0.25, 0.25].forEach(x => bars.push(cylAt(0.016, V(x, -0.22, -0.45), V(x, -0.22, 0.45), 8)));   // esquis
+  g.add(mesh(merge(bars), alu, 'travessas'));
+  // propulsores: 4 horizontais vetorizados (45°) e 1 vertical atravessando o flutuador
+  const thr = (pos, dir, r) => {
+    const a = pos.clone().addScaledVector(dir, -0.08), b = pos.clone().addScaledVector(dir, 0.08);
+    return [cylAt(r, a, b, 18, r, true), cylAt(r * 0.35, pos.clone().addScaledVector(dir, -0.05), pos.clone().addScaledVector(dir, 0.04), 10), cylAt(0.008, pos.clone().addScaledVector(dir, 0.0).add(V(0, -r, 0)), pos.clone().add(V(0, r, 0)), 6)];
+  };
+  const tg = [];
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => tg.push(...thr(V(sx * 0.24, -0.08, sz * 0.34), V(sx, 0, sz * -1).normalize(), 0.062)));
+  tg.push(...thr(V(0, 0.18, 0.05), V(0, 1, 0), 0.075));
+  g.add(mesh(merge(tg), blk, 'propulsores'));
+  // câmera com domo, faróis, laser, manipulador
+  g.add(mesh(cylAt(0.075, V(0, -0.02, 0.36), V(0, -0.02, 0.5), 16), MAT.dark(), 'camera'));
+  g.add(mesh(new THREE.SphereGeometry(0.08, 18, 10, 0, TAU, 0, HP).rotateX(HP).translate(0, -0.02, 0.5), MAT.glass(), 'domo'));
+  const lamps = [], cones = [];
+  [-1, 1].forEach(s => {
+    const p = V(s * 0.22, 0.06, 0.47);
+    g.add(mesh(cylAt(0.042, p.clone().add(V(0, 0, -0.08)), p, 14), MAT.dark(), 'farol'));
+    g.add(mesh(new THREE.CircleGeometry(0.034, 16).translate(p.x, p.y, p.z + 0.002), MAT.lamp(), 'lente-farol', false));
+    const gl = fx.glowSprite(0xcfefff, 0.45); gl.group.position.copy(p).add(V(0, 0, 0.03)); g.add(gl.group); lamps.push(gl);
+    const cg = new THREE.ConeGeometry(1.0, 4.2, 24, 1, true).rotateX(-HP).translate(0, 0, 2.1);
+    const cm = new THREE.ShaderMaterial({
+      uniforms: { uLevel: { value: 0 }, uCol: { value: hot(0xcfefff, 0.5) } },
+      vertexShader: `varying float vZ; varying vec3 vNv; varying vec3 vVv; void main() { vZ = position.z / 4.2; vec4 mv = modelViewMatrix * vec4(position, 1.0); vNv = normalize(normalMatrix * normal); vVv = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uLevel; uniform vec3 uCol; varying float vZ; varying vec3 vNv; varying vec3 vVv;
+        void main() { float a = pow(1.0 - vZ, 1.8) * smoothstep(0.0, 0.08, vZ) * pow(abs(dot(normalize(vNv), normalize(vVv))), 1.5); gl_FragColor = vec4(uCol * a * uLevel, 1.0); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    });
+    const cone = new THREE.Mesh(cg, cm); cone.name = 'cone-luz'; cone.position.copy(p); cone.rotation.x = 0.06; cone.rotation.y = -s * 0.05; cone.renderOrder = 4; cone.userData.noEdges = true; g.add(cone); cones.push(cone);
+  });
+  const laserPt = V(0, -0.15, 0.5);
+  g.add(mesh(new THREE.BoxGeometry(0.05, 0.04, 0.06).translate(laserPt.x, laserPt.y, laserPt.z - 0.03), MAT.laser(), 'laser'));
+  const arm = [cylAt(0.018, V(0.12, -0.22, 0.3), V(0.12, -0.27, 0.56), 8), cylAt(0.015, V(0.12, -0.27, 0.56), V(0.12, -0.22, 0.72), 8), cylAt(0.008, V(0.1, -0.22, 0.72), V(0.09, -0.2, 0.79), 6), cylAt(0.008, V(0.14, -0.22, 0.72), V(0.15, -0.2, 0.79), 6)];
+  g.add(mesh(merge(arm), alu, 'manipulador'));
+  g.add(mesh(new RoundedBoxGeometry(0.16, 0.1, 0.12, 2, 0.02).translate(0, 0.2, -0.47), MAT.dark(), 'terminacao-cabo'));
+  g.visible = false;
+  return { group: g, lamps, cones, laserPt };
+}
+
+// ---------------------------------------------------------------- bote de apoio (RIB 7,2 m; proa em −z, boreste em +x)
+function boatModel() {
+  const g = new THREE.Group(); g.name = 'bote-apoio';
+  const L0 = -3.8, L1 = 3.4, width = (z) => { const u = (z - L0) / (L1 - L0); return 1.0 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, u / 0.5), 2))); };
+  const keel = (z) => { const u = (z - L0) / (L1 - L0); return -0.35 + 0.5 * Math.pow(1 - Math.min(1, u / 0.35), 2); };
+  const rings = [];
+  for (let k = 0; k <= 24; k++) {
+    const z = L0 + 0.02 + (L1 - L0 - 0.02) * k / 24, w = Math.max(0.02, width(z)), yk = keel(z);
+    rings.push([V(0, yk, z), V(0.5 * w, yk + 0.12, z), V(w, -0.05, z), V(w * 1.02, 0.36, z), V(-w * 1.02, 0.36, z), V(-w, -0.05, z), V(-0.5 * w, yk + 0.12, z)]);
+  }
+  const hull = mesh(ringLoft(rings), MAT.hullGrey(), 'casco-bote'); g.add(hull);
+  const deck = []; for (let k = 0; k <= 16; k++) { const z = L0 + 0.5 + (L1 - L0 - 0.55) * k / 16, w = width(z) * 0.95; deck.push([V(-w, 0.34, z), V(w, 0.34, z), V(w, 0.32, z), V(-w, 0.32, z)]); }
+  g.add(mesh(ringLoft(deck), MAT.deck(), 'convés-bote'));
+  // flutuadores (tubo laranja em U), pontas cônicas na popa
+  const tubePts = []; const TR = 0.28;
+  for (let k = 0; k <= 20; k++) { const z = L1 + 0.1 - (L1 + 0.1 - L0 - 0.15) * k / 20; tubePts.push(V(-(width(Math.min(L1, z)) + 0.14), 0.42, z)); }
+  tubePts.push(V(0, 0.46, L0 - 0.12));
+  for (let k = 20; k >= 0; k--) { const z = L1 + 0.1 - (L1 + 0.1 - L0 - 0.15) * k / 20; tubePts.push(V(width(Math.min(L1, z)) + 0.14, 0.42, z)); }
+  const tubeCurve = new THREE.CatmullRomCurve3(tubePts);
+  const tg = [new THREE.TubeGeometry(tubeCurve, 120, TR, 14, false)];
+  [-1, 1].forEach(s => tg.push(new THREE.ConeGeometry(TR, 0.4, 14).rotateX(HP).translate(s * (width(L1) + 0.14), 0.42, L1 + 0.3)));
+  g.add(mesh(merge(tg), MAT.tube(), 'flutuadores'));
+  const tubeSamples = tubeCurve.getSpacedPoints(240);
+  // console, para-brisa, assento, mastro com a bandeira Alfa rígida
+  g.add(mesh(new RoundedBoxGeometry(0.75, 0.9, 0.62, 3, 0.06).translate(0, 0.79, 0.25), MAT.white(), 'console'));
+  g.add(mesh(new THREE.BoxGeometry(0.72, 0.36, 0.02).rotateX(-0.45).translate(0, 1.36, -0.02), MAT.glass(), 'para-brisa'));
+  g.add(mesh(new RoundedBoxGeometry(0.6, 0.75, 0.45, 3, 0.06).translate(0, 0.72, 1.05), MAT.dark(), 'assento'));
+  g.add(mesh(cylAt(0.035, V(0, 1.2, 0.48), V(0, 3.0, 0.48), 10), MAT.alu(), 'mastro'));
+  const flagT = flagTexture();
+  const flagM = new THREE.MeshStandardMaterial({ map: flagT, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, emissive: 0x000000, emissiveIntensity: 1.0 });
+  K.realize(flagM);
+  const fw = 1.25, fh = 1.05;
+  // plano da bandeira voltado para ré e boreste (lado de onde a câmera sai da água atrás da popa)
+  const flag = mesh(new THREE.PlaneGeometry(fw, fh).translate(fw / 2 + 0.04, 0, 0), flagM, 'bandeira-alfa'); flag.position.set(0, 2.42, 0.48); flag.rotation.y = 0.38; g.add(flag);
+  const frame = mesh(new THREE.BoxGeometry(0.03, fh + 0.04, 0.03).translate(0.03, 0, 0), MAT.alu(), 'moldura-bandeira'); frame.position.copy(flag.position); frame.rotation.copy(flag.rotation); g.add(frame);
+  // motores de popa
+  [-0.45, 0.45].forEach(x => {
+    g.add(mesh(new RoundedBoxGeometry(0.42, 0.55, 0.55, 3, 0.1).translate(x, 0.85, L1 + 0.35), MAT.white(), 'motor'));
+    g.add(mesh(new THREE.BoxGeometry(0.2, 0.55, 0.26).translate(x, 0.32, L1 + 0.4), MAT.dark(), 'rabeta'));
+    g.add(mesh(new THREE.BoxGeometry(0.1, 0.62, 0.2).translate(x, -0.25, L1 + 0.42), MAT.dark(), 'perna'));
+  });
+  // bobina do umbilical, painel de gases, cilindros, escada de mergulho (bombordo)
+  const coil = []; for (let k = 0; k < 4; k++) coil.push(new THREE.TorusGeometry(0.38, 0.026, 8, 28).rotateX(HP).translate(-0.45, 0.39 + 0.055 * k, -1.15));
+  g.add(mesh(merge(coil), MAT.umb(), 'bobina-umbilical'));
+  g.add(mesh(new THREE.BoxGeometry(0.55, 0.62, 0.12).translate(-0.62, 0.75, 0.62), MAT.dark(), 'painel-gases'));
+  [-0.12, 0.08, 0.28].forEach(dx => g.add(mesh(new THREE.CircleGeometry(0.06, 16).rotateY(HP).translate(-0.62 + dx, 0.85, 0.62).rotateY(0), MAT.white(), 'manometro', false)));
+  [0, 1].forEach(k => g.add(mesh(cylAt(0.09, V(0.6, 0.36, 0.7 + 0.22 * k), V(0.6, 1.25, 0.7 + 0.22 * k), 14), MAT.gas(), 'cilindro')));
+  const lad = [];
+  [-0.2, 0.2].forEach(dz => lad.push(tubeGeo([V(-1.2, 0.75, 0.9 + dz), V(-1.45, 0.85, 0.9 + dz), V(-1.55, 0.3, 0.9 + dz), V(-1.5, -1.3, 0.9 + dz)], 0.02, 30, 6)));
+  for (let k = 0; k < 4; k++) lad.push(cylAt(0.015, V(-1.53, -0.2 - 0.32 * k, 0.7), V(-1.53, -0.2 - 0.32 * k, 1.1), 6));
+  g.add(mesh(merge(lad), MAT.alu(), 'escada-mergulho'));
+  // auxiliar de mergulho na proa, olhando para vante (−z)
+  const tender = tenderRig(); tender.group.position.set(0.25, 0.34, -2.0); tender.group.rotation.y = Math.PI; g.add(tender.group);
+  g.visible = false;
+  return { group: g, hull, flag, tender, tubePts: tubeSamples, tubeR: TR };
+}
+
+// ---------------------------------------------------------------- sonda (tools/test_underwater.cjs, renders isolados)
+export function underwaterDemo(tex = {}) {
+  const group = new THREE.Group();
+  const ship = parcelDosReis(tex); group.add(ship);
+  const P = peopleModule(tex, { ship }); group.add(P.group);
+  const U = underwater(tex, { ship, diver: P.at.diver, diverRig: P.rigs.diver }); group.add(U.group);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-60, 80, -40); group.add(sun, sun.target);
+  group.add(new THREE.HemisphereLight(0xdfeaf2, 0x2b4a52, 0.6));
+  const place = (s) => { const sh = s.ship, k = s.bob; ship.position.set(sh.x, k.heave, sh.z); ship.rotation.set(k.roll, sh.ry, k.pitch, 'YXZ'); };
+  const update = (s) => { place(s); group.updateMatrixWorld(true); P.update(s); U.update(s); };
+  const status = () => U.status();
+  const set = ({ t = 84.8 } = {}) => update(stateAt(t));
+  update(stateAt(84.8));
+  return { group, update, status, set, underwater: U, people: P };
+}

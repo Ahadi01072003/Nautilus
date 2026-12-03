@@ -39,12 +39,18 @@ function withSeededRandom(seed, build) {
 }
 // etalonagem final: contraste suave, split-tone (sombras azul-petróleo, altas luzes âmbar), vinheta e grão determinístico
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1920, 1080) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1920, 1080) }, uWet: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uGrain; uniform vec2 uRes; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uGrain; uniform vec2 uRes; uniform float uWet; varying vec2 vUv;
     float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
+      if (uWet > 0.0) {                                                    // debaixo d'água: o vermelho some, leve névoa azul-esverdeada
+        vec2 px = 1.6 / uRes; vec3 b = (texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb) * 0.25;
+        vec3 w = mix(c, b, 0.35) * vec3(0.8, 1.0, 1.05);
+        float lw = dot(w, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(c, mix(w, vec3(lw) * vec3(0.86, 1.04, 1.08), 0.18), uWet);
+      }
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(c, c * vec3(0.93, 1.0, 1.04), (1.0 - l) * 0.35);           // sombras levemente azul-petróleo
       c = mix(c, c * vec3(1.04, 1.01, 0.95), l * 0.30);                  // altas luzes levemente âmbar
@@ -92,6 +98,7 @@ function applyPost(s) {
   grade.uniforms.uTime.value = s.t;
   hud.update(s, world.project);
   grade.uniforms.uVig.value = 0.3 + 0.12 * s.under;
+  grade.uniforms.uWet.value = s.wet ?? 0;
 }
 
 function draw(time) {
