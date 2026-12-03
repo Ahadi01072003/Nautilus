@@ -1,0 +1,371 @@
+{
+  "duration": 135,
+  "acts": [
+    {
+      "id": 1,
+      "name": "Faísca",
+      "t0": 0,
+      "t1": 14
+    },
+    {
+      "id": 2,
+      "name": "O cais conecta",
+      "t0": 14,
+      "t1": 36
+    },
+    {
+      "id": 3,
+      "name": "Raio-X",
+      "t0": 36,
+      "t1": 86
+    },
+    {
+      "id": 4,
+      "name": "Simultaneidade",
+      "t0": 86,
+      "t1": 108
+    },
+    {
+      "id": 5,
+      "name": "Prova e partida",
+      "t0": 108,
+      "t1": 135
+    }
+  ],
+  "beats": [
+    {
+      "id": "spark",
+      "t0": 0,
+      "t1": 4,
+      "act": 1,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "symbol",
+      "t0": 4,
+      "t1": 8,
+      "act": 1,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "under-open",
+      "t0": 8,
+      "t1": 14,
+      "act": 1,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": "Cada dia parado / é um dia *fora* de operação."
+    },
+    {
+      "id": "yard",
+      "t0": 14,
+      "t1": 20,
+      "act": 2,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": "Manutenção completa. Com a embarcação *atracada*."
+    },
+    {
+      "id": "s3.1",
+      "t0": 20,
+      "t1": 24,
+      "act": 2,
+      "code": "3.1",
+      "title": "Abastecimento de combustível",
+      "cond": "por linha ou caminhão-tanque",
+      "text": null
+    },
+    {
+      "id": "s3.2",
+      "t0": 24,
+      "t1": 27,
+      "act": 2,
+      "code": "3.2",
+      "title": "Água potável",
+      "cond": "com medição",
+      "text": null
+    },
+    {
+      "id": "s3.4",
+      "t0": 27,
+      "t1": 31,
+      "act": 2,
+      "code": "3.4",
+      "title": "Energia de terra",
+      "cond": "shore power",
+      "text": null
+    },
+    {
+      "id": "s3.3",
+      "t0": 31,
+      "t1": 36,
+      "act": 2,
+      "code": "3.3",
+      "title": "Resíduos",
+      "cond": "coleta segregada e documentada",
+      "text": null
+    },
+    {
+      "id": "xray-in",
+      "t0": 36,
+      "t1": 40,
+      "act": 3,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": "Por dentro, cada *sistema*."
+    },
+    {
+      "id": "s1.1",
+      "t0": 40,
+      "t1": 44,
+      "act": 3,
+      "code": "1.1",
+      "title": "Soldagem e reparos estruturais",
+      "cond": "trabalho a quente com permissão",
+      "text": null
+    },
+    {
+      "id": "s1.2",
+      "t0": 44,
+      "t1": 48,
+      "act": 3,
+      "code": "1.2",
+      "title": "Motores auxiliares, bombas e geradores",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s1.3",
+      "t0": 48,
+      "t1": 51,
+      "act": 3,
+      "code": "1.3",
+      "title": "Manutenção elétrica",
+      "cond": "com bloqueio e etiquetagem",
+      "text": null
+    },
+    {
+      "id": "s1.4",
+      "t0": 51,
+      "t1": 54,
+      "act": 3,
+      "code": "1.4",
+      "title": "Hidráulica e tubulações",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s6.1",
+      "t0": 54,
+      "t1": 58,
+      "act": 3,
+      "code": "6.1",
+      "title": "Combate a incêndio",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s6.2",
+      "t0": 58,
+      "t1": 62,
+      "act": 3,
+      "code": "6.2",
+      "title": "Limpeza de tanques",
+      "cond": "espaço confinado monitorado",
+      "text": null
+    },
+    {
+      "id": "s6.3",
+      "t0": 62,
+      "t1": 65,
+      "act": 3,
+      "code": "6.3",
+      "title": "Ventilação e climatização",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s6.4",
+      "t0": 65,
+      "t1": 68,
+      "act": 3,
+      "code": "6.4",
+      "title": "Automação e instrumentação",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s2.3",
+      "t0": 68,
+      "t1": 71,
+      "act": 3,
+      "code": "2.3",
+      "title": "Tratamento anticorrosivo",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s2.1",
+      "t0": 71,
+      "t1": 74,
+      "act": 3,
+      "code": "2.1",
+      "title": "Pintura do costado",
+      "cond": "acima da linha d’água",
+      "text": null
+    },
+    {
+      "id": "s2.4",
+      "t0": 74,
+      "t1": 77,
+      "act": 3,
+      "code": "2.4",
+      "title": "Reparos no convés",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s2.2",
+      "t0": 77,
+      "t1": 86,
+      "act": 3,
+      "code": "2.2",
+      "title": "Inspeção subaquática",
+      "cond": "mergulhadores ou ROV, em áreas autorizadas",
+      "text": null
+    },
+    {
+      "id": "s4.1",
+      "t0": 86,
+      "t1": 90,
+      "act": 4,
+      "code": "4.1",
+      "title": "Içamento",
+      "cond": "com plano de içamento",
+      "text": null
+    },
+    {
+      "id": "s4.2",
+      "t0": 90,
+      "t1": 93,
+      "act": 4,
+      "code": "4.2",
+      "title": "Instalação de máquinas e acessórios",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s4.3",
+      "t0": 93,
+      "t1": 96,
+      "act": 4,
+      "code": "4.3",
+      "title": "Movimentação de módulos e contêineres",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s4.4",
+      "t0": 96,
+      "t1": 99,
+      "act": 4,
+      "code": "4.4",
+      "title": "Cargas e sobressalentes",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "climax",
+      "t0": 99,
+      "t1": 108,
+      "act": 4,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": "Tudo em *uma* janela de atracação."
+    },
+    {
+      "id": "s5.1",
+      "t0": 108,
+      "t1": 111,
+      "act": 5,
+      "code": "5.1",
+      "title": "Ensaios não destrutivos",
+      "cond": "visual, LP, PM, ultrassom",
+      "text": null
+    },
+    {
+      "id": "s5.2",
+      "t0": 111,
+      "t1": 114,
+      "act": 5,
+      "code": "5.2",
+      "title": "Teste de carga",
+      "cond": "com certificação",
+      "text": null
+    },
+    {
+      "id": "s5.3",
+      "t0": 114,
+      "t1": 116,
+      "act": 5,
+      "code": "5.3",
+      "title": "Calibração de instrumentos",
+      "cond": null,
+      "text": null
+    },
+    {
+      "id": "s5.4",
+      "t0": 116,
+      "t1": 119,
+      "act": 5,
+      "code": "5.4",
+      "title": "Salvatagem",
+      "cond": "por prestador habilitado",
+      "text": null
+    },
+    {
+      "id": "seals",
+      "t0": 119,
+      "t1": 124,
+      "act": 5,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": "Cada serviço termina em *prova*."
+    },
+    {
+      "id": "depart",
+      "t0": 124,
+      "t1": 130,
+      "act": 5,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": "Segurança · Agilidade · Equipe · Infraestrutura"
+    },
+    {
+      "id": "sign",
+      "t0": 130,
+      "t1": 135,
+      "act": 5,
+      "code": null,
+      "title": null,
+      "cond": null,
+      "text": "Seu parceiro estratégico para operações offshore"
+    }
+  ],
+  "cuts": [
+    8
+  ],
+  "events": []
+}
