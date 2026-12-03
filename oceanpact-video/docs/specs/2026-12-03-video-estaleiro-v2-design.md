@@ -35,7 +35,7 @@ As plateias não mudam: primeiro a diretoria e o CEO, que precisam se impression
 | O rebocador empurra o navio na atracação, e isso não existe | Atracação com propulsão própria: espuma dos azimutais e do thruster de proa, defensas e amarração. **Nenhum rebocador no filme** |
 | Depois de atracar, um barco deve cercar o navio com barreira de contenção | Cena nova do cerco preventivo em arco de 180°, da proa à popa, feito pelo barco de resposta OceanPact (seções 7, Ato 2, e 8) |
 | Contentores de resíduos fracos, incompletos e entrando um no outro | As 10 lixeiras da CONAMA 275, modeladas, espaçadas, com ícone e nome cada uma (seção 9.3) |
-| Motor e peças animadas geométricos demais; faltam efeitos | Remodelagem de todos os objetos, exceto navio e guindaste, com efeitos por serviço (seções 7 e 9) |
+| Motor e peças animadas geométricos demais; faltam efeitos | Remodelagem de todos os objetos animados, exceto navio e guindaste, com efeitos por serviço. Os objetos estáticos (galpões, pátio, cais) recebem materiais novos e a varredura de falhas (seções 7 e 9) |
 | O roteiro copiou as referências ao pé da letra | Roteiro novo em torno da escala completa no estaleiro; das referências entra só a linguagem (seção 6.1) |
 | Texturas vazias, objetos sumindo em ângulos | Varredura com testes automáticos (seção 9.5) |
 | A "explosão" do clímax e a transição de 1:47/48 | O clímax vira afastamento em hora dourada, com anéis de sonar e barra da janela de atracação. A passagem para os ensaios é a transição "Maré" |
@@ -175,6 +175,17 @@ O fio comum é que **o mar e o símbolo OceanPact são a linguagem gráfica**: o
   - Eclipse;
   - chicote de câmera (whip pan) com desfoque de movimento.
 - Desfoque de profundidade nos planos fechados (macros, cartões sobre cena) para separar o assunto.
+- **Tempo de processos longos.** Lançar a barreira, recolhê-la, atracar e arriar a baleeira levam minutos na vida real. O filme comprime esse tempo de duas formas.
+  - **Rampa de velocidade num plano contínuo:** o começo e o fim correm em velocidade natural e o meio, acelerado, fica num plano aéreo ou geral, onde a aceleração é lida como *time-lapse*. As nuvens e a água aceleram junto, e não há aceleração em plano de pessoas.
+  - **Elipse escondida por movimento de câmera:** a câmera deixa a ação e, quando volta, a ação já avançou.
+
+  | Processo | Como o tempo se comprime |
+  |---|---|
+  | Lançamento da barreira | Close dos primeiros flutuadores saindo do carretel em velocidade natural, rampa para o zenital (o arco se completa acelerado, com a linha ciano à frente) e descida ao nível da água com o arco pronto |
+  | Recolhimento da barreira | O barco começa a recolher em velocidade natural; a câmera vai para os amarradores e, quando o navio se afasta, a barreira já não está lá |
+  | Atracação | Aproximação acelerada em plano geral e velocidade natural do contato com as defensas em diante |
+  | Salvatagem | Quatro fases-chave encadeadas por movimento de câmera, com o passo a passo marcando cada salto |
+  | Ensaios não destrutivos | Cada método aparece no instante do resultado (a indicação surgindo), não no processo inteiro |
 
 ### 6.6 Som
 - A cadeia do v1 continua: síntese por evento, barramentos, abafamento debaixo d'água e limitador.
@@ -355,7 +366,7 @@ Cada célula é o início do serviço categoria.número (ex.: linha 2, coluna 4 
   - **Enquadramento:** só planos médio e geral; nunca close de rosto.
 
 ### 9.2 Modelos: o que se refaz e o que se revisa
-**Refazer (o "geométrico demais" do cliente):**
+**Refazer (o "geométrico demais" do cliente; vale para todo objeto animado, exceto navio e guindaste):**
 1. Grupo gerador auxiliar: bloco, cabeçotes e tampas de válvulas, turbo, coletor com isolamento, alternador, base, filtros, tubulações e manômetros, com peças separáveis para a vista explodida.
 2. Quadros elétricos: armários fechados, portas com dobradiça e maçaneta, IHM, barramentos, disjuntores e LOTO.
 3. Unidade hidráulica e tubulações: válvulas, flanges com parafusos, suportes e isolamento.
@@ -376,15 +387,12 @@ Cada célula é o início do serviço categoria.número (ex.: linha 2, coluna 4 
 16. Turco e baleeira: braços, guincho, tiras, gatos e balsas em casulo. A baleeira do modelo do navio ganha detalhe.
 17. ROV (estrutura, thrusters, faróis, câmera e cabo umbilical) e mergulhador.
 18. Interior em corte do Ato 4, como um conjunto contínuo dentro do volume do casco.
+19. Equipamentos de movimentação, que são heróis nos serviços 4.3, 4.4, 2.1 e no clímax: reach stacker, empilhadeira, plataforma elevatória, contêineres e módulos.
 
-**Revisar (manter o desenho, corrigir falhas):**
+**Revisar (manter o desenho, aplicar os materiais do kit de realismo e corrigir falhas):**
 - navio Parcel dos Reis;
 - guindaste;
 - galpões;
-- reach stacker;
-- empilhadeira;
-- plataforma elevatória;
-- contêineres;
 - pátio e cais.
 
 **Remover:** o rebocador e todo o código e som ligados a ele.
@@ -491,8 +499,13 @@ Os tempos abaixo são relativos ao início da cartela (T = 0 em 140,6 s). A dura
    - Tempos da cartela iguais à especificação.
    - As 10 lixeiras com cor e rótulo certos.
    - Ausência do rebocador.
-7. **Prévia.** 30 fps, o vídeo inteiro, com oclusão de ambiente em amostragem baixa e 3D numa resolução intermediária (no mínimo 1440×810). Meta de render: até cerca de 1,5 h nesta máquina; o tempo é medido no primeiro bloco e informado.
-8. **Final.** Só depois da validação: 1080p60 com todos os efeitos (oclusão completa e desfoque de movimento por subquadros). O tempo estimado é informado antes de começar.
+7. **Prévia.** 30 fps, o vídeo inteiro, com oclusão de ambiente em amostragem baixa e 3D numa resolução intermediária (no mínimo 1440×810).
+   - **Meta de tempo, não teto:** cerca de 1,5 h para a camada 3D, mais a montagem. Vale a regra do v1: sem prazo definido, a prioridade é a qualidade.
+   - O tempo por quadro é medido no primeiro bloco e informado ao cliente.
+   - Se a estimativa da prévia completa passar de 2,5 h, o construtor para e pergunta antes de seguir.
+8. **Final.** Só depois da validação: 1080p60 com todos os efeitos (oclusão completa e desfoque de movimento).
+   - **Desfoque de movimento:** o número de subquadros acumulados por quadro é escolhido depois de medir o custo real. Se a estimativa passar de cerca de 24 h, usa-se um desfoque de movimento mais barato (por vetor de velocidade).
+   - O tempo estimado é informado antes de começar.
 
 ## 12. O que fica para o construtor
 - **Imagem e ritmo:** enquadramentos, curvas de câmera e ritmo fino, dentro dos tempos alvo (±5%) e da regra "respiro e impacto".
@@ -504,6 +517,7 @@ Os tempos abaixo são relativos ao início da cartela (T = 0 em 140,6 s). A dura
 - **Textos:** a redação fina das frases e condições, mantendo o sentido do PDF, as condições técnicas e o limite de 7 palavras.
 - **Efeitos:** a escolha exata do efeito de cada serviço, desde que cada um tenha pelo menos um evento visível e coerente com a prática real.
 - **Animação e prévia:** a técnica de cada animação (curvas, partículas, shaders) e a resolução exata da prévia dentro da meta de tempo.
+- **Compressão de tempo:** a dosagem fina das rampas de velocidade e das elipses (seção 6.5).
 
 ## 13. Pendências com o cliente (não bloqueiam a prévia)
 Herdadas do v1:
@@ -528,5 +542,8 @@ Novas:
 - **Ato 4:** interior em corte dentro do navio atracado, em vez de cenas no vazio.
 - **Clímax e dossiê:** clímax sem explosão (afastamento, sonar e barra da janela de atracação) e dossiê de evidências sobre a cena real, no lugar do mundo claro.
 - **Prévia:** oclusão de ambiente também na prévia, para que o realismo possa ser julgado nela.
+- **Tempo de render:** metas medidas e informadas, não tetos rígidos. Paro para perguntar se a prévia passar de 2,5 h; na final, se o desfoque por subquadros passar de cerca de 24 h, troco por um mais barato.
+- **Objetos estáticos:** galpões, pátio e cais são revisados com materiais novos, sem remodelagem completa. Todos os objetos animados são refeitos.
+- **Processos longos:** comprimidos por rampa de velocidade em plano geral ou por elipse escondida por movimento de câmera.
 - **Pessoas:** nunca em close de rosto.
 - **Laranja:** só como cor do mundo, nunca de interface.
