@@ -784,7 +784,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     return out;
   }
   update(stateAt(0));
-  return { group, update, status, shafts, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': SPOTS.propeller, '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };
+  return { group, update, status, shafts, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': (s) => (s.t < 80.9 ? SPOTS.bowThruster : SPOTS.propeller), '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };   // 2.2: túnel de proa, depois o hélice (troca com os dois fora do quadro)
 }
 
 // ---------------------------------------------------------------- ROV

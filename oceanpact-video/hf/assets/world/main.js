@@ -90,7 +90,14 @@ function waitForGpu() { const gl = renderer.getContext(); renderer.setRenderTarg
 async function setup() {
   world = await createWorld(renderer, { width, height, quality });
   hud = createHud(root, world.hudExtra);
+  await hud.ready;                    // fontes carregadas e tamanhos dos painéis medidos antes do primeiro quadro
   window.__hudExtra = world.hudExtra; // leitura para ferramentas de verificação (tools/), não afeta o render
+  // trilhas das etiquetas (tools/export_screen_tracks.mjs): só a câmera do diretor, sem desenhar
+  window.__hudTrack = (time) => {
+    const s = stateAt(time), c = world.camera;
+    c.position.set(...s.cam.pos); c.lookAt(...s.cam.target); c.fov = s.cam.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    return hud.compute(s, world.project);
+  };
   const rt = new THREE.WebGLRenderTarget(width * scale, height * scale, { type: THREE.HalfFloatType, samples: quality === 'final' ? 4 : 2 });
   composer = new EffectComposer(renderer, rt);
   composer.setPixelRatio(scale); composer.setSize(width, height);

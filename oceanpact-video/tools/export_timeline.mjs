@@ -3,9 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DURATION, ACTS, BEATS, CUTS, audioEvents } from '../hf/assets/world/timeline.js';
+import { DURATION, ACTS, BEATS, CUTS, RESERVED, audioEvents } from '../hf/assets/world/timeline.js';
 
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'hf', 'assets', 'timeline.json');
-const data = { duration: DURATION, acts: ACTS, beats: BEATS, cuts: CUTS, events: audioEvents() };
+const data = { duration: DURATION, acts: ACTS, beats: BEATS, cuts: CUTS, reserved: RESERVED, events: audioEvents() };
 fs.writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
 console.log(`timeline.json: ${BEATS.length} beats, ${data.events.length} eventos → ${path.relative(process.cwd(), out)}`);

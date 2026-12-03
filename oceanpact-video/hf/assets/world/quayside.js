@@ -219,7 +219,7 @@ export function quayside(tex = {}, opts = {}) {
     flows: { diesel: dieselFlow.group.visible, water: waterFlow.group.visible, power: powerFlow.group.visible, waste: wasteFlows.some(w => w.group.visible) },
     hoses: { ...last.links }, containment: zone.group.visible && stateAt(last.t).safety['3.1'] > 0.5, meter: +last.m.toFixed(3), smoke: engineOn(last.t),
   });
-  const anchors = { '3.1': [dieselPath[3][0], Y0 + 1.2, dieselPath[3][2]], '3.2': [wx + 0.9, Y0 + 1.1, wz + 1.2], '3.4': [px, Y0 + 2.3, pz], '3.3': [sx, Y0 + 1.6, sz] };
+  const anchors = { '3.1': [dieselPath[3][0], Y0 + 1.2, dieselPath[3][2]], '3.2': [wx + 0.9, Y0 + 1.1, wz + 1.2], '3.4': SPOTS.shoreInlet, '3.3': [sx, Y0 + 1.6, sz] };
   const set = ({ t = 34 } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, smoke: smoke.group };
 }

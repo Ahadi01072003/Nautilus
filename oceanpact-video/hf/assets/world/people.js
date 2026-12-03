@@ -480,6 +480,13 @@ function mewp(ship) {
   return { group: root, painter: Pn, basket, update, status: () => last };
 }
 
+// 2.4: a etiqueta acompanha a peça em recuperação (piso → base → escada), deslizando entre elas
+const DECK_ITEMS = [[75.1, [-36, 3.45, -2]], [75.9, [-32, 3.85, 2]], [Infinity, [-22.05, 5.3, 5.2]]];
+function deckAnchor(s) {
+  let p = DECK_ITEMS[0][1];
+  for (let i = 1; i < DECK_ITEMS.length; i++) { const u = K.smooth(K.range(s.t, DECK_ITEMS[i - 1][0] - 0.1, DECK_ITEMS[i - 1][0] + 0.15)); p = p.map((v, k) => K.lerp(v, DECK_ITEMS[i][1][k], u)); }
+  return shipToWorld(...p);
+}
 // ---------------------------------------------------------------- 2.4 convés: peças gastas → recuperadas
 function deckScene(ship, hull) {
   const g = new THREE.Group(); g.name = 'conves-2.4'; ship.add(g);
@@ -656,7 +663,7 @@ export function people(tex = {}, { ship = null, interior = null } = {}) {
     return { at: A, weld: weld?.status() || {}, mewp: lift.status(), deck: deck?.status() || {}, obstacles: obstacles() };
   }
   update(lastS);
-  return { group, update, status, at, rigs, anchors: { '1.1': SPOTS.weld, '2.3': SPOTS.coat, '2.1': SPOTS.paint, '2.4': SPOTS.deckRepair } };
+  return { group, update, status, at, rigs, anchors: { '1.1': SPOTS.weld, '2.3': SPOTS.coat, '2.1': SPOTS.paint, '2.4': deckAnchor } };
 }
 
 // ---------------------------------------------------------------- sonda (tools/test_people.cjs, model_shot)

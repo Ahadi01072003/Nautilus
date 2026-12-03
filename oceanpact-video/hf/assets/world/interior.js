@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import * as K from './kit.js';
 import * as fx from './fx.js';
 import { worker } from './equipment.js';
-import { SPOTS, BERTH, stateAt } from './director.js';
+import { SPOTS, BERTH, stateAt, shipToWorld } from './director.js';
 import { SERVICES } from './timeline.js';
 
 export const FLOOR_Y = 0.4;                                   // piso de corte (acima da linha d'água com folga para o arfagem)
@@ -515,5 +515,7 @@ export function interior(tex = {}, opts = {}) {
     return out;
   };
   return { group, root, update, set, status: () => ({ ...last, obstacles: obstacles() }), slots: tk.slots, tank: tk.group, placeholders: [tech, watch], det: tk.det, anchors: {
-    '1.2': SPOTS.engine, '1.3': SPOTS.panel, '1.4': SPOTS.hpu, '6.1': SPOTS.firePump, '6.2': SPOTS.tank, '6.3': SPOTS.hvac, '6.4': SPOTS.bridge } };
+    '1.2': SPOTS.engine, '1.3': SPOTS.panel, '1.4': SPOTS.hpu, '6.1': SPOTS.firePump, '6.2': SPOTS.tank, '6.3': SPOTS.hvac,
+    // 6.4: a etiqueta começa na IHM do passadiço e desce com a câmera até o sensor da superestrutura (SENS[6])
+    '6.4': (s) => { const a = SPOTS.bridge, b = shipToWorld(...SENS[6]), u = K.smooth(K.range(s.t, b64.t0 + 0.6, b64.t0 + 1.6)); return a.map((v, i) => K.lerp(v, b[i], u)); } } };
 }

@@ -201,6 +201,7 @@ export async function createWorld(renderer, { width, height, quality }) {
     camera.position.set(...s.cam.pos); camera.lookAt(...s.cam.target);
     const dist = Math.hypot(...s.cam.target.map((v, i) => v - s.cam.pos[i]));
     camera.near = THREE.MathUtils.clamp(dist * 0.05, 0.15, 2.0); camera.fov = s.cam.fov; camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();   // project() (HUD) roda antes do render: sem isto usaria a câmera do quadro anterior
     // navio, rebocador, esteiras, espuma dos propulsores, cabos
     placeShip(parcel, s.ship, s.bob);
     parcel.userData.coat.update(s);   // ferrugem → primer → pintura no costado (planos do navio refeitos pela pose)

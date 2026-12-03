@@ -556,7 +556,8 @@ export function ndt(tex = {}, opts = {}) {
     out.davit = { tag: tagOk ? 'ok' : 'pendente', inspectorGap: +Math.hypot(ip.x - DV[0].x, ip.z - DV[0].z).toFixed(3), postWorld: berthWorld(post) };
     return out;
   };
-  const anchors = { '5.1': SPOTS.ndt, '5.2': SPOTS.loadTest, '5.3': SPOTS.gauge, '5.4': SPOTS.davit };
+  const anchors = { '5.1': (s) => (s.t < INSPECT.ut.cut ? SPOTS.ndt : SPOTS.utScreen),   // troca no corte por forma
+    '5.2': SPOTS.loadTest, '5.3': SPOTS.gauge, '5.4': SPOTS.davit };
   const set = ({ t = 112.5 } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, parts: { yoke, det, probe, tech, bag: hang, bench, gauge, calib, ring, tag, insp, sup } };
 }
