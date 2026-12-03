@@ -23,7 +23,7 @@ const PAL = {
   skyTopDay: C(0x5f93c4), skyHorDay: C(0xd9e6ee), skyTopDawn: C(0x3f5f8c), skyHorDawn: C(0xf0bc92),
   skyTopDusk: C(0x1d3566), skyHorDusk: C(0xf2a07a), ground: C(0x8a8f7a),
   sunDay: C(0xfff2dc), sunDawn: C(0xffb987), sunDusk: C(0xff8a4c),
-  underFog: C(0x0b3b48), sunWater: C(0x7fd6cc), hemiWater: C(0x5fa8b0), hemiGroundWater: C(0x0b2a30), hemiGround: C(0x6b6248),
+  underFog: C(0x0d4a59), sunWater: C(0x7fd6cc), hemiWater: C(0x5fa8b0), hemiGroundWater: C(0x0b2a30), hemiGround: C(0x6b6248),
 };
 const lerp = THREE.MathUtils.lerp;
 
@@ -230,7 +230,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const project = (x, y, z) => { pv.set(x, y, z).project(camera); return { x: (pv.x * 0.5 + 0.5) * width, y: (-pv.y * 0.5 + 0.5) * height, visible: pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 }; };
   const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors, ...U.anchors } };
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
-  const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.3 * (s.wet ?? 0) + 0.12 * s.climax;   // debaixo d'água a janela de Snell, os faróis e as varreduras brilham
-  const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon - 0.25 * (s.wet ?? 0);
+  const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.16 * (s.wet ?? 0) + 0.12 * s.climax;   // debaixo d'água a janela de Snell, os faróis e as varreduras brilham
+  const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon - 0.1 * (s.wet ?? 0);
   return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, tex };
 }

@@ -30,7 +30,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-let world, composer, bloom, gtao, grade, hud, shownTime = null;
+let world, composer, bloom, gtao, shaft, grade, hud, shownTime = null;
 // Math.random com semente durante a construção (ruído do GTAO idêntico em todos os workers de render)
 function withSeededRandom(seed, build) {
   const nativeRandom = Math.random; let st = seed >>> 0;
@@ -60,6 +60,30 @@ const GradeShader = {
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }`,
 };
+// feixes de luz debaixo d'água (espalhamento em tela, à moda de Mitchell): a luz da janela de Snell é arrastada
+// em direção ao sol refratado e o casco, escuro, recorta os feixes; listras lentas imitam a quebra pelas ondas
+const ShaftShader = {
+  uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2(0.5, 1.2) }, uLevel: { value: 0 }, uAspect: { value: 16 / 9 }, uTime: { value: 0 }, uCol: { value: new THREE.Color(0.55, 0.9, 1.0) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uLevel; uniform float uAspect; uniform float uTime; uniform vec3 uCol; varying vec2 vUv;
+    float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 d = vUv - uSun; float len = length(d * vec2(uAspect, 1.0));
+      vec2 stp = d / max(length(d), 1e-4) * min(length(d), 0.55) / 24.0;
+      vec2 q = vUv - stp * hash(gl_FragCoord.xy); float acc = 0.0, w = 1.0;
+      for (int i = 0; i < 24; i++) {
+        vec3 sc = texture2D(tDiffuse, q).rgb; float lum = dot(sc, vec3(0.2126, 0.7152, 0.0722));
+        acc += smoothstep(0.18, 0.55, lum) * w; w *= 0.95; q -= stp;
+      }
+      acc /= 13.5;
+      float a = atan(d.y, d.x * uAspect);
+      float stripes = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(a * 23.0 + uTime * 0.35), 2.0) * (0.6 + 0.4 * sin(a * 9.0 - uTime * 0.23));
+      stripes = mix(0.8, stripes, smoothstep(0.1, 0.5, len));   // junto do sol a luz é difusa, as listras só aparecem longe dele
+      c += uCol * acc * stripes * uLevel * 0.5;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+};
 const pixel = new Uint8Array(4);
 function waitForGpu() { const gl = renderer.getContext(); renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }
 
@@ -76,6 +100,8 @@ async function setup() {
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: quality === 'final' ? 16 : 8 });
   gtao.blendIntensity = 0; gtao.enabled = false;
   composer.addPass(gtao);
+  shaft = new ShaderPass(ShaftShader); shaft.uniforms.uAspect.value = width / height; shaft.enabled = false;
+  composer.addPass(shaft);
   bloom = new UnrealBloomPass(new THREE.Vector2(width * scale, height * scale), 0.3, 0.5, 0.97);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -99,6 +125,13 @@ function applyPost(s) {
   hud.update(s, world.project);
   grade.uniforms.uVig.value = 0.3 + 0.12 * s.under;
   grade.uniforms.uWet.value = s.wet ?? 0;
+  const sh = world.underwater?.shafts, lvl = sh ? sh.level : 0;
+  shaft.enabled = lvl > 0.001;
+  if (shaft.enabled) {
+    world.camera.updateMatrixWorld();
+    const p = world.camera.position.clone().addScaledVector(sh.dir, 1000).project(world.camera);
+    shaft.uniforms.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); shaft.uniforms.uLevel.value = lvl; shaft.uniforms.uTime.value = s.t;
+  }
 }
 
 function draw(time) {

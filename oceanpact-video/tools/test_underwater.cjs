@@ -38,6 +38,9 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   ok(g(80.2).snow?.count >= 2000 && dist(g(80.2).snow?.center || [1e3, 0, 0], stateAt(80.2).cam.pos) < 0.01 && g(80.2).rays?.count >= 8,
     `partículas em volta da câmera (${g(80.2).snow?.count}) e raios de luz (${g(80.2).rays?.count})`);
   ok(g(9).caustics?.sharesHull === true, 'cáusticas do casco usam a própria forma do casco');
+  // feixes de luz em tela (pós-processo): irradiam do sol refratado e o casco os recorta; fortes olhando para a superfície
+  ok(g(12).shafts?.level > 0.4 && g(84.8).shafts?.level < 0.15 && DRY.every(t => g(t).shafts?.level === 0) && Math.abs(Math.hypot(...(g(12).shafts?.dir || [0, 0, 0])) - 1) < 1e-3 && g(12).shafts?.dir[1] > Math.cos(48.7 * Math.PI / 180),
+    `feixes de luz: fortes olhando para cima (12 s: ${g(12).shafts?.level}), fracos na horizontal (84,8 s: ${g(84.8).shafts?.level}), nulos fora d'água; vêm de dentro da janela de Snell (${g(12).shafts?.dir})`);
   ok(g(9).bubbles?.bow > 0 && g(84.8).bubbles?.diver > 0 && g(40).bubbles?.diver === 0, `bolhas: onda de proa na abertura e exaustão do mergulhador (${g(9).bubbles?.bow}, ${g(84.8).bubbles?.diver})`);
 
   // ---- hélices e túneis: giram na chegada e na saída, parados durante o mergulho (bloqueio) ----

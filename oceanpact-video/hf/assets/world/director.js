@@ -173,7 +173,7 @@ export const DIVE = {
   diver: { prop: 'boreste' },
   rov: [
     { t: [77.6, 81.2], a: [37.9, -3.35, 4.75], b: [39.9, -3.15, 4.1], look: [38.75, -2.4, 3.03] },   // túneis de proa
-    { t: [81.2, 87.0], a: [-50.4, -3.4, 7.8], b: [-49.0, -3.1, 6.9], look: [-46.2, -3.3, 3.4] },     // hélice e leme
+    { t: [81.2, 87.0], a: [-50.8, -4.5, 0.4], b: [-49.8, -4.3, 1.0], look: [-46.2, -3.4, 3.4] },     // hélice e leme
   ],
   scan: [
     { part: 'proa', t: [79.0, 80.8] }, { part: 'caixa', t: [80.9, 82.6] },
@@ -206,7 +206,9 @@ const CAM = [
   // Ato 1 · debaixo d'água desde o início (coberto pelo preto da abertura); em 0:08 a linha do símbolo vira a superfície
   [0, [64, -1.6, -38], [58, -1.7, 10], 50],
   [8, [64, -1.6, -36], [56, -1.8, 10], 50],
-  [11, [63, -8, -30], [48, -2, -10], 48],          // a proa passa por cima
+  [9.4, [60, -5.5, -33], [52, 3, -14], 48],       // desce e inclina para a luz
+  [11, [56, -9, -30], [48, 2, -22], 48],           // olhando para cima: a proa desliza sobre a janela de luz
+  [12.6, [55, -8, -27], [47, 3, -26], 47],         // o costado de boreste passa por cima, contra a superfície
   [13.6, [62, -3, -20], [46, 0, -4], 46],
   [14.5, [62.5, -0.5, -16], [44, 1, -2], 46],     // rompe a superfície devagar (a linha d'água atravessa o quadro)
   [15.3, [63.5, 0.5, -11], [40, 2, 0], 46],

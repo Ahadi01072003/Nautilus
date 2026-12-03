@@ -128,24 +128,24 @@ const VERT_W = `
     vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }`;
-// cáusticas: rede de Voronoi (F2 − F1) em duas camadas com distorção; mais suaves com a profundidade
+// cáusticas: filamentos curvos de luz focada (iteração de senos e cossenos, à moda das cáusticas de piscina)
+// em duas escalas com deriva própria; o filamento abre e borra com a distância até a superfície
 const CAUSTIC = `
-  vec2 ch2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
-  float cvor(vec2 p, float t) {
-    vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-      vec2 g = vec2(float(x), float(y)), o = ch2(i + g); o = 0.5 + 0.45 * sin(t + 6.2831 * o);
-      vec2 r = g + o - f; float d = dot(r, r);
-      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+  float cfil(vec2 uv, float t, float sharp) {
+    vec2 p = uv * 6.2831853 - 250.0, i = p; float c = 1.0, inten = 0.005;
+    for (int n = 0; n < 4; n++) {
+      float tt = t * (1.0 - 3.5 / float(n + 1));
+      i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+      c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
     }
-    return sqrt(d2) - sqrt(d1);
+    c = 1.17 - pow(c * 0.25, 1.4);
+    return pow(abs(c), sharp);
   }
   float caustic(vec2 p, float t, float depth) {
-    vec2 w = p + 0.3 * vec2(sin(p.y * 1.3 + t * 0.8), cos(p.x * 1.1 - t * 0.7));
-    float wd = 0.05 + 0.012 * depth;
-    float a = 1.0 - smoothstep(0.0, wd, cvor(w, t * 0.9));
-    float b = 1.0 - smoothstep(0.0, wd * 1.3, cvor(w * 1.6 + 7.3, -t * 1.1));
-    return a * 0.7 + b * 0.45 + a * b * 1.2;
+    float sharp = mix(7.0, 4.0, clamp(depth / 14.0, 0.0, 1.0));
+    float a = cfil(p * 0.16, t * 0.45, sharp);
+    float b = cfil(p * 0.27 + vec2(3.7, 1.9), t * 0.38 + 2.0, sharp);
+    return 1.6 * a + 0.9 * b + 1.4 * a * b;
   }`;
 const fogUniforms = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 
@@ -441,7 +441,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   const surfM = new THREE.ShaderMaterial({
     uniforms: {
       ...fogUniforms(), uN: { value: nrm }, uO1: { value: new THREE.Vector2() }, uO2: { value: new THREE.Vector2() },
-      uZen: { value: hot(0xbfe8f2, 2.4) }, uHor: { value: hot(0x7fc2cc, 1.2) }, uDeep: { value: new THREE.Color(0x0b3b48).multiplyScalar(1.15) },
+      uZen: { value: hot(0xbfe8f2, 1.25) }, uHor: { value: hot(0x7fc2cc, 0.6) }, uDeep: { value: new THREE.Color(0x0d4a59) },
       uSun: { value: V(0, 1, 0) }, uSunCol: { value: hot(0xfff2dc, 6) }, uTint: { value: new THREE.Color(0.62, 0.92, 1.0) },
     },
     vertexShader: `
@@ -456,12 +456,13 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
       #include <fog_pars_fragment>
       void main() {
         vec3 n1 = texture2D(uN, vW.xz * 0.085 + uO1).xyz * 2.0 - 1.0, n2 = texture2D(uN, vW.xz * 0.027 + uO2).xyz * 2.0 - 1.0;
-        vec3 Nup = normalize(vec3(n1.x + n2.x, 3.2, n1.y + n2.y));
+        vec3 Nup = normalize(vec3(n1.x + n2.x, 5.0, n1.y + n2.y));
         vec3 Vd = normalize(vW - cameraPosition);
         vec3 r = refract(Vd, -Nup, ${N_WATER.toFixed(3)});
         float cosi = clamp(dot(Vd, Nup), 0.0, 1.0), sin2t = ${(N_WATER * N_WATER).toFixed(4)} * (1.0 - cosi * cosi);
         float F = sin2t >= 1.0 ? 1.0 : 0.0204 + 0.9796 * pow(1.0 - sqrt(1.0 - sin2t), 5.0);
         vec3 sky = (mix(uHor, uZen, pow(clamp(r.y, 0.0, 1.0), 0.6)) + uSunCol * pow(max(dot(normalize(r + vec3(0.0, 1e-4, 0.0)), uSun), 0.0), 350.0)) * uTint;
+        sky *= 0.82 + 0.36 * clamp(0.5 + (n1.x - n2.y) * 0.9, 0.0, 1.0);   // a ondulação quebra a luz do céu dentro da janela
         gl_FragColor = vec4(mix(sky, uDeep, F), 1.0);
         #include <fog_fragment>
       }`,
@@ -483,14 +484,14 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   const caustics = [caHull, caBed, caWall];
 
   // ---- raios de luz (quads aditivos em volta da câmera, presos ao mundo em ladrilhos de 72 m)
-  const NRAY = 18, rayPos = new Float32Array(NRAY * 4 * 3), rayUv = new Float32Array(NRAY * 4 * 2), rayA = new Float32Array(NRAY * 4), rayIdx = [];
+  const NRAY = 36, rayPos = new Float32Array(NRAY * 4 * 3), rayUv = new Float32Array(NRAY * 4 * 2), rayA = new Float32Array(NRAY * 4), rayIdx = [];
   for (let i = 0; i < NRAY; i++) { rayUv.set([0, 0, 1, 0, 0, 1, 1, 1], i * 8); const b = i * 4; rayIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
   const rayG = new THREE.BufferGeometry(); rayG.setAttribute('position', new THREE.BufferAttribute(rayPos, 3)); rayG.setAttribute('uv', new THREE.BufferAttribute(rayUv, 2)); rayG.setAttribute('aA', new THREE.BufferAttribute(rayA, 1)); rayG.setIndex(rayIdx);
   const rayM = new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: hot(0xbff4ff, 0.9) }, uLevel: { value: 0 } },
+    uniforms: { uCol: { value: hot(0xc8f6ff, 1.0) }, uLevel: { value: 0 } },
     vertexShader: `attribute float aA; varying vec2 vUv; varying float vA; void main() { vUv = uv; vA = aA; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform vec3 uCol; uniform float uLevel; varying vec2 vUv; varying float vA;
-      void main() { float ac = sin(3.14159 * vUv.x); ac *= ac; float al = pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.04, vUv.y);
+      void main() { float ac = sin(3.14159 * vUv.x); ac *= ac * ac; float al = pow(1.0 - vUv.y, 1.4) * smoothstep(0.0, 0.3, vUv.y);   // nasce difuso junto à superfície, sem ponta
         gl_FragColor = vec4(uCol * ac * al * vA * uLevel, 1.0); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
   });
@@ -584,6 +585,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
 
   // ---------------------------------------------------------------- quadro
   const tmpM = new THREE.Matrix4(), tmpV = V(), tmpV2 = V(), up = V(0, 1, 0);
+  const shafts = { level: 0, dir: V(0, 1, 0) };
   const last = { t: 0, wet: 0, lw: V(0, 1, 0), rovStop: -1, rovPos: V(), rovFwd: V(), boatOn: false, dvOn: false, umbTop: V(), umbGap: 99, scan: { part: null, level: 0 }, laser: false, bowLevel: 0, dvLevel: 0, propSpin: 0, tunSpin: 0, offset: [0, 0] };
   const w2s = (p) => tmpV.copy(p).applyMatrix4(shipInv.value);
   function update(s) {
@@ -592,25 +594,28 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     last.t = t; last.wet = wet;
     // luz do sol refratada (aponta para o sol, dentro d'água)
     const sd0 = sunDirAt(s), lw = V(sd0[0] / N_WATER, 0, sd0[2] / N_WATER); lw.y = Math.sqrt(Math.max(0.05, 1 - lw.x * lw.x - lw.z * lw.z)); lw.normalize(); last.lw.copy(lw);
+    // feixes em tela: fortes quando a câmera olha para a superfície e para o lado do sol refratado
+    const vd = V(...s.cam.target).sub(V(...s.cam.pos)).normalize(), pitch = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(vd.y, -1, 1)));
+    shafts.level = wet * K.smooth((pitch - 10) / 25) * K.smooth((vd.dot(lw) - 0.05) / 0.5); shafts.dir.copy(lw);
     // superfície, cáusticas, raios, partículas
     surface.visible = wet > 0.001;
     surfM.uniforms.uO1.value.set(t * 0.02, t * 0.013); surfM.uniforms.uO2.value.set(-t * 0.015, t * 0.021); last.offset = [t * 0.02, t * 0.013];
     surfM.uniforms.uSun.value.set(...sd0);
-    const dawnK = 1 - 0.45 * s.dawn - 0.6 * s.dusk; surfM.uniforms.uZen.value.copy(hot(0xbfe8f2, 2.4 * dawnK)); surfM.uniforms.uHor.value.copy(hot(0x7fc2cc, 1.2 * dawnK));
+    const dawnK = 1 - 0.2 * s.dawn - 0.6 * s.dusk; surfM.uniforms.uZen.value.copy(hot(0xbfe8f2, 1.25 * dawnK)); surfM.uniforms.uHor.value.copy(hot(0x7fc2cc, 0.6 * dawnK));   // de baixo, a janela de Snell segue clara ao amanhecer
     caustics.forEach(c => { c.visible = wet > 0.001; c.material.uniforms.uLevel.value = wet * (0.55 + 0.45 * (1 - s.dawn)); c.material.uniforms.uTime.value = t; c.material.uniforms.uL.value.copy(lw); });
     foul.visible = wet > 0.001;
-    rays.visible = wet > 0.001; rayM.uniforms.uLevel.value = wet * (0.6 + 0.4 * (1 - s.dawn));
+    rays.visible = wet > 0.001; rayM.uniforms.uLevel.value = wet * (0.85 + 0.15 * (1 - s.dawn));
     if (rays.visible) {
       const dl = lw.clone().negate();
       for (let i = 0; i < NRAY; i++) {
-        const hx = hash(i * 3 + 1) * 72 + 0.6 * Math.sin(0.05 * t + i), hz = hash(i * 3 + 2) * 72 + 0.6 * Math.cos(0.04 * t + i * 2);
-        const x = cam.x + ((((hx - cam.x) % 72) + 72) % 72) - 36, z = cam.z + ((((hz - cam.z) % 72) + 72) % 72) - 36;
-        const top = V(x, -0.03, z), L = 20 + 12 * hash(i + 9), wd = 0.7 + 1.8 * hash(i + 3), bot = top.clone().addScaledVector(dl, L);
+        const hx = hash(i * 3 + 1) * 56 + 0.6 * Math.sin(0.05 * t + i), hz = hash(i * 3 + 2) * 56 + 0.6 * Math.cos(0.04 * t + i * 2);
+        const x = cam.x + ((((hx - cam.x) % 56) + 56) % 56) - 28, z = cam.z + ((((hz - cam.z) % 56) + 56) % 56) - 28;
+        const top = V(x, -0.03, z), L = 18 + 14 * hash(i + 9), wd = 0.8 + 2.2 * hash(i + 3), bot = top.clone().addScaledVector(dl, L);
         const mid = top.clone().lerp(bot, 0.35), hd = Math.hypot(mid.x - cam.x, mid.z - cam.z);
         const lp = toShipLocal(s.ship, [x, 0, z]), underShip = Math.abs(lp[0]) < 50 && Math.abs(lp[2]) < 10.6;
-        const a = underShip || x < 0.4 ? 0 : 0.22 * (0.6 + 0.4 * Math.sin(0.7 * t + 6 * hash(i))) * (1 - K.smooth((hd - 20) / 14)) * K.smooth((hd - 1.5) / 2.5);
+        const a = underShip || x < 0.4 ? 0 : 0.13 * (0.55 + 0.45 * Math.sin(0.7 * t + 6 * hash(i))) * (1 - K.smooth((hd - 18) / 12)) * K.smooth((hd - 5) / 7);   // de perto o feixe some (não vira barra)
         const side = V().crossVectors(dl, tmpV2.copy(mid).sub(cam)).normalize();
-        const p = [top.clone().addScaledVector(side, -wd / 2), top.clone().addScaledVector(side, wd / 2), bot.clone().addScaledVector(side, -wd * 0.8), bot.clone().addScaledVector(side, wd * 0.8)];
+        const p = [top.clone().addScaledVector(side, -wd / 2), top.clone().addScaledVector(side, wd / 2), bot.clone().addScaledVector(side, -wd * 1.5), bot.clone().addScaledVector(side, wd * 1.5)];   // o feixe abre ao descer
         p.forEach((v, k) => { rayPos.set([v.x, v.y, v.z], (i * 4 + k) * 3); rayA[i * 4 + k] = a; });
       }
       rayG.attributes.position.needsUpdate = rayG.attributes.aA.needsUpdate = true;
@@ -732,6 +737,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
       wet: r3(wet),
       surface: { visible: surface.visible, offset: last.offset.map(r3), snell: r3(SNELL) },
       rays: { level: rays.visible ? r3(rayM.uniforms.uLevel.value) : 0, count: NRAY },
+      shafts: { level: r3(shafts.level), dir: shafts.dir.toArray().map(v => +v.toFixed(4)) },
       snow: { level: snow.visible ? r3(snowM.uniforms.uLevel.value) : 0, count: NSNOW, center: snowM.uniforms.uCam.value.toArray().map(r3) },
       caustics: { hull: caHull.visible ? r3(caHull.material.uniforms.uLevel.value) : 0, bed: caBed.visible ? r3(caBed.material.uniforms.uLevel.value) : 0, wall: caWall.visible ? r3(caWall.material.uniforms.uLevel.value) : 0, sharesHull: caHull.geometry === H.mesh.geometry },
       bubbles: { bow: r3(last.bowLevel), diver: r3(last.dvLevel) },
@@ -778,7 +784,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     return out;
   }
   update(stateAt(0));
-  return { group, update, status, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': SPOTS.propeller, '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };
+  return { group, update, status, shafts, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': SPOTS.propeller, '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };
 }
 
 // ---------------------------------------------------------------- ROV
