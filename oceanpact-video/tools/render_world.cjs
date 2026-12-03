@@ -6,6 +6,7 @@ const ROOT = path.join(__dirname, '..', 'hf');
 const [out, f0, f1, fps, q] = [process.argv[2], +process.argv[3], +process.argv[4], +process.argv[5], process.argv[6]];
 const final = q === 'final';
 const READY_KEY = process.env.READY_KEY || 'estaleiro-world';
+const READY_TIMEOUT = +(process.env.READY_TIMEOUT || 900000);
 fs.mkdirSync(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.ttf': 'font/ttf', '.css': 'text/css' };
 const srv = http.createServer((req, res) => {
@@ -16,10 +17,11 @@ const srv = http.createServer((req, res) => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => console.log('[pageerror]', e.message));
+  page.on('console', m => { if (m.type() === 'error') console.log('[console.error]', m.text()); });
   await page.addInitScript((fin) => { window.__hyperframes = { getVariables: () => ({ quality: fin ? 'final' : 'preview' }) }; }, final);
   const t0 = Date.now();
   await page.goto(`http://localhost:${port}/index-3d.html`, { waitUntil: 'load', timeout: 600000 });
-  await page.waitForFunction((k) => window.__hf?.buildReady?.[k], READY_KEY, { timeout: 900000 });
+  await page.waitForFunction((k) => window.__hf?.buildReady?.[k], READY_KEY, { timeout: READY_TIMEOUT });
   await page.evaluate((k) => window.__hf.buildReady[k], READY_KEY);
   console.log(`[${f0}-${f1}] setup ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const ts = Date.now();

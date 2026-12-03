@@ -8,7 +8,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { createWorld } from './world.js';
-import { stateAt, T } from './director.js';
+import { stateAt } from './director.js';
+import { BEATS } from './timeline.js';
 import { createHud } from './hud.js';
 
 const READY_KEY = 'estaleiro-world';
@@ -76,8 +77,8 @@ async function setup() {
   composer.addPass(grade);
   const s = stateAt(0); world.update(s);
   await renderer.compileAsync(world.scene, world.camera);
-  // aquece os shaders de todas as fases (folha, wire, real, entardecer) antes do primeiro quadro
-  for (const t of [0, 14, 21, 30, 42, 52, 70, 82, 92, 99, 108, 112]) { applyPost(stateAt(t)); composer.render(); }
+  // aquece os shaders de todas as fases (um instante no meio de cada beat) antes do primeiro quadro
+  for (const b of BEATS) { applyPost(stateAt((b.t0 + b.t1) / 2)); composer.render(); }
   waitForGpu();
 }
 
@@ -85,12 +86,12 @@ function applyPost(s) {
   world.update(s);
   bloom.strength = world.bloomFor(s);
   bloom.threshold = world.bloomThreshold(s);
-  // oclusão ambiente só no mundo real (depois da varredura), entrando suavemente
-  const ao = Math.max(0, Math.min(1, (s.t - (T.real[0] + 1.8)) / 1.2));
-  gtao.enabled = ao > 0; gtao.blendIntensity = 0.95 * ao * ao * (3 - 2 * ao);
+  // oclusão ambiente só na qualidade final (a prévia não a desenha) e acima d'água
+  const ao = quality === 'final' ? 1 - s.under : 0;
+  gtao.enabled = ao > 0.001; gtao.blendIntensity = 0.95 * ao * ao * (3 - 2 * ao);
   grade.uniforms.uTime.value = s.t;
   hud.update(s, world.project);
-  grade.uniforms.uVig.value = 0.18 + 0.2 * s.real;
+  grade.uniforms.uVig.value = 0.3 + 0.12 * s.under;
 }
 
 function draw(time) {

@@ -84,7 +84,20 @@ export const BERTH = { x: 12.0, z: 0, ry: Math.PI / 2 };                       /
 export const QUAY = { edgeX: 0, topY: 2.5 };                                    // cais: terra em x < 0, piso a 2,5 m da água
 export const TUG_BOX = { halfL: 13, halfB: 5.5, y0: -3.5, y1: 9 };              // envelope do rebocador (coordenadas locais)
 // guindaste de esteiras no cais, ao lado do convés de ré (lança e pé como no kit: equipment.js › crawlerCrane)
-export const CRANE = { pos: [-16, QUAY.topY, 30], boomL: 52, footX: 2.2, footY: 6.0, parked: { slew: 0, luff: 1.08 } };
+export const CRANE = { pos: [-30, QUAY.topY, 30], boomL: 52, footX: 2.2, footY: 6.0, parked: { slew: 0, luff: 1.08 } };
+
+// prédios do Estaleiro São Tomé (caixas no mundo [mín, máx]): fonte única para yard.js (que os constrói com estas
+// medidas) e para o teste de câmera. Oficina 1 = galpão principal do kit, portão no oitão leste em SPOTS.warehouseDoor.
+const Y0 = QUAY.topY;
+export const BUILDINGS = [
+  { id: 'oficina1', kind: 'warehouse', box: [[-196.6, Y0, -9.6], [-51.6, Y0 + 26.2, 21.6]] },
+  { id: 'caldeiraria', kind: 'workshop', eave: 14, ridge: 17, box: [[-96.5, Y0, -110.5], [-59.5, Y0 + 17.6, -49.5]] },
+  { id: 'mecanica', kind: 'workshop', eave: 12, ridge: 14.5, box: [[-92.5, Y0, 51.5], [-61.5, Y0 + 15.1, 100.5]] },
+  { id: 'administracao', kind: 'office', box: [[-70.5, Y0, -40.5], [-49.5, Y0 + 10.6, -23.5]] },
+  { id: 'conteineres', kind: 'stack', box: [[-52.5, Y0, -100.5], [-43.5, Y0 + 5.4, -49.5]] },
+  { id: 'guindaste', kind: 'crane', box: [[-36.5, Y0, 25.8], [-23.5, Y0 + 13.5, 34.2]] },
+  ...[-125, -65, 60, 120].map((z, i) => ({ id: `torre${i + 1}`, kind: 'mast', box: [[-41.4, Y0, z - 1.4], [-38.6, Y0 + 31, z + 1.4]] })),
+];
 
 // navio → coordenadas locais (x = proa, y = cima, z = boreste)
 export function toShipLocal(ship, p) {
@@ -154,6 +167,7 @@ const CAM = [
   [26.8, [-14, 4.8, 19], [0, 3.6, 11], 40],
   [28.4, [-22, 9, 6], [4, 9, -10], 42],            // 3.4 energia de terra; as chaminés param
   [30.6, [-20, 12, -2], [6, 13, -12], 42],
+  [31.5, [-17, 11, 31], [-2, 6, 26], 42],          // passa a leste do guindaste, sob a lança
   [32.4, [-34, 10, 64], [-8, 3, 48], 42],          // 3.3 resíduos segregados
   [35.8, [-75, 52, 78], [0, 2, 20], 40],           // recua: os 4 fluxos como rede
   // Ato 3 · raio-X

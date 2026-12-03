@@ -285,6 +285,18 @@ function tintTex(src, color, key) {
 }
 // decalque plano numa parede (z local = normal da parede)
 function wallDecal(D, tex, M4, w, h, off = 0.04) { if (tex) D.add(decalMat(tex, 0.6), new THREE.PlaneGeometry(w, h).translate(0, 0, off).applyMatrix4(M4)); }
+// symbol-white.png traz o começo do "Oc" do logotipo no canto inferior direito: apaga essa região e fica só o símbolo
+const SYM_ONLY = new Map();
+function symbolOnly(t) {
+  if (!t?.image) return t;
+  if (!SYM_ONLY.has(t.uuid)) {
+    const cv = document.createElement('canvas'), W = cv.width = t.image.width, Hh = cv.height = t.image.height, x = cv.getContext('2d');
+    x.drawImage(t.image, 0, 0); x.clearRect(Math.floor(W * 0.645), Math.floor(Hh * 0.69), W, Hh);
+    const out = new THREE.CanvasTexture(cv); out.colorSpace = THREE.SRGBColorSpace; out.anisotropy = 8; out.userData.aspect = W / Hh;
+    SYM_ONLY.set(t.uuid, out);
+  }
+  return SYM_ONLY.get(t.uuid);
+}
 const aspectOf = (t, d = 1) => t?.userData?.aspect || (t?.image ? t.image.width / t.image.height : d);
 const thrusterTex = () => cTex('thr', 128, 128, (x, w) => {
   x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 9; x.beginPath(); x.arc(64, 64, 52, 0, TAU); x.stroke();
@@ -693,9 +705,9 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
 
   // ---- marcas do casco: nome, símbolo, logo, propulsores, calados, escorridos
   const sym = tex.symbolWhite, sa = aspectOf(sym, 482 / 420);
-  // v5c: como na foto do Parcel dos Reis — logo OceanPact | CBO (símbolo ao lado do texto) na proa e o nome logo abaixo
-  if (tex.logoCboHoriz) hullDecal(D, H, tex.logoCboHoriz, 25, 8.6, 15.5, 15.5 / aspectOf(tex.logoCboHoriz, 8.15));
-  else hullDecal(D, H, sym, 25, 6.2, 10.4, 10.4 / sa);
+  // logo corporativa horizontal branca na proa (assets/brand/hull-logo.png, pendência 1 do spec); sem ela, só o símbolo
+  if (tex.hullLogo) hullDecal(D, H, tex.hullLogo, 25, 8.6, 15.5, 15.5 / aspectOf(tex.hullLogo, 8.15));
+  else { const so = symbolOnly(sym); hullDecal(D, H, so, 26.5, 9.4, 4.6, 4.6 / aspectOf(so, sa)); }   // acima do nome
   const nt = textTex(name, { weight: 600, spacing: 0.1 }); hullDecal(D, H, nt, 26.5, 6.55, 7.4, 7.4 / aspectOf(nt));
   const sx = textTex('SX130', { weight: 600 }); hullDecal(D, H, sx, 3.4, 11.7, 2.0, 2.0 / aspectOf(sx), [1]);
   [37.5, 40.0].forEach(x => hullDecal(D, H, thrusterTex(), x, 2.2, 0.85, 0.85));
@@ -913,7 +925,7 @@ export function ilhaDoMosqueiro(tex) {
   [-1, 1].forEach(s => { const pts = []; for (let x = 14.4; x < H.deckEnd - 0.3; x += 1.6) pts.push([x, s * (H.zs(x, H.top(x)) - 0.08)]); for (let i = 0; i < pts.length - 1; i++) P.add(redRail, gBeam([pts[i][0], H.top(pts[i][0]) + 0.05, pts[i][1]], [pts[i + 1][0], H.top(pts[i + 1][0]) + 0.05, pts[i + 1][1]], 0.16, 0.08), NS); });
   // ---- marcas do casco
   const sym = tex.symbolWhite, sa = aspectOf(sym, 482 / 420);
-  if (tex.logoCboHoriz) hullDecal(D, H, tex.logoCboHoriz, 30.8, 6.9, 10.5, 10.5 / aspectOf(tex.logoCboHoriz, 8.15));   // v5c: logo OceanPact | CBO na proa
+  if (tex.hullLogo) hullDecal(D, H, tex.hullLogo, 30.8, 6.9, 10.5, 10.5 / aspectOf(tex.hullLogo, 8.15));   // logo horizontal na proa
   else hullDecal(D, H, sym, 32.3, 6.75, 4.7, 4.7 / sa);
   const nt = textTex('ILHA DO MOSQUEIRO', { weight: 700, spacing: 0.12 }); hullDecal(D, H, nt, 33.6, 9.62, 7.0, 7.0 / aspectOf(nt));
   hullDecal(D, H, nt, -36, 5.55, 5.4, 5.4 / aspectOf(nt), [-1, 1], 0.06);
