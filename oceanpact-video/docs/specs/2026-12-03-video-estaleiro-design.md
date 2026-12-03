@@ -1,7 +1,7 @@
 # Vídeo institucional: Serviços de Estaleiro OceanPact LOG
 
 **Documento de direção (design) · 03/12/2026**
-Status: rascunho para aprovação. Nada é produzido antes da aprovação deste documento e do aviso de início, que dá ao cliente a chance de trocar o modelo e a potência.
+Status: rascunho para aprovação. Nada é produzido antes da aprovação deste documento e do aviso de início, que dá ao cliente a chance de trocar o modelo de IA e o nível de esforço da sessão. O navio-herói não muda.
 
 ---
 
@@ -171,7 +171,7 @@ Os tempos são alvo e podem variar ±10% na montagem. A coluna "PDF" mostra o n�
 | 1:30–1:33 | O equipamento desce no convés e se alinha às bases com guias de luz | Instalação de máquinas e acessórios | 4.2 |
 | 1:33–1:36 | Um skid ou módulo passa do cais para o convés | Movimentação de módulos e contêineres | 4.3 |
 | 1:36–1:39 | Do galpão, uma empilhadeira entrega caixas de sobressalentes ao costado | Cargas e sobressalentes | 4.4 |
-| 1:39–1:48 | **Clímax.** A câmera sobe e se afasta: todos os serviços acontecem ao mesmo tempo sobre o mesmo navio, as zonas de segurança brilham no cais e os fluxos pulsam | "Tudo em *uma* janela de atracação." (**validar**, ver seção 10) | (todos) |
+| 1:39–1:48 | **Clímax.** A câmera sobe e se afasta: muitos serviços acontecem ao mesmo tempo, divididos em **zonas separadas** (proa, meia-nau, popa, cais), com as zonas de segurança brilhando e os fluxos pulsando. Combinações proibidas em operações simultâneas não aparecem juntas: nada de trabalho a quente perto da transferência de combustível, nada de mergulho sob carga suspensa ou com thrusters ou tomadas ligados. O mergulho só aparece no Ato 3 | "Tudo em *uma* janela de atracação." (**validar**, ver seção 10) | (todos) |
 
 ### Ato 5: Prova e partida (1:48–2:15)
 | Tempo | Imagem | Texto na tela | PDF |
@@ -256,7 +256,10 @@ O padrão de realismo é o do Parcel dos Reis no vídeo Base Açu: PBR triplanar
 5. **Montagem:** `tools/compose.sh` gera o MP4.
 6. **Prévia:** 30 fps, 3D em meia resolução, sem oclusão ambiente. É entregue para validação.
 7. **Final:** só depois da validação, 1920×1080 a **60 fps**, com todos os efeitos.
-8. **Testes do kit:** trajetória de câmera sem atravessar objetos indevidamente, colisões e linha do tempo (`tools/test_*.mjs`), adaptados à nova cena.
+8. **Material de origem:** o PDF, as referências e as logos são copiados das uploads da sessão para `oceanpact-video/source/` no primeiro passo.
+9. **Prévia com abertura caprichada:** na prévia de 30 fps, os primeiros 15 s e os planos do navio-herói saem em qualidade final, porque é o trecho que mais pesa na reação da diretoria. O resto sai em meia resolução.
+10. **Revisões:** a aprovação da prévia trava a imagem (tempos e câmera). Depois dela só entram ajustes que não mudam o tempo, para não re-renderizar o 3D a 60 fps.
+11. **Testes do kit:** trajetória de câmera sem atravessar objetos indevidamente, colisões e linha do tempo (`tools/test_*.mjs`), adaptados à nova cena.
 
 O tempo de render por quadro ainda não foi medido na cena completa. Ele será medido no primeiro bloco e informado antes de se comprometer prazo.
 
@@ -280,3 +283,6 @@ O tempo de render por quadro ainda não foi medido na cena completa. Ele será m
 - A ordem dos atos e dos serviços.
 - O destaque de segurança visível em cada serviço de risco.
 - A frase de abertura: "Cada dia parado é um dia fora de operação."
+- Operações simultâneas no clímax separadas por zonas e sem combinações proibidas.
+- Abertura e planos do navio-herói em qualidade final já na prévia.
+- A aprovação da prévia trava a imagem.
