@@ -169,8 +169,8 @@ export async function createWorld(renderer, { width, height, quality }) {
   const Q = register(quayside(tex, { ship: parcel }));   // serviços de cais 3.1–3.4 (acessórios do costado e fumaça no navio)
   const I = register(interior(tex, { ship: parcel }));   // sistemas internos em corte (1.2–1.4, 6.1–6.4), no grupo do navio
   const P = register(people(tex, { ship: parcel, interior: I }));   // pessoas e manutenção externa (1.1, 2.1, 2.3, 2.4; equipe do tanque 6.2) — antes do raio-X
-  const X = register(xray(parcel, { interior: I }));     // raio-X: corte só do navio, gêmeos translúcidos, faixa neon, interior pelo lado raio-X
-  navMats = navMats.map(X.cloneOf);                       // o navio passou a usar cópias dos materiais
+  const X = register(xray(parcel, { interior: I }));     // corte de seção: meia-casca de bombordo em linhas, a de lá real, interior no trecho varrido
+  navMats = navMats.flatMap(m => [X.cloneOf(m), X.farOf(m)]);   // o navio passou a usar cópias dos materiais (real e metade de lá)
   const U = register(underwater(tex, { ship: parcel, diver: P.at.diver, diverRig: P.rigs.diver }));   // abertura submersa e 2.2 (apêndices fora do raio-X)
   const H = register(handling(tex, { ship: parcel }));   // movimentação 4.1–4.4 (depois do raio-X: cargas no convés sem gêmeos)
   const N = register(ndt(tex, { ship: parcel }));        // inspeções e ensaios 5.1–5.4 (depois do raio-X; tudo no grupo do navio)
@@ -234,7 +234,6 @@ export async function createWorld(renderer, { width, height, quality }) {
   const nightMats = [...K.allMats(), ...X.clones].filter(m => m.userData.night);
   const placeShip = (g, sh, k) => { g.position.set(sh.x, k.heave, sh.z); g.rotation.set(k.roll, sh.ry, k.pitch, 'YXZ'); };
   const sz = new THREE.Vector2(), sunDir = new THREE.Vector3();
-  const XR_TOP = new THREE.Color(0x03111a), XR_HOR = new THREE.Color(0x0b2935);
 
   function update(s) {
     const t = s.t;
@@ -272,9 +271,10 @@ export async function createWorld(renderer, { width, height, quality }) {
     colorByLight(u.top.value, L, { dawn: PAL.skyTopDawn, day: PAL.skyTopDay, golden: PAL.skyTopGolden, dusk: PAL.skyTopDusk });
     colorByLight(u.hor.value, L, { dawn: PAL.skyHorDawn, day: PAL.skyHorDay, golden: PAL.skyHorGolden, dusk: PAL.skyHorDusk });
     u.bot.value.copy(PAL.ground);
-    // raio-X (conceito B): o ambiente escurece para os sistemas internos lerem como num espaço escuro
+    // corte de seção (v2): cais, céu e água seguem em cena — só um leve recuo da luz ambiente (X.dim ≤ 0,2) para as linhas
+    // ciano e as telas lerem; o céu, a névoa e o fundo não mudam
     const xd = X.dim;
-    if (xd > 0) { sun.intensity *= 1 - 0.4 * xd; hemi.intensity *= 1 - 0.6 * xd; scene.environmentIntensity *= 1 - 0.75 * xd; u.top.value.lerp(XR_TOP, 0.92 * xd); u.hor.value.lerp(XR_HOR, 0.88 * xd); }
+    if (xd > 0) { hemi.intensity *= 1 - 0.5 * xd; scene.environmentIntensity *= 1 - 0.5 * xd; }
     // debaixo d'água (underwater.js): ao cruzar a superfície a câmera troca de uma vez névoa, céu e luz (s.wet)
     const w = s.wet ?? 0;
     scene.fog.color.copy(u.hor.value).lerp(PAL.underFog, w);

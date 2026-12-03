@@ -526,8 +526,8 @@ export function peopleDemo(tex = {}) {
     const dist = (o, s) => o ? r3(o.position.distanceTo(V(...s))) : 99;
     let clipped = true; [P.at.tankTech, P.at.hatchWatch].forEach(o => o?.traverse(m => { if ((m.isMesh || m.isSprite) && !has(m, X.planes.shipXray)) clipped = false; }));
     let painterReal = true; P.at.painter?.traverse(m => { if (m.isMesh && (m.material.clippingPlanes || []).includes(X.planes.shipXray)) painterReal = false; });   // material compartilhado não herda o corte do interior
-    let weldReal = true; ship.getObjectByName('solda')?.traverse(m => { if (m.isMesh && ((m.material.clippingPlanes || []).includes(X.planes.shipReal) || m.children.some(c => c.userData.xrayTwin))) weldReal = false; });
-    let deckXray = true, deckN = 0; ship.getObjectByName('conves-2.4')?.traverse(m => { if (m.isMesh && m.material.isMeshStandardMaterial) { deckN++; if (!has(m, X.planes.shipReal)) deckXray = false; } });
+    let weldReal = true; ship.getObjectByName('solda')?.traverse(m => { if (m.isMesh && ((m.material.clippingPlanes || []).includes(X.planes.shipReal) || m.children.some(c => c.userData.xrayTwin || c.userData.xrayFar))) weldReal = false; });
+    let deckXray = true, deckN = 0; ship.getObjectByName('conves-2.4')?.traverse(m => { if (m.isMesh && !m.userData.xrayFar && !m.userData.xrayTwin && m.material.isMeshStandardMaterial) { deckN++; if (!has(m, X.planes.shipReal)) deckXray = false; } });   // v2: a cópia da metade de lá tem os planos dela
     return { ...st, coat: ship.userData.coat.status(), tank: { tankTech: dist(P.at.tankTech, sl.tankTech), hatchWatch: dist(P.at.hatchWatch, sl.hatchWatch), placeholders: (inner.placeholders || []).filter(o => o.parent).length, clipped },
       xray: { weldReal, deckXray: deckXray && deckN > 0, painterReal } };
   };

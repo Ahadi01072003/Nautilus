@@ -82,7 +82,8 @@ const yawOf = (dx, dz) => Math.atan2(-dz, dx);   // eixo local x do veículo/nav
 
 
 // ---------- geometria fixa do mundo ----------
-export const SHIP = { length: 98.63, beam: 21.12, keelY: -4.5, deckY: 3.41 };   // medidas do modelo (tools/colliders/parcel.json)
+export const SHIP = { length: 98.63, beam: 21.12, keelY: -4.5, deckY: 3.41 };
+export const SECTION = { bow: 50.5, stern: -50.5 };   // curso do plano do corte de seção (x local; o casco vai de −49,3 a 49,3)   // medidas do modelo (tools/colliders/parcel.json)
 export const BERTH = { x: 12.0, z: 0, ry: Math.PI / 2 };                       // costado (faixa das defensas, meia-boca 9,5 m) a 2,5 m da borda do cais
 export const QUAY = { edgeX: 0, topY: 2.5 };                                    // cais: terra em x < 0, piso a 2,5 m da água
 // guindaste de esteiras no cais, ao lado do convés de ré (lança e pé como no kit: equipment.js › crawlerCrane)
@@ -376,7 +377,9 @@ const CAM = [
   [rel('s3.3', 3.4), [-19, 4.6, 71.5], [-13, 3.3, 69.5], 38],     //     (tampa abre 1,5–2,3, saco cai 2,6, fecha 3,1–3,9)
   [rel('s3.3', 5.76), [-75, 52, 78], [0, 2, 20], 40],           // recua: os 4 fluxos como rede
   // Ato 3 · raio-X
-  [rel('section', 1.5), [-60, 34, 40], [10, 6, 0], 40],           // a varredura atravessa o navio
+  [rel('section', 0.9), [-48, 30, 22], [10, 5, -8], 40],          // corte de seção: o plano ciano entra pela proa (lado do cais, por fora do galpão)
+  [rel('section', 2.1), [-40, 20, 10], [12, 2, 18], 38],          //   e desce acompanhando a varredura rumo à popa (a lança do guindaste e o
+                                                                   //   brilho do horizonte a nordeste ficam fora do quadro)
   [rel('s1.1', 0.15), [-1.2, 6.6, 36.2], [3.0, 4.3, 40.4], 34], // 1.1 soldagem (macro, por vante: o través de popa fica atrás da cena)
   [rel('s1.1', 2.6), [-0.8, 6.3, 37.4], [3.0, 4.3, 40.2], 34],
   // no raio-X a câmera entra no casco (xray > 0,5): planos fechados de cada sistema, por dentro da rede de incêndio (x 5)
@@ -708,7 +711,8 @@ export function stateAt(t) {
   if (ride > 0) for (const k of ['pos', 'target']) { const q = rideShip(cam[k], ship, bob); cam[k] = cam[k].map((v, i) => lerp(v, q[i], ride)); }
   cam.focus = Math.hypot(...cam.target.map((v, i) => v - cam.pos[i]));   // foco do desfoque de profundidade (main.js)
   const SW = [rel('section', 0.15), rel('section', 2.85)];   // varredura do corte de seção
-  const xray = win(t, rel('section', 0.75), rel('section', 2.7), rel('s6.4', 2.4), rel('s2.3', 1)), sweepX = t < SW[0] ? -1e4 : t > SW[1] ? 1e4 : lerp(-70, 70, smoother(range(t, ...SW)));
+  // plano ciano no eixo do navio (x local): entra pela proa (+50,5) e sai pela popa (−50,5); antes +1e4, depois −1e4
+  const xray = win(t, rel('section', 0.75), rel('section', 2.7), rel('s6.4', 2.4), rel('s2.3', 1)), sweepX = t < SW[0] ? 1e4 : t > SW[1] ? -1e4 : lerp(SECTION.bow, SECTION.stern, smoother(range(t, ...SW)));
   const svc = {}, safety = {};
   for (const b of SERVICES) {
     svc[b.code] = Math.max(beatLevel(t, b), climaxLevel(t, b.code));
@@ -726,10 +730,11 @@ export function stateAt(t) {
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)
     xray, neon: win(t, SW[0], rel('section', 0.6), rel('section', 2.55), rel('s1.1', 0.45)),                         // brilho do wireframe durante a varredura
-    sweepX, sweepDir: [0, 0, -1],                                       // a varredura anda da popa para a proa
-    // corte do casco (só no navio): real onde d·p >= hullCut, raio-X onde d·p <= hullCut; na volta (1:07,4–1:09) o real
-    // reaparece da proa para a popa, e fora do raio-X o corte fica longe (o navio pode sair do berço sem ser cortado)
-    hullCut: t < SW[0] ? -1e4 : t <= SW[1] ? sweepX : xray > 0.0005 ? lerp(-70, 70, xray) : -1e4,
+    sweepX, sweepDir: [-1, 0, 0],                                       // o plano anda da proa para a popa (−x local)
+    // corte de seção (só no navio, eixo local): a meia-casca de bombordo vira linhas onde x ≥ hullCut; hullCut = +1e4 é casco
+    // inteiro. Na ida acompanha o plano; aberto de ponta a ponta até o fim do 6.4; na volta (2.3) o real reaparece da popa
+    // para a proa (o plano recua) e fora disso o corte fica longe (o navio pode sair do berço sem ser cortado)
+    hullCut: t < SW[0] ? 1e4 : t <= SW[1] ? sweepX : xray > 0.0005 ? lerp(SECTION.bow, SECTION.stern, xray) : 1e4,
     light, dusk: light.dusk, dawn: light.dawn,
     hullCoat: hullCoatAt(t),
     flows, svc, safety, thrusters, inspect: inspectAt(t),

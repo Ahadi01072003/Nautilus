@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import * as K from './kit.js';
 import * as fx from './fx.js';
 import { worker } from './equipment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SPOTS, BERTH, stateAt, shipToWorld } from './director.js';
 import { SERVICES, rel } from './timeline.js';
 
@@ -45,8 +46,8 @@ function pipe(pts, r, m, bend = 0.25) {
   mesh.castShadow = mesh.receiveShadow = true; mesh.userData.noEdges = true; return mesh;
 }
 const flow = (pts, color, o = {}) => fx.flowLine(fillet(pts, o.bend ?? 0.25), color, o);
-function label(text, w, h, bg, fg, font = 0.36) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.max(32, Math.round(256 * h / w)); const x = cv.getContext('2d');
+function label(text, w, h, bg, fg, font = 0.36, res = 256) {
+  const cv = document.createElement('canvas'); cv.width = res; cv.height = Math.max(32, Math.round(res * h / w)); const x = cv.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = fg; x.font = `700 ${Math.round(cv.height * font)}px Inter, sans-serif`;
   x.textAlign = 'center'; x.textBaseline = 'middle'; text.split('\n').forEach((l, i, a) => x.fillText(l, cv.width / 2, cv.height * (i + 0.5) / a.length + 1));
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -103,7 +104,7 @@ function genset(M, mv) {
   g.add(P(K.box(2.0, 0.42, 0.74, M.engine), -1.2, 1.38, 0));                            // bloco dos cilindros
   for (let i = 0; i < 6; i++) g.add(P(K.box(0.05, 0.38, 0.78, M.engineDark), -2.05 + i * 0.34, 1.38, 0));   // nervuras
   const head = P(K.box(2.0, 0.2, 0.8, M.engine), -1.2, 1.69, 0); g.add(head); mover(mv, head, [0, 0.65, 0], null, ['z', 0.06]);   // cabeçote
-  [-1.86, -1.2, -0.54].forEach((x, i) => { const rc = grp(P(K.box(0.6, 0.13, 0.46, M.teal), 0, 0, 0)); for (let k = -2; k <= 2; k++) rc.add(P(K.box(0.56, 0.02, 0.02, M.engineDark), 0, 0.07, k * 0.08)); rc.position.set(x, 1.86, 0); g.add(rc); mover(mv, rc, [0, 1.15 + i * 0.12, 0], null, ['x', 0.12 * (i - 1)]); });
+  [-1.86, -1.2, -0.54].forEach((x, i) => { const rc = grp(P(K.box(0.6, 0.13, 0.46, M.teal), 0, 0, 0)); for (let k = -2; k <= 2; k++) rc.add(P(K.box(0.56, 0.02, 0.02, M.engineDark), 0, 0.07, k * 0.08)); rc.position.set(x, 1.86, 0); g.add(rc); mover(mv, rc, [0, 0.72 + i * 0.1, 0], null, ['x', 0.12 * (i - 1)]); });   // v2: sobem só até abaixo do convés real
   // coletor de escape (bombordo) com 6 ramais
   const ex = grp(cx(0.07, 2.0, M.exhaust, 12)); for (let i = 0; i < 6; i++) ex.add(P(cz(0.045, 0.18, M.exhaust, 10), -0.85 + i * 0.34, 0, 0.1));
   ex.position.set(-1.2, 1.48, -0.5); g.add(ex); mover(mv, ex, [0, 0.25, -0.55]);
@@ -245,7 +246,7 @@ function hydraulics(M) {
 // ======================= 6.1 rede de incêndio =======================
 function fireNet(M) {
   const g = new THREE.Group(), pumps = new THREE.Group(), main = new THREE.Group(), riserG = new THREE.Group(), deck = new THREE.Group();
-  const Z = -7.0, Y = 2.45;   // sob o convés principal de ré (topo do casco em y local 3,4 → teto livre ≈ 3,0 acima do piso)
+  const Z = 4.15, Y = 2.45;   // v2: na antepara do fundo das salas (z = 4,4), sob o convés — nada pendurado na meia-casca em linhas
   [-0.8, 0.8].forEach(z => {   // duas bombas verticais em linha (motor em cima)
     pumps.add(P(K.box(0.7, 0.1, 0.7, M.engineDark), 0, 0.05, z), P(K.cyl(0.24, 0.24, 0.5, M.red, 24), 0, 0.38, z), P(K.cyl(0.26, 0.26, 0.06, M.steel, 24), 0, 0.66, z));
     pumps.add(P(K.cyl(0.2, 0.2, 0.62, M.white, 24), 0, 1.0, z), P(K.cyl(0.21, 0.18, 0.12, M.dark, 24), 0, 1.37, z));
@@ -254,30 +255,33 @@ function fireNet(M) {
   pumps.add(P(label('BOMBAS DE\nINCÊNDIO', 0.5, 0.2, '#b3201b', '#ffffff'), 0, 1.0, -1.03)); pumps.children.at(-1).rotation.y = Math.PI;
   const dis = [[0.6, 0.38, -0.8], [0.9, 0.38, -0.8], [0.9, Y, -0.8], [0.9, Y, Z]];
   pumps.add(pipe([[0.6, 0.38, 0.8], [0.9, 0.38, 0.8], [0.9, 0.38, -0.8]], 0.07, M.red, 0.2), pipe(dis, 0.08, M.red, 0.3));
+  pumps.children.at(-1).userData.open = true;   // recalque: as pontas entram no flange da bomba e no tê da rede
   main.add(pipe([[-40, Y, Z], [23, Y, Z]], 0.075, M.red));
-  for (let x = -38; x <= 22; x += 3) main.add(P(K.box(0.06, 0.25, 0.12, M.engineDark), x, Y + 0.16, Z));       // suportes
-  // ramais até hidrantes no convés (válvula angular com volante e mangueira enrolada)
-  const hyd = [-36, -20, -6];
+  for (let x = -38; x <= 22; x += 3) main.add(P(K.box(0.08, 0.06, 0.26, M.engineDark), x, Y - 0.1, Z + 0.12));   // mãos-francesas na antepara
+  // estações de mangueira na antepara do fundo: ramal descendo da rede, válvula angular com volante e carretel de mangueira
+  const hyd = [-36, -20, -6], HY = 1.2;
   hyd.forEach(x => {
-    deck.add(pipe([[x, Y, Z], [x, Y + 1.25, Z]], 0.06, M.red));
-    deck.add(P(K.cyl(0.09, 0.09, 0.2, M.red, 14), x, Y + 1.35, Z), P(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 16), M.red), x, Y + 1.5, Z));
-    deck.children.at(-1).rotation.x = Math.PI / 2;
-    const reel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 20), M.red); reel.position.set(x + 0.5, Y + 1.35, Z); reel.rotation.y = Math.PI / 2; deck.add(reel);
+    deck.add(pipe([[x, Y, Z], [x, HY, Z]], 0.06, M.red));
+    deck.add(P(K.cyl(0.09, 0.09, 0.2, M.red, 14), x, HY - 0.1, Z), P(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 16), M.red), x, HY - 0.1, Z - 0.16));
+    const reel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 20), M.red); reel.position.set(x + 0.55, HY + 0.15, Z - 0.02); deck.add(reel);
+    deck.add(P(K.box(0.08, 0.08, 0.3, M.engineDark), x + 0.55, HY + 0.15, Z + 0.1));   // suporte do carretel
   });
   // prumada para a superestrutura com armários de mangueira em cada convés
-  const RX = 12, RZ = -5.6;
-  riserG.add(pipe([[RX, Y, Z], [RX, Y, RZ]], 0.07, M.red), pipe([[RX, Y, RZ], [RX, 16.5, RZ]], 0.07, M.red));   // derivação + prumada (curva: luva)
+  const RX = 12, RZ = Z, RT = 17.4;   // prumada na antepara do fundo, atravessando cobertas e superestrutura até o convés B
+  riserG.add(pipe([[RX, Y, RZ], [RX, RT, RZ]], 0.07, M.red)); riserG.children.at(-1).userData.open = true;   // pontas no tê da rede e no tampão do topo
+  riserG.add(P(K.cyl(0.085, 0.085, 0.08, M.red, 14), RX, RT, RZ));   // tampão (flange cego) no topo da prumada
   riserG.add(P(new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), M.red), RX, Y, RZ));
-  [6.2, 9.2, 12.2, 15.2].forEach(y => { riserG.add(P(K.box(0.6, 0.8, 0.25, M.red), RX + 0.5, y, RZ - 0.1)); riserG.add(P(K.box(0.4, 0.3, 0.01, K.mat(0xe9ecee, { rough: 0.3, opacity: 0.6 })), RX + 0.5, y + 0.1, RZ - 0.23)); });
+  [6.2, 9.2, 13.4, 16.2].forEach(y => { riserG.add(P(K.box(0.6, 0.8, 0.25, M.red), RX + 0.55, y, 4.275)); riserG.add(P(K.box(0.4, 0.3, 0.01, K.mat(0xe9ecee, { rough: 0.3, opacity: 0.6 })), RX + 0.55, y + 0.1, 4.14)); });
   g.add(pumps, main, riserG, deck);
   // detectores de fumaça (cúpulas no teto) com LED vermelho
-  const DET = [[-31, 2.88, -1], [-26, 2.88, 1.5], [-14, 2.88, -1], [-9, 2.88, 1], [-3, 2.88, 2], [8, 2.88, -2], [12, 8.3, -2], [22, 14.6, -2]];
+  // v2: cada cúpula sob um teto real (convés de ré, piso cortado das cobertas, teto da superestrutura) — todas na metade de lá
+  const DET = [[-31, 3.0, 1.5], [-26, 3.0, 2.5], [-14, 3.0, 1.5], [-9, 2.88, 1], [-3, 2.88, 2], [8, 2.88, 2], [12, 8.0, 2], [22, 14.98, 2]];
   const leds = DET.map(([x, y, z]) => {
     const d = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.white); d.position.set(x, y, z); g.add(d);
     const gl = fx.glowSprite(RED, 0.45); gl.group.position.set(x, y - 0.08, z); g.add(gl.group); return gl;
   });
-  const network = [dis.map(p => [p[0] - 3, p[1] + FLOOR_Y, p[2]]), [[-3 + 0.9, Y + FLOOR_Y, Z], [-40, Y + FLOOR_Y, Z]], [[-3 + 0.9, Y + FLOOR_Y, Z], [23, Y + FLOOR_Y, Z]], [[RX, Y + FLOOR_Y, Z], [RX, Y + FLOOR_Y, RZ], [RX, 16.5 + FLOOR_Y, RZ]],
-    ...hyd.map(x => [[x, Y + FLOOR_Y, Z], [x, Y + 1.25 + FLOOR_Y, Z]])];
+  const network = [dis.map(p => [p[0] - 3, p[1] + FLOOR_Y, p[2]]), [[-3 + 0.9, Y + FLOOR_Y, Z], [-40, Y + FLOOR_Y, Z]], [[-3 + 0.9, Y + FLOOR_Y, Z], [23, Y + FLOOR_Y, Z]], [[RX, Y + FLOOR_Y, RZ], [RX, RT + FLOOR_Y, RZ]],
+    ...hyd.map(x => [[x, Y + FLOOR_Y, Z], [x, HY + FLOOR_Y, Z]])];
   return { group: g, pumps, main, riserG, deck, leds, network };
 }
 
@@ -319,7 +323,6 @@ function tank(M) {
 // ======================= 6.3 climatização =======================
 function hvac(M) {
   const g = new THREE.Group();
-  g.add(P(K.box(9.5, 0.12, 4.6, M.floor), 1.6, -0.06, 0.6));                                             // piso técnico
   // UTA: plenum de entrada, filtro, serpentina e ventilador (x de −1,4 a 1,4), portas de acesso em bombordo
   const secs = [[-1.05, 0.7, 'ENTRADA'], [-0.45, 0.5, 'FILTRO'], [0.1, 0.6, 'SERPENTINA'], [0.9, 1.0, 'VENTILADOR']];
   secs.forEach(([x, w, n]) => {
@@ -390,18 +393,133 @@ function hmi(M) {
   return { group: g, draw, screenAt: [0, 1.25, -0.16] };
 }
 
+// ======================= salas em corte (v2, Task 9) =======================
+// Caixa de ar de cada compartimento em coordenadas locais: x (popa → proa), y (piso → teto livre), z (borda do corte → antepara
+// do fundo, z = 4,4). No porão o piso vai de costado a costado (os sistemas ficam na linha de centro); nos conveses de cima o
+// piso é cortado na linha de centro (z ≥ 0) para a câmera do cais enxergar o porão pela meia-casca em linhas. A casa de
+// ventilação tem piso técnico de borda a borda sobre o convés. Anteparas transversais e do fundo também são cortadas na linha de
+// centro; toda face de corte acende em ciano. As bordas próximas (z) foram medidas no colisor do casco (folga de 0,3 m nas salas).
+export const ROOMS = {
+  engine:     { x: [-41, -19.3], y: [FLOOR_Y, 3.1], z: [-8.6, 4.4], ceil: 3.4, floor: 'checker', label: 'PRAÇA DE MÁQUINAS' },
+  switchgear: { x: [-19.3, -4], y: [FLOOR_Y, 3.1], z: [-8.6, 4.4], ceil: 3.28, floor: 'vinyl', label: 'QUADRO ELÉTRICO' },
+  tanks:      { x: [-4, 16], y: [FLOOR_Y, 3.1], z: [-7.7, 4.4], ceil: 3.28, floor: 'tankTop', label: 'TANQUES' },
+  hvac:       { x: [17.5, 28.6], y: [12.82, 15.1], z: [-7.7, 4.4], ceil: 15.32, floor: 'tech', label: 'CASA DE VENTILAÇÃO' },
+  deckshop:   { x: [-11.6, -0.4], y: [3.41, 8.2], z: [0, 4.4], ceil: 8.55, floor: 'deckGreen', label: 'OFICINA DE CONVÉS' },
+};
+// compartimentos de enchimento (sem rótulo): o corte mostra o navio inteiro como um conjunto contínuo, sem casco oco
+const FILL = [
+  { x: [-47.5, -41], y: [FLOOR_Y, 3.1], z: [-8, 4.4], ceil: 3.4, floor: 'tankTop' },      // máquina do leme
+  { x: [16, 24], y: [FLOOR_Y, 3.1], z: [-8, 4.4], ceil: 3.28, floor: 'tankTop' },         // paióis de vante, afinando com o casco
+  { x: [24, 32], y: [FLOOR_Y, 3.1], z: [-6, 4.4], ceil: 3.28, floor: 'tankTop' },
+  { x: [32, 38], y: [FLOOR_Y, 3.1], z: [-4, 3.0], ceil: 3.28, floor: 'tankTop' },         // até a antepara de colisão
+  { x: [-0.4, 16], y: [3.41, 8.2], z: [0, 4.4], ceil: 8.46, floor: 'deck' },               // cobertas do castelo
+  { x: [16, 38], y: [3.41, 8.2], z: [0, 4.4], ceil: 8.46, floor: 'deck' },
+  { x: [2.1, 17.5], y: [8.6, 12.2], z: [0, 4.4], ceil: 12.4, floor: 'deck' },
+  { x: [17.5, 38], y: [8.6, 12.2], z: [0, 4.4], ceil: 12.4, floor: 'deck' },
+  { x: [3.3, 17.5], y: [12.72, 15.1], z: [0, 4.4], ceil: 15.32, floor: null },              // superestrutura: o convés real é o piso
+  { x: [28.6, 36.0], y: [12.72, 15.1], z: [0, 4.4], ceil: 15.32, floor: null },
+  { x: [11.05, 36.0], y: [15.4, 18.1], z: [0, 4.4], ceil: 18.24, floor: null },
+];
+function roomMats() {
+  return {
+    checker: K.mat(0x3a4249, { tri: 'sheet', triScale: 3, rough: 0.55, metal: 0.6, aS: 0.4, nS: 0.6 }),
+    vinyl: K.mat(0x7b8389, { tri: 'painted', rough: 0.75, metal: 0.05, aS: 0.2, nS: 0.15 }),
+    tankTop: K.mat(0x5d6b5f, { tri: 'painted', rough: 0.7, metal: 0.2, aS: 0.45, nS: 0.4 }),
+    tech: K.mat(0x8f979c, { tri: 'sheet', triScale: 2, rough: 0.72, metal: 0.3, aS: 0.3, nS: 0.4 }),   // fosco: chapa lisa ao sol estourava
+    deckGreen: K.mat(0x3f6b4a, { tri: 'painted', rough: 0.6, metal: 0.2, aS: 0.35, nS: 0.3 }),
+    deck: K.mat(0x6e767b, { tri: 'painted', rough: 0.7, metal: 0.25, aS: 0.4, nS: 0.35 }),
+    wall: K.mat(0xc8cdcf, { tri: 'painted', rough: 0.6, metal: 0.2, aS: 0.3, nS: 0.25 }),
+    wallFill: K.mat(0x969ea3, { tri: 'painted', rough: 0.65, metal: 0.2, aS: 0.4, nS: 0.3 }),
+    stiff: K.mat(0xaeb5b9, { tri: 'painted', rough: 0.6, metal: 0.25, aS: 0.35 }),
+    led: K.mat(0xfff4e0, { rough: 0.3, emissive: 0xfff1d6, ei: 1.6 }),
+    line: K.mat(0xd8a417, { rough: 0.6, emissive: 0xd8a417, ei: 0.15 }),
+  };
+}
+// caixas fundidas num só desenho (reforços, faixas): [w, h, d, x, y, z]
+function merged(list, m) {
+  const geos = list.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z));
+  const mesh = new THREE.Mesh(mergeGeometries(geos), m); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.noEdges = true;
+  return mesh;
+}
+// uma sala/compartimento: piso, antepara do fundo com reforços, anteparas transversais (sem repetir as de vizinhos) e arestas do corte
+function compartment(R, c, M, seen, tag) {
+  const g = new THREE.Group(); g.userData.tag = tag; R.structure ??= [];
+  const [x0, x1] = c.x, y0 = c.y[0], top = c.ceil, zb = c.z[1], zf = c.z[0], L = x1 - x0, xc = (x0 + x1) / 2, room = !!c.label;
+  const wm = room ? R.wall : R.wallFill, glow = [];
+  const E = 0.025;   // espessura da aresta acesa: fica por dentro do limite medido no colisor (o piso começa atrás dela)
+  if (c.floor) {   // piso (topo em y0), da borda do corte até atrás da antepara do fundo; a face do corte acende
+    const fz0 = zf + E, fz1 = zb + 0.1;
+    g.add(P(K.box(L, 0.12, fz1 - fz0, R[c.floor]), xc, y0 - 0.06, (fz0 + fz1) / 2)); R.structure.push(g.children.at(-1));
+    glow.push([L, 0.12, E, xc, y0 - 0.06, zf + E / 2]);
+  }
+  const h = top - y0;
+  g.add(P(K.box(L, h, 0.1, wm), xc, y0 + h / 2, zb + 0.05)); R.structure.push(g.children.at(-1));   // antepara do fundo
+  const st = []; for (let x = x0 + 0.6; x < x1 - 0.3; x += 0.75) st.push([0.08, h - 0.04, 0.12, x, y0 + h / 2, zb - 0.06]);   // reforços verticais
+  st.push([L - 0.1, 0.1, 0.1, xc, y0 + h * 0.62, zb - 0.05]);                                     // longarina
+  g.add(merged(st, R.stiff));
+  const bz0 = Math.max(0, zf);
+  if (c.floor) [x0, x1].forEach(x => {   // anteparas transversais, cortadas na linha de centro (a superestrutura usa as paredes reais)
+    const key = `${x}|${y0}`; if (seen.has(key)) return; seen.add(key);
+    g.add(P(K.box(0.1, h, zb - bz0 - E, wm), x, y0 + h / 2, (bz0 + E + zb) / 2)); R.structure.push(g.children.at(-1));
+    g.add(merged([[0.1, h, E, x, y0 + h / 2, bz0 + E / 2], [0.1, E, zb - bz0, x, top - E / 2, (bz0 + zb) / 2]], M.neonM));   // arestas do corte da antepara
+    if (zf < 0) glow.push([0.05, 0.008, -zf - E, x, y0 + 0.004, (zf + E) / 2]);   // traço da antepara no piso da meia próxima
+  });
+  if (glow.length) g.add(merged(glow, M.neonM));
+  if (room) {
+    g.add(merged([[L - 0.6, 0.05, 0.06, xc, top - 0.18, zb - 0.16]], R.led));                      // fita de LED no alto da antepara
+    const lw = Math.min(5.2, L * 0.45), sign = label(c.label, lw, lw * 0.11, '#01435d', '#ffffff', 0.62, 1024);
+    sign.userData.open = true; sign.rotation.y = Math.PI; sign.position.set(xc, Math.min(top - 0.6, y0 + 2.35), zb - 0.125); g.add(sign);
+  }
+  R.root.add(g); return g;
+}
+// oficina de convés (coberta do castelo): bancada com morsa, painel de ferramentas, furadeira de coluna, máquina de solda,
+// cilindros de gás presos à antepara e estante — tudo encostado no fundo, no piso cortado
+function deckshop(M, R, c) {
+  const g = new THREE.Group(), y0 = c.y[0], zb = c.z[1];
+  const bench = new THREE.Group(); bench.position.set(-8.2, y0, zb - 0.5);
+  bench.add(P(K.box(2.6, 0.06, 0.8, M.engineDark), 0, 0.9, 0), P(K.box(2.5, 0.04, 0.7, M.engineDark), 0, 0.25, 0));
+  [-1.2, 1.2].forEach(x => [-0.32, 0.32].forEach(z => bench.add(P(K.box(0.06, 0.9, 0.06, M.engineDark), x, 0.45, z))));
+  bench.add(P(K.box(0.24, 0.16, 0.2, M.hyd), 0.9, 1.01, -0.3), P(K.box(0.24, 0.12, 0.05, M.steel), 0.9, 1.03, -0.43), P(K.box(0.04, 0.04, 0.3, M.chrome), 0.9, 1.0, -0.6));   // morsa
+  bench.add(P(K.box(0.42, 0.22, 0.26, M.red), -0.7, 1.04, 0.1), P(K.box(0.3, 0.12, 0.1, M.yellow), -0.1, 0.99, -0.1));                   // caixa de ferramentas e esmerilhadeira
+  g.add(bench);
+  const board = new THREE.Group(); board.position.set(-8.2, y0 + 1.75, zb - 0.03);
+  board.add(P(K.box(2.4, 1.0, 0.03, M.white), 0, 0, 0));
+  for (let k = 0; k < 7; k++) board.add(P(K.box(0.05, 0.32 + (k % 3) * 0.06, 0.02, k % 2 ? M.steel : M.red), -1.0 + k * 0.33, 0.12, -0.025));   // chaves e martelos
+  [-0.6, 0, 0.6].forEach(x => board.add(P(K.box(0.36, 0.05, 0.04, M.engineDark), x, -0.36, -0.03)));
+  g.add(board);
+  const drill = new THREE.Group(); drill.position.set(-5.0, y0, zb - 0.45);
+  drill.add(P(K.box(0.5, 0.06, 0.4, M.engineDark), 0, 0.03, 0), P(K.cyl(0.05, 0.05, 1.5, M.steel, 12), 0, 0.78, 0.1), P(K.box(0.3, 0.06, 0.3, M.engineDark), 0, 0.8, -0.05));
+  drill.add(P(K.box(0.28, 0.3, 0.44, M.teal), 0, 1.45, -0.04), P(K.cyl(0.02, 0.02, 0.2, M.chrome, 8), 0, 1.22, -0.16));
+  g.add(drill);
+  const weld = new THREE.Group(); weld.position.set(-10.3, y0, zb - 0.55);
+  weld.add(P(K.box(0.5, 0.6, 0.7, M.yellow), 0, 0.42, 0), P(K.box(0.42, 0.3, 0.02, M.dark), 0, 0.5, -0.36));
+  [-0.18, 0.18].forEach(x => [-0.25, 0.25].forEach(z => weld.add(P(K.cyl(0.06, 0.06, 0.05, M.rubber, 12), x, 0.06, z))));
+  g.add(weld);
+  [[-2.7, 0x1a1c1e], [-2.25, 0x7a1f22]].forEach(([x, col]) => {   // oxigênio (preto) e acetileno (bordô) com corrente
+    const cm = K.mat(col, { tri: 'painted', rough: 0.45, metal: 0.4, aS: 0.3 });
+    g.add(P(K.cyl(0.13, 0.13, 1.35, cm, 18), x, y0 + 0.675, zb - 0.2), P(K.cyl(0.05, 0.05, 0.12, M.chrome, 10), x, y0 + 1.41, zb - 0.2));
+  });
+  g.add(P(K.box(0.9, 0.04, 0.04, M.steel), -2.48, y0 + 1.0, zb - 0.05));
+  const shelf = new THREE.Group(); shelf.position.set(-1.3, y0, zb - 0.32);
+  [-0.55, 0.55].forEach(x => [-0.25, 0.25].forEach(z => shelf.add(P(K.box(0.04, 2.0, 0.04, M.engineDark), x, 1.0, z))));
+  [0.35, 0.95, 1.55].forEach((y, i) => { shelf.add(P(K.box(1.14, 0.03, 0.54, M.engineDark), 0, y, 0)); shelf.add(P(K.box(0.36, 0.22, 0.34, i === 1 ? M.red : M.hyd), -0.25, y + 0.125, 0), P(K.box(0.3, 0.18, 0.3, M.cabinet), 0.28, y + 0.105, 0)); });
+  g.add(shelf);
+  g.add(P(K.box(c.x[1] - c.x[0] - 0.6, 0.006, 0.08, R.line), (c.x[0] + c.x[1]) / 2, y0 + 0.003, 1.0));   // faixa de circulação
+  return g;
+}
+
 export function interior(tex = {}, opts = {}) {
   const M = mats(), root = new THREE.Group(); root.name = 'interior';
   const L = (k) => toLocal(SPOTS[k]), mv = [];
-  // piso de corte (chapa xadrez escura, linhas de caverna e faixas de circulação amarelas)
-  const floorPts = [[-42, -7.2], [-36, -8.6], [16, -8.6], [24, -6.4], [24, 6.4], [16, 8.6], [-36, 8.6], [-42, 7.2]];
-  const fg = new THREE.ExtrudeGeometry(new THREE.Shape(floorPts.map(([x, z]) => new THREE.Vector2(x, z))), { depth: 0.12, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, FLOOR_Y, 0);
-  const floor = new THREE.Mesh(fg, M.floor); floor.receiveShadow = true; floor.userData.noEdges = true; root.add(floor);
-  for (let x = -40.8; x < 23; x += 2.4) root.add(P(K.box(0.05, 0.006, x < -35 || x > 16 ? 13 : 16.6, M.frame), x, FLOOR_Y + 0.003, 0));
-  [-5.2, 5.2].forEach(z => root.add(P(K.box(60, 0.008, 0.08, M.walk), -8, FLOOR_Y + 0.004, z)));
+  // salas e compartimentos em corte (piso, anteparas, arestas ciano) — o porão é contínuo de popa a proa
+  const R = roomMats(); R.root = root;
+  const seen = new Set(), roomBox = {};
+  for (const [id, c] of Object.entries(ROOMS)) { compartment(R, c, M, seen, id); roomBox[id] = new THREE.Box3(new THREE.Vector3(c.x[0], c.y[0], c.z[0]), new THREE.Vector3(c.x[1], c.y[1], c.z[1])); }
+  FILL.forEach((c, i) => compartment(R, c, M, seen, `enchimento${i}`));
+  const shop = deckshop(M, R, ROOMS.deckshop); shop.userData.tag = 'oficina'; root.add(shop);
 
   const systems = {};
-  const place = (id, g, [x, , z], ry = 0, y = FLOOR_Y) => { g.position.set(x, y, z); g.rotation.y = ry; root.add(g); systems[id] = g; return g; };
+  const place = (id, g, [x, , z], ry = 0, y = FLOOR_Y) => { g.position.set(x, y, z); g.rotation.y = ry; g.userData.tag = id; root.add(g); systems[id] = g; return g; };
   // 1.2: compressor, grupo gerador e bomba em fila ao longo do navio, de frente para bombordo
   const [ex, , ez] = L('engine');
   place('compressor', compressor(M, mv), [ex - 5.0, 0, ez - 0.6]);
@@ -410,10 +528,10 @@ export function interior(tex = {}, opts = {}) {
   // 1.3 a 6.4
   const sb = switchboard(M); place('switchboard', sb.group, L('panel'));
   const hy = hydraulics(M); place('hpu', hy.group, [L('hpu')[0] - 1.0, 0, L('hpu')[2]]);
-  const fn = fireNet(M); fn.group.position.set(0, FLOOR_Y, 0); root.add(fn.group); fn.pumps.position.set(L('firePump')[0], 0, L('firePump')[2]);
+  const fn = fireNet(M); fn.group.position.set(0, FLOOR_Y, 0); root.add(fn.group); fn.group.userData.tag = 'rede-incendio'; fn.riserG.userData.tag = 'prumada'; fn.deck.userData.tag = 'hidrantes'; fn.pumps.position.set(L('firePump')[0], 0, L('firePump')[2]);
   systems.firePumps = fn.pumps; systems.fireMain = fn.main;
   const tk = tank(M); place('tank', tk.group, L('tank'));
-  const hv = hvac(M); place('ahu', hv.group, L('hvac'), 0, L('hvac')[1]);
+  const hv = hvac(M); place('ahu', hv.group, L('hvac'), 0, ROOMS.hvac.y[0]);   // sobre o piso técnico da casa de ventilação
   systems.ducts = hv.ducts;
   const hm = hmi(M); place('hmi', hm.group, L('bridge'), 0, L('bridge')[1] - 0.8);
 
@@ -436,8 +554,9 @@ export function interior(tex = {}, opts = {}) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), M.neonM); s.position.set(x, y, z); root.add(s);
     const gl = fx.glowSprite(NEON, 0.9); gl.group.position.set(x, y, z); root.add(gl.group);
     const trunkY = y > 6 ? y + 0.6 : 3.2;
-    const path = y > 6 ? [[x, y, z], [x, trunkY, z], [30, trunkY, -0.6], [30, hmiAt[1] - 0.6, -0.6], [hmiAt[0], hmiAt[1] - 0.6, hmiAt[2] + 0.4], hmiAt]
-      : [[x, y, z], [x, trunkY, z], [x, trunkY, -0.6 - i * 0.05], [30, trunkY, -0.6 - i * 0.05], [30, hmiAt[1] - 0.6, -0.6], [hmiAt[0], hmiAt[1] - 0.6, hmiAt[2] + 0.4], hmiAt];
+    // tronco de cabos sob o teto real da metade de lá (z > 0), não na meia-casca em linhas
+    const path = y > 6 ? [[x, y, z], [x, trunkY, z], [30, trunkY, 0.6], [30, hmiAt[1] - 0.6, 0.6], [hmiAt[0], hmiAt[1] - 0.6, hmiAt[2] + 0.4], hmiAt]
+      : [[x, y, z], [x, trunkY, z], [x, trunkY, 0.6 + i * 0.05], [30, trunkY, 0.6 + i * 0.05], [30, hmiAt[1] - 0.6, 0.6], [hmiAt[0], hmiAt[1] - 0.6, hmiAt[2] + 0.4], hmiAt];
     const line = flow(path, NEON, { width: 0.022, pulses: 5, glow: 2.6, speed: 1.6, bend: 0.4 });
     return { s, gl, line };
   });
@@ -457,7 +576,7 @@ export function interior(tex = {}, opts = {}) {
   let last = {};
   function update(s) {
     const t = s.t, sv = s.svc;
-    root.visible = s.hullCut > -60;
+    root.visible = s.hullCut < 60;   // v2: hullCut é o x local do plano (1e4 = fechado); o interior só existe no trecho já varrido
     // 1.2 vista explodida (as peças giram e se separam, depois voltam)
     const e = pulse(t, b12.t0 + 0.7, b12.t0 + 1.8, b12.t1 - 1.3, b12.t1 - 0.3);
     for (const p of mv) {
@@ -496,7 +615,7 @@ export function interior(tex = {}, opts = {}) {
     sensors.forEach((o, i) => {
       const k = live ? K.smooth(K.range(t, b64.t0 + 0.2 + i * 0.18, b64.t0 + 0.5 + i * 0.18)) * (sv['6.4'] ?? 0) : 0;
       if (k > 0.5) lit++;
-      o.gl.update(k, t); o.s.scale.setScalar(0.5 + 0.5 * k); o.line.update(K.clamp01(k * 1.1), t);
+      o.gl.update(k, t); o.s.visible = live; o.s.scale.setScalar(0.5 + 0.5 * k); o.line.update(K.clamp01(k * 1.1), t);   // esferas só na automação (6.4)
     });
     hm.draw(t, lit, sensors.length);
     last = { visible: root.visible, explode: r3(e), running: (sv['1.2'] ?? 0) > 0.05, doors: r3(doors), circuits: cFill > 0.05 && doors > 0.5, loto: loto > 0.5,
@@ -512,9 +631,18 @@ export function interior(tex = {}, opts = {}) {
     const add = (id, o) => { bb.setFromObject(o).applyMatrix4(inv); if (!bb.isEmpty()) out[id] = [bb.min.toArray().map(r3), bb.max.toArray().map(r3)]; };
     for (const [id, o] of Object.entries(systems)) add(id, o);
     fn.riserG.children.forEach((o, i) => add(`prumada${i}`, o)); fn.deck.children.forEach((o, i) => add(`hidrante${i}`, o));
+    R.structure.forEach((o, i) => add(`estrutura${i}:${o.parent.userData.tag}`, o)); add('oficina', shop);
     return out;
   };
-  return { group, root, update, set, status: () => ({ ...last, obstacles: obstacles() }), slots: tk.slots, tank: tk.group, placeholders: [tech, watch], det: tk.det, anchors: {
+  // salas (caixas de ar no mundo) e peças visíveis (caixas em coordenadas locais do navio) para os testes de casco
+  const tagOf = (o) => { for (let x = o; x && x !== root; x = x.parent) if (x.userData.tag) return x.userData.tag; return 'interior'; };
+  const roomsNow = () => { group.updateMatrixWorld(true); const out = {}; for (const id of Object.keys(ROOMS)) out[id] = { box: roomBox[id].clone().applyMatrix4(root.matrixWorld) }; return out; };
+  const parts = () => {
+    group.updateMatrixWorld(true); inv.copy(root.matrixWorld).invert(); const out = [];
+    root.traverseVisible(o => { if (!o.geometry) return; bb.setFromObject(o).applyMatrix4(inv); if (!bb.isEmpty()) out.push([`${tagOf(o)}:${o.geometry.type}`, bb.min.toArray().map(r3), bb.max.toArray().map(r3)]); });
+    return out;
+  };
+  return { group, root, update, set, rooms: Object.keys(ROOMS), status: () => ({ ...last, obstacles: obstacles(), rooms: roomsNow(), parts: parts() }), slots: tk.slots, tank: tk.group, placeholders: [tech, watch], det: tk.det, anchors: {
     '1.2': SPOTS.engine, '1.3': SPOTS.panel, '1.4': SPOTS.hpu, '6.1': SPOTS.firePump, '6.2': SPOTS.tank, '6.3': SPOTS.hvac,
     // 6.4: a etiqueta começa na IHM do passadiço e desce com a câmera até o sensor da superestrutura (SENS[6])
     '6.4': (s) => { const a = SPOTS.bridge, b = shipToWorld(...SENS[6]), u = K.smooth(K.range(s.t, b64.t0 + 0.6, b64.t0 + 1.6)); return a.map((v, i) => K.lerp(v, b[i], u)); } } };

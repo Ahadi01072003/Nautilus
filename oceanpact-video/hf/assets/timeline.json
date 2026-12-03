@@ -1926,15 +1926,6 @@
       "ref": "word:section-1"
     },
     {
-      "t": 50.76,
-      "kind": "whoosh",
-      "gain": 0.168,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
-    },
-    {
       "t": 51.405,
       "kind": "whoosh",
       "gain": 0.1,
@@ -1958,15 +1949,6 @@
       "variant": "word",
       "src": "motion",
       "ref": "word:section-2"
-    },
-    {
-      "t": 52.28,
-      "kind": "whoosh",
-      "gain": 0.255,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
     },
     {
       "t": 52.89,
