@@ -3,6 +3,7 @@
 // O cais corre ao longo de z na borda x = 0 (terra em x < 0, mar em x > 0); água em y = 0.
 // Navio atracado: centro em (12, 0, 0), proa ao norte (ry = π/2), bombordo voltado para o cais.
 import { DURATION, BEATS, SERVICES, CUTS, beat, rel } from './timeline.js';
+import { MOOR_T, lineOut, FLOW_START, crewAt, truckAt } from './choreo.js';
 export { DURATION, CUTS };
 // cortes de câmera: os das transições (CUTS) mais o corte por forma do 5.1 (trinca → tela do ultrassom; sai na Task 15)
 export const NDT_CUT = rel('s5.1', 2.64);
@@ -507,7 +508,7 @@ export const DOCK = {
   slide: [rel('surface', 1.5), rel('dock', 5.4)],          // deslocamento lateral (começa enquanto o avanço termina; o rumo não muda)
   contact: rel('dock', 5.4),                                 // costado nas defensas, a 0,2 m/s
   settle: rel('dock', 5.4) + 2 * FENDER.berth / CONTACT_V,   // defensas comprimidas, navio parado no berço
-  heave: rel('dock', 4.9),                                   // retinidas lançadas de proa e de popa
+  heave: rel('dock', 1.2),                                   // primeira retinida lançada (choreo.MOOR_T: proa, popa, espringues)
   lines: [rel('dock', 5.6), rel('dock', 8.15)],              // primeira alça sai de bordo → último cabo tenso
 };
 const UNMOOR = [rel('undock'), rel('depart', 2.02)];
@@ -522,8 +523,10 @@ function shipX(t) {
 // desatracação o guincho folga, a alça sai do cabeço e o cabo sobe a bordo
 function linesAt(t) {
   return LINE_IDS.map((id, i) => {
-    const o0 = DOCK.lines[0] + 0.18 * i, t0 = DOCK.lines[0] + 0.8 + 0.15 * i, r0 = rel('dossier', 2.4 + 0.1 * i);
-    return { id, out: clamp01(smoother(range(t, o0, o0 + 0.8)) * (1 - smoother(range(t, r0 + 0.5, r0 + 1.1)))), tension: clamp01(smoother(range(t, t0, t0 + 1)) * (1 - smoother(range(t, r0, r0 + 0.5)))) };   // clamp: smoother passa de 1 por erro de arredondamento
+    // a alça sai de bordo puxada pela retinida e é assentada no cabeço pelo amarrador (choreo.lineOut); o guincho só
+    // tensiona depois (MOOR_T[i].t0); na desatracação o guincho folga, a alça sai do cabeço e o cabo sobe a bordo
+    const t0 = MOOR_T[i].t0, r0 = rel('dossier', 2.4 + 0.1 * i);
+    return { id, out: clamp01(lineOut(i, t) * (1 - smoother(range(t, r0 + 0.5, r0 + 1.1)))), tension: clamp01(smoother(range(t, t0, t0 + 1)) * (1 - smoother(range(t, r0, r0 + 0.5)))) };   // clamp: smoother passa de 1 por erro de arredondamento
   });
 }
 // propulsores (0–1): ligam antes de o navio andar de lado, seguram o costado nas defensas enquanto os cabos passam e
@@ -658,7 +661,8 @@ const climaxSafety = (t, code) => { const z = zoneOf(code); return z ? win(t, z.
 function flowsAt(t) {
   const off = (t0) => win(t, t0, t0 + 1.2, rel('s3.3', 5.28), rel('section', 0.45));
   const clx = win(t, rel('climax', 0.38), rel('climax', 1.52), rel('climax', 7.79), rel('tide', 0.55));
-  return { diesel: off(rel('s3.1', 0.2)), water: Math.max(off(rel('s3.2', 0.2)), clx), power: Math.max(off(rel('s3.4', 0.2)), clx), waste: Math.max(off(rel('s3.3', 0.2)), clx) };
+  // cada fluxo só corre depois do gesto que o libera (choreo.ACT3): válvula do caminhão, válvula do hidrante, plugues + checks
+  return { diesel: off(FLOW_START.diesel), water: Math.max(off(FLOW_START.water), clx), power: Math.max(off(rel('s3.4', 0.2)), clx), waste: Math.max(off(rel('s3.3', 0.2)), clx) };
 }
 
 // ---------- costado (2.3 e 2.1): frentes em x local do navio (popa −49 → proa +44) ----------
@@ -725,7 +729,7 @@ export function stateAt(t) {
   return {
     t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 8,
     cam,
-    ship, fenders: fendersAt(ship), lines, boat: boatAt(t), boom: boomAt(t), crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
+    ship, fenders: fendersAt(ship), lines, crew: crewAt(t), truck: truckAt(t), boat: boatAt(t), boom: boomAt(t), crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
     bob,
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)
