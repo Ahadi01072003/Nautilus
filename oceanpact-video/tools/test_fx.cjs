@@ -8,6 +8,7 @@ const CASES = [
   ['sparks', [{ seed: 3, rate: 1, origin: [0, 1, 0] }]], ['paintMist', [{ seed: 2 }]], ['bubbles', [{ seed: 3, origin: [0, -3, 0] }]],
   ['flowLine', [[[0, 0, 0], [4, 1.5, 0], [8, 1, 3], [12, 2, 5]], 0xffaa00]], ['perimeter', [4]],
   ['smoke', [{ seed: 5, origins: [[0, 2, 0], [0.8, 2, 0]] }]],
+  ['stream', [[[0, 0, 0], [3, 1, 0], [6, 1, 2], [9, 2, 2]], { seed: 7 }]],
 ];
 for (const [fn, args] of CASES) {
   const a = path.join(tmp, fn + '-a.png'), b = path.join(tmp, fn + '-b.png');

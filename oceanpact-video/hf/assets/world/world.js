@@ -11,6 +11,8 @@ import * as fx from './fx.js';
 import { parcelDosReis, tug as tugModel, navLights } from './vessels.js';
 import { yard } from './yard.js';
 import { quayside } from './quayside.js';
+import { interior } from './interior.js';
+import { xray } from './xray.js';
 import { SHIP, shipToWorld } from './director.js';
 
 const C = (h) => new THREE.Color(h);
@@ -123,9 +125,12 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   // ---- navio-herói e rebocador ----
   const parcel = parcelDosReis(tex); scene.add(parcel);
-  const navMats = navLights(parcel, 33, 19.4, 10.8, [26, 30.2, 0]);
+  let navMats = navLights(parcel, 33, 19.4, 10.8, [26, 30.2, 0]);
   const tugG = tugModel(); scene.add(tugG);
   const Q = register(quayside(tex, { ship: parcel }));   // serviços de cais 3.1–3.4 (acessórios do costado e fumaça no navio)
+  const I = register(interior(tex, { ship: parcel }));   // sistemas internos em corte (1.2–1.4, 6.1–6.4), no grupo do navio
+  const X = register(xray(parcel, { interior: I }));     // raio-X: corte só do navio, gêmeos translúcidos, faixa neon, interior pelo lado raio-X
+  navMats = navMats.map(X.cloneOf);                       // o navio passou a usar cópias dos materiais
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
@@ -159,9 +164,10 @@ export async function createWorld(renderer, { width, height, quality }) {
       if (l > 0.35) m.roughness = Math.max(m.roughness, 0.6);
     });
   });
-  const nightMats = K.allMats().filter(m => m.userData.night);
+  const nightMats = [...K.allMats(), ...X.clones].filter(m => m.userData.night);
   const placeShip = (g, sh, k) => { g.position.set(sh.x, k.heave, sh.z); g.rotation.set(k.roll, sh.ry, k.pitch, 'YXZ'); };
   const sz = new THREE.Vector2(), sunDir = new THREE.Vector3();
+  const XR_TOP = new THREE.Color(0x03111a), XR_HOR = new THREE.Color(0x0b2935);
 
   function update(s) {
     const t = s.t;
@@ -193,6 +199,9 @@ export async function createWorld(renderer, { width, height, quality }) {
     u.top.value.copy(PAL.skyTopDay).lerp(PAL.skyTopDawn, a).lerp(PAL.skyTopDusk, d);
     u.hor.value.copy(PAL.skyHorDay).lerp(PAL.skyHorDawn, a).lerp(PAL.skyHorDusk, d);
     u.bot.value.copy(PAL.ground);
+    // raio-X (conceito B): o ambiente escurece para os sistemas internos lerem como num espaço escuro
+    const xd = X.dim;
+    if (xd > 0) { sun.intensity *= 1 - 0.4 * xd; hemi.intensity *= 1 - 0.6 * xd; scene.environmentIntensity *= 1 - 0.75 * xd; u.top.value.lerp(XR_TOP, 0.92 * xd); u.hor.value.lerp(XR_HOR, 0.88 * xd); }
     // debaixo d'água (base; a Task 9 acrescenta partículas, raios de luz e cáusticas): névoa densa azul-petróleo
     const w = s.under;
     scene.fog.color.copy(u.hor.value).lerp(PAL.underFog, w);
@@ -210,9 +219,9 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   const pv = new THREE.Vector3();
   const project = (x, y, z) => { pv.set(x, y, z).project(camera); return { x: (pv.x * 0.5 + 0.5) * width, y: (-pv.y * 0.5 + 0.5) * height, visible: pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 }; };
-  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors } };
+  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors } };
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
   const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.12 * s.under + 0.12 * s.climax;
   const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon;
-  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, tex };
+  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, xray: X, tex };
 }

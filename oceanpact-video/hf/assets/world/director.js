@@ -128,8 +128,8 @@ export const SPOTS = {
   crane: CRANE.pos,
   warehouseDoor: [-52, QUAY.topY, 6], forkliftDrop: [-5, QUAY.topY, 2],
   weld: [3.6, SHIP.deckY, 40.5],                                      // 1.1 convés de ré, bombordo
-  engine: [12, -0.5, 28], panel: [10, 1.5, 14], hpu: [10, 1, 9],      // 1.2, 1.3, 1.4 (interior, raio-X)
-  firePump: [12, 0, 3], tank: [10, -2, -8], hvac: [10, 12, -22], bridge: [10, 20, -38],   // 6.1–6.4
+  engine: [12, 1.4, 28], panel: [10, 1.5, 14], hpu: [10, 1, 9],       // 1.2, 1.3, 1.4 (interior, raio-X; piso de corte em y local 0,4)
+  firePump: [12, 1.0, 3], tank: [10, 1.8, -8], hvac: [10, 12, -22], bridge: [10, 20, -38],   // 6.1–6.4
   coat: [1.44, 2.4, -8], paint: [1.44, 3.2, -16],                     // 2.3, 2.1 costado de bombordo, acima da linha d'água
   deckRepair: [10, SHIP.deckY, 34],                                   // 2.4
   bowThruster: [12, -2.5, -42], seaChest: [22.5, -3.5, 0], propeller: [12, -2.5, 47],   // 2.2
@@ -188,20 +188,21 @@ const CAM = [
   [38.0, [-60, 34, 40], [10, 6, 0], 40],           // a varredura atravessa o navio
   [40.2, [-1.5, 6.4, 45], [3.6, 4.4, 40.5], 34],   // 1.1 soldagem (macro)
   [43.6, [-1, 6.0, 43], [3.8, 4.4, 40], 34],
-  [44.4, [-7, 4.2, 32], [12, -0.5, 28], 40],       // 1.2 praça de máquinas em corte
-  [47.6, [-6, 4.4, 24], [12, 0, 26], 40],
-  [48.4, [-4, 5, 18], [10, 1.5, 14], 38],          // 1.3 quadro elétrico
-  [50.8, [-3.5, 5, 15], [10, 1.5, 13.5], 38],
-  [51.6, [-4, 5, 10], [10, 1, 10], 38],            // 1.4 hidráulica
-  [53.8, [-4, 5.5, 7], [10, 1, 8], 38],
+  // no raio-X a câmera entra no casco (xray > 0,5): planos fechados de cada sistema, por dentro da rede de incêndio (x 5)
+  [44.4, [6.2, 5.4, 33.2], [11.8, 1.3, 28.6], 40], // 1.2 praça de máquinas em corte (vista explodida)
+  [47.6, [6.0, 4.4, 24.5], [11.8, 1.3, 27.5], 40],
+  [48.4, [6.2, 2.4, 14.6], [10, 1.6, 14.0], 38],   // 1.3 quadro elétrico, de frente (portas abertas vistas de quina)
+  [50.8, [6.4, 2.5, 13.6], [10, 1.5, 13.9], 38],
+  [51.6, [6.2, 2.6, 7.0], [10, 1.1, 9.0], 38],     // 1.4 hidráulica: unidade e cilindro
+  [53.8, [6.0, 3.6, 8.4], [10, 1.1, 9.3], 38],   // sobe antes de sair: a passagem cruza a rede de incêndio (y 2,85)
   [54.8, [-30, 22, 18], [12, 3, 4], 42],           // 6.1 rede de incêndio, navio inteiro
   [57.6, [-32, 26, 4], [12, 4, 0], 42],
-  [58.4, [-3.5, 5.0, -4], [10, -2, -8], 38],       // 6.2 tanque
-  [61.6, [-3, 4.6, -7], [10, -2.5, -9], 38],
-  [62.4, [-6, 14, -16], [10, 12, -22], 40],        // 6.3 ventilação e climatização
-  [64.6, [-5, 15, -20], [10, 12.5, -24], 40],
-  [65.4, [-10, 24, -30], [10, 20, -38], 40],       // 6.4 automação
-  [67.6, [-18, 30, -26], [10, 14, -20], 42],
+  [58.4, [3.8, 4.4, -4.2], [10, 2.8, -8.0], 38],   // 6.2 tanque em corte: técnico, vigia e ventilação (acima da rede de incêndio)
+  [61.6, [4.2, 4.2, -5.6], [10, 2.7, -8.3], 38],
+  [62.4, [2.6, 14.8, -18.5], [10, 12.8, -22.4], 40], // 6.3 ventilação e climatização (passa por fora da prumada de incêndio, x 6,4)
+  [64.6, [3.2, 14.4, -21.0], [10, 12.9, -23.0], 40],
+  [65.4, [4.5, 21.2, -35.0], [10, 20.2, -38.2], 40], // 6.4 automação: da tela de supervisão…
+  [67.6, [-22, 34, -16], [10, 8, -12], 42],        // …à rede inteira de sensores
   [68.6, [-12, 5.4, 4], [1.4, 2.4, -6], 40],       // 2.3 anticorrosivo no costado
   [70.6, [-10, 5.2, -1], [1.4, 2.4, -9], 40],
   [71.6, [-4.5, 4.8, -12], [1.5, 3.2, -15], 34],   // 2.1 pintura (macro da névoa)
@@ -321,6 +322,7 @@ function flowsAt(t) {
 export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
   const cam = camAt(t), ship = shipAt(t), tug = tugAt(t, ship), flows = flowsAt(t);
+  const xray = win(t, 37, 39.6, 67.4, 69), sweepX = t < 36.2 ? -1e4 : t > 39.8 ? 1e4 : lerp(-70, 70, smoother(range(t, 36.2, 39.8)));
   const svc = {}, safety = {};
   for (const b of SERVICES) {
     svc[b.code] = Math.max(beatLevel(t, b), climaxLevel(t, b.code));
@@ -335,10 +337,11 @@ export function stateAt(t) {
     ship, tug, crane: { ...CRANE.parked },
     bob: { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) },
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
-    xray: win(t, 37, 39.6, 67.4, 69),
-    neon: win(t, 36.2, 36.8, 39.4, 40.6),                               // brilho do wireframe durante a varredura
-    sweepX: t < 36.2 ? -1e4 : t > 39.8 ? 1e4 : lerp(-70, 70, smoother(range(t, 36.2, 39.8))),
-    sweepDir: [0, 0, -1],                                               // a varredura anda da popa para a proa
+    xray, neon: win(t, 36.2, 36.8, 39.4, 40.6),                         // brilho do wireframe durante a varredura
+    sweepX, sweepDir: [0, 0, -1],                                       // a varredura anda da popa para a proa
+    // corte do casco (só no navio): real onde d·p >= hullCut, raio-X onde d·p <= hullCut; na volta (1:07,4–1:09) o real
+    // reaparece da proa para a popa, e fora do raio-X o corte fica longe (o navio pode sair do berço sem ser cortado)
+    hullCut: t < 36.2 ? -1e4 : t <= 39.8 ? sweepX : xray > 0.0005 ? lerp(-70, 70, xray) : -1e4,
     dusk: smoother(range(t, 119, 129)), dawn: 1 - smooth(range(t, 24, 40)),
     flows, svc, safety, thrusters,
     climax: win(t, 99, 100.2, 107.4, 108.4), seals: win(t, 119, 119.6, 123.6, 124.4), sign: smooth(range(t, 130, 131)),

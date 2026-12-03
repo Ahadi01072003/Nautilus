@@ -22,15 +22,22 @@ function softPoints(n, color, { additive = true, ring = 0 } = {}) {
   g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1));
   const m = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: color }, uRing: { value: ring }, uScale: { value: 1484 } },
-    vertexShader: `attribute float aSize; attribute float aAlpha; varying float vA; uniform float uScale;
-      void main(){ vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-        gl_PointSize = aSize * uScale / max(0.1, -mv.z); }`,
-    fragmentShader: `uniform vec3 uColor; uniform float uRing; varying float vA;
-      void main(){ vec2 c = gl_PointCoord * 2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard;
+    vertexShader: `#include <common>
+      #include <clipping_planes_pars_vertex>
+      attribute float aSize; attribute float aAlpha; varying float vA; uniform float uScale;
+      void main(){ vA = aAlpha; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = aSize * uScale / max(0.1, -mvPosition.z);
+        #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+      uniform vec3 uColor; uniform float uRing; varying float vA;
+      void main(){
+        #include <clipping_planes_fragment>
+        vec2 c = gl_PointCoord * 2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard;
         float disc = 1.0 - smoothstep(0.2, 1.0, r);
         float rim = smoothstep(0.55, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r)) + 0.5 * smoothstep(0.0, 0.08, 0.08 - length(c - vec2(-0.35, 0.35)));
         float a = mix(disc, rim + 0.08, uRing) * vA; gl_FragColor = vec4(uColor, a); }`,
-    transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false,
+    transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false, clipping: true,
   });
   POINT_MATS.push(m);
   const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 5;
@@ -160,10 +167,42 @@ export function smoke({ seed = 5, origins = [[0, 0, 0]], dir = [-1, 0.4, 0], spe
   return wrap({ group, update });
 }
 
+// ---------- corrente de partículas ao longo de uma curva (ar em dutos, fluido em corte): sem estado ----------
+// Cada partícula tem fase fixa (semente) e anda com velocidade constante; espalhamento radial fixo em torno da curva.
+export function stream(points, { seed = 7, color = 0xe8f6ff, count = 120, speed = 2.4, spread = 0.12, size = 0.07, alpha = 0.8 } = {}) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  const L = curve.getLength(), group = new THREE.Group(), pts = softPoints(count, hot(color, 1.6)); group.add(pts);
+  const P = Array.from({ length: count }, (_, i) => ({ ph: hash(i * 3.7 + seed), a: hash(i * 5.3 + seed * 2) * TAU, r: Math.sqrt(hash(i * 7.1 + seed * 3)) * spread, k: 0.75 + 0.5 * hash(i * 1.9 + seed) }));
+  const v = new THREE.Vector3(), tg = new THREE.Vector3(), n1 = new THREE.Vector3(), n2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const update = (u, t) => {
+    const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
+    P.forEach((q, i) => {
+      const f = (q.ph + t * speed * q.k / L) % 1;
+      curve.getPointAt(f, v); curve.getTangentAt(f, tg);
+      n1.crossVectors(tg, Math.abs(tg.y) > 0.9 ? n2.set(1, 0, 0) : up).normalize(); n2.crossVectors(tg, n1);
+      v.addScaledVector(n1, Math.cos(q.a) * q.r).addScaledVector(n2, Math.sin(q.a) * q.r);
+      pp.set([v.x, v.y, v.z], i * 3); ps[i] = size * (0.7 + 0.6 * q.k);
+      pa[i] = alpha * u * K.smooth(f / 0.06) * K.smooth((1 - f) / 0.06);   // nascem e somem nas pontas
+    });
+    pts.geometry.attributes.position.needsUpdate = pts.geometry.attributes.aSize.needsUpdate = pts.geometry.attributes.aAlpha.needsUpdate = true;
+    group.visible = u > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update, curve, length: L });
+}
+
 // ---------- linha de fluxo: tubo fino luminoso que se preenche e leva pulsos de luz até o destino ----------
-const FLOW_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const FLOW_FS = `uniform vec3 uColor; uniform float uFill, uT, uPulses, uAlpha; varying vec2 vUv;
-  void main(){ float x = vUv.x; if (x > uFill) discard;
+const FLOW_VS = `#include <common>
+  #include <clipping_planes_pars_vertex>
+  varying vec2 vUv; void main(){ vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+  #include <clipping_planes_vertex>
+  }`;
+const CLIP_FS = `#include <clipping_planes_pars_fragment>
+`;   // os fragment shaders abaixo começam com '#include <clipping_planes_fragment>' no main (recorte do raio-X)
+const FLOW_FS = CLIP_FS + `uniform vec3 uColor; uniform float uFill, uT, uPulses, uAlpha; varying vec2 vUv;
+  void main(){
+  #include <clipping_planes_fragment>
+  float x = vUv.x; if (x > uFill) discard;
     float head = smoothstep(uFill - 0.04, uFill, x) * step(uFill, 0.999);           // frente luminosa enquanto preenche
     float p = pow(0.5 + 0.5 * cos(6.2831 * (x * uPulses - uT)), 18.0);            // pulsos viajando da origem ao destino
     gl_FragColor = vec4(uColor * (0.55 + 1.6 * p + 2.0 * head), uAlpha * (0.75 + 0.25 * p)); }`;
@@ -173,7 +212,7 @@ export function flowLine(points, color, { width = 0.07, speed = 0.9, pulses = 4,
   const group = new THREE.Group();
   const mk = (r, a, k) => {
     const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: hot(color, k) }, uFill: { value: 0 }, uT: { value: 0 }, uPulses: { value: pulses * L / 20 }, uAlpha: { value: a } },
-      vertexShader: FLOW_VS, fragmentShader: FLOW_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      vertexShader: FLOW_VS, fragmentShader: FLOW_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, clipping: true });
     const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 8, false), m); mesh.renderOrder = 4; mesh.frustumCulled = false; group.add(mesh); return m;
   };
   const core = mk(width, 1, glow), halo = mk(width * 3.2, 0.22, glow * 0.6);
@@ -187,8 +226,10 @@ export function flowLine(points, color, { width = 0.07, speed = 0.9, pulses = 4,
 }
 
 // ---------- perímetro de luz no piso (área isolada): anel ou polígono tracejado que marcha ----------
-const PER_FS = `uniform vec3 uColor; uniform float uReveal, uT, uAlpha, uDash; varying vec2 vUv;
-  void main(){ if (vUv.x > uReveal) discard;
+const PER_FS = CLIP_FS + `uniform vec3 uColor; uniform float uReveal, uT, uAlpha, uDash; varying vec2 vUv;
+  void main(){
+  #include <clipping_planes_fragment>
+  if (vUv.x > uReveal) discard;
     float dash = step(0.42, fract(vUv.x * uDash - uT));                            // traços que marcham ao redor
     float edge = 1.0 - abs(vUv.y * 2.0 - 1.0);
     gl_FragColor = vec4(uColor * (0.6 + 1.4 * dash), uAlpha * (0.35 + 0.65 * dash) * smoothstep(0.0, 0.35, edge)); }`;
@@ -205,7 +246,7 @@ export function perimeter(shape, color = 0xff6a1a, { width = 0.16, y = 0.03, fil
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: hot(color, 2.6) }, uReveal: { value: 0 }, uT: { value: 0 }, uAlpha: { value: 1 }, uDash: { value: Math.round(acc / 0.9) } },
-    vertexShader: FLOW_VS, fragmentShader: PER_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+    vertexShader: FLOW_VS, fragmentShader: PER_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, clipping: true });
   const line = new THREE.Mesh(g, m); line.renderOrder = 3;
   // preenchimento muito leve (a área inteira acende de leve)
   const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
@@ -222,23 +263,33 @@ export function perimeter(shape, color = 0xff6a1a, { width = 0.16, y = 0.03, fil
 }
 
 // ---------- raio-X: material translúcido de bordas (fresnel), respeita os planos de corte ----------
+// Faixa: brilho extra onde |uBandN·p − uBandC| < ~uBandW (p em coordenadas do mundo), com intensidade uBandK (0 = sem faixa).
 export function xrayMaterial(baseColor = 0x9fe6ff, { edge = 2.2, body = 0.05 } = {}) {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: hot(baseColor, 1.0) }, uMix: { value: 1 }, uEdge: { value: edge }, uBody: { value: body } },
+    uniforms: { uColor: { value: hot(baseColor, 1.0) }, uMix: { value: 1 }, uEdge: { value: edge }, uBody: { value: body },
+      uBandN: { value: new THREE.Vector3(1, 0, 0) }, uBandC: { value: 0 }, uBandW: { value: 0.5 }, uBandK: { value: 0 } },
     vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
-      varying vec3 vN; varying vec3 vV;
-      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
+      varying vec3 vN; varying vec3 vV; varying vec3 vW;
+      void main(){
+        vec4 p = vec4(position, 1.0); vec3 nrm = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; nrm = mat3(instanceMatrix) * nrm;
+        #endif
+        vec4 w = modelMatrix * p; vW = w.xyz;
+        vec4 mvPosition = viewMatrix * w; vN = normalize(normalMatrix * nrm); vV = normalize(-mvPosition.xyz);
+        gl_Position = projectionMatrix * mvPosition;
         #include <clipping_planes_vertex>
       }`,
     fragmentShader: `#include <common>
       #include <clipping_planes_pars_fragment>
-      uniform vec3 uColor; uniform float uMix, uEdge, uBody; varying vec3 vN; varying vec3 vV;
+      uniform vec3 uColor; uniform float uMix, uEdge, uBody; uniform vec3 uBandN; uniform float uBandC, uBandW, uBandK;
+      varying vec3 vN; varying vec3 vV; varying vec3 vW;
       void main(){
         #include <clipping_planes_fragment>
         float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uEdge);
-        gl_FragColor = vec4(uColor * (0.4 + 2.2 * f), (uBody + 0.85 * f) * uMix); }`,
+        float d = (dot(uBandN, vW) - uBandC) / uBandW; float band = uBandK * exp(-d * d);
+        gl_FragColor = vec4(uColor * (0.4 + 2.2 * f + 3.5 * band), min(1.0, (uBody + 0.85 * f + 0.9 * band) * uMix)); }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, clipping: true,
   });
   return m;

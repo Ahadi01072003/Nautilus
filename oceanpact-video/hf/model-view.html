@@ -58,7 +58,7 @@
           [new THREE.Vector3(c.x + F * 0.8, c.y + F * 0.35, c.z + F * 0.75), c],
           [new THREE.Vector3(c.x, c.y + F * 0.12, c.z + F * 1.05), c],
           [new THREE.Vector3(c.x - F * 0.75, c.y + F * 0.7, c.z - F * 0.6), c],
-          [new THREE.Vector3(det.x + F * 0.3, det.y + F * 0.18, det.z + F * 0.32), det],
+          [det.clone().addScaledVector(new THREE.Vector3(...JSON.parse(q.get('dview') || '[0.3,0.18,0.32]')), F), det],   // q 'dview' = direção·F da câmera de detalhe
         ];
         window.__render = () => {
           renderer.setScissorTest(true);
