@@ -160,8 +160,8 @@ export const QUAY_GEAR = (() => {
 // zonas do clímax (z ao longo do navio; o cais é x < 0)
 export const ZONES = {
   quay: { codes: ['3.2', '3.4', '3.3', '4.4'], t: 99.4 },
-  stern: { codes: ['4.1', '4.2'], t: 100.4, z: [15, 50] },
-  mid: { codes: ['1.2', '1.3', '6.2'], t: 101.4, z: [-15, 15] },
+  stern: { codes: ['4.1', '4.2', '1.2'], t: 100.4, z: [15, 50] },   // 1.2: praça de máquinas sob o convés de ré (SPOTS.engine z = 28)
+  mid: { codes: ['1.3', '6.2'], t: 101.4, z: [-15, 15] },
   bow: { codes: ['2.1', '6.3', '6.4'], t: 102.4, z: [-50, -15] },
 };
 export const CLIMAX_CODES = Object.values(ZONES).flatMap(z => z.codes);
@@ -395,9 +395,10 @@ const CAM = [
   [96.3, [11.5, 8.6, 28], [5, 4.2, 20.5], 40],     // pouso do módulo no convés
   [97.2, [-0.2, 11, 16], [-7, 2.5, 2], 42],        // 4.4 empilhadeira chega ao costado com o palete (sobre a beira do cais, por cima da lança)
   [98.8, [-1.2, 7.5, 8.5], [-6.5, 2.4, 2], 40],
-  [100.4, [-24, 30, 46], [4, 2, 10], 42],          // clímax: sobe e recua pelo sudoeste, olhando cais e navio
-  [104.0, [-100, 80, -100], [8, 0, 4], 40],
-  [108.0, [-150, 120, -150], [10, 0, 0], 38],
+  [100.4, [-9, 17, 41], [6, 3, 8], 42],            // clímax: sobe pelo cais passando sob a lança do guindaste de esteiras (as zonas acendem uma a uma)
+  [103.0, [-6, 52, 96], [8, 5, 4], 40],            // recua pelo sul: cais e navio lado a lado, zonas em fila
+  [105.6, [62, 78, 92], [4, 6, 2], 40],            // contorna a popa por cima da água
+  [108.0, [100, 92, 34], [2, 6, -2], 38],          // aérea pelo lado da água: navio de través, cais e estaleiro atrás
   // Ato 5 · corte por forma (esfera → ponto do ensaio) em 1:48; até 1:59 a câmera anda com o navio (rideShip)
   AIM(108.0, [-40.42, 4.38, -8.84], NDT_AT.crack, 24),          // 5.1 macro: yoke na solda do 1.1, partículas convergem para a trinca
   AIM(109.7, [-40.39, 4.36, -8.95], NDT_AT.crack, 20),

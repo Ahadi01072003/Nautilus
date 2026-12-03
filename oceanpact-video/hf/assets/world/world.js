@@ -17,6 +17,7 @@ import { people } from './people.js';
 import { underwater } from './underwater.js';
 import { handling } from './handling.js';
 import { ndt } from './ndt.js';
+import { climax } from './climax.js';
 import { SHIP, UNDERWATER, shipToWorld, sunDirAt } from './director.js';
 
 const C = (h) => new THREE.Color(h);
@@ -139,6 +140,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const U = register(underwater(tex, { ship: parcel, diver: P.at.diver, diverRig: P.rigs.diver }));   // abertura submersa e 2.2 (apêndices fora do raio-X)
   const H = register(handling(tex, { ship: parcel }));   // movimentação 4.1–4.4 (depois do raio-X: cargas no convés sem gêmeos)
   const N = register(ndt(tex, { ship: parcel }));        // inspeções e ensaios 5.1–5.4 (depois do raio-X; tudo no grupo do navio)
+  const C = register(climax(tex, { ship: parcel }));     // clímax: volumes de luz das zonas e arcos dos fluxos (depois do raio-X)
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
@@ -159,6 +161,22 @@ export async function createWorld(renderer, { width, height, quality }) {
       const mid = b.clone().lerp(end, 0.5); mid.y -= 0.025 * b.distanceTo(end) + 0.3 * (1 - s.ship.moored);
       r.geometry.dispose(); r.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(b, mid, end), 20, 0.05, 6);
     });
+  }
+
+  // cabo de reboque na saída: do gato de reboque na popa do rebocador (x −11) à buzina de boreste do Parcel, lançado
+  // quando o rebocador para (123,6 s) e esticando quando o navio começa a sair
+  const towM = K.mat(0xd9c9a3, { rough: 0.85 });
+  const tow = new THREE.Mesh(new THREE.BufferGeometry(), towM); tow.castShadow = true; tow.visible = false; tow.userData.noEdges = true; scene.add(tow);
+  let towKey = '';
+  function updateTow(s) {
+    const k = K.smooth(K.range(s.t, 123.6, 124.3));
+    tow.visible = k > 0.002 && s.tug.active > 0.001; if (!tow.visible) return;
+    const a = new THREE.Vector3(...shipToWorld(-20, 4.7 + s.bob.heave, SHIP.beam / 2 - 0.1, s.ship));
+    const c = Math.cos(s.tug.ry), sn = Math.sin(s.tug.ry), b = new THREE.Vector3(s.tug.x - 11 * c, 4.55, s.tug.z + 11 * sn);
+    const end = a.clone().lerp(b, k), slack = K.lerp(0.9, 0.12, K.smooth(K.range(s.t, 124.0, 124.8)));
+    const key = `${end.x.toFixed(3)},${end.y.toFixed(3)},${end.z.toFixed(3)},${slack.toFixed(3)}`; if (towKey === key) return; towKey = key;
+    const mid = a.clone().lerp(end, 0.5); mid.y -= slack * (0.3 + 0.05 * a.distanceTo(end));
+    tow.geometry.dispose(); tow.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, end), 24, 0.06, 6);
   }
 
   // superfícies brancas não ofuscam: limita o albedo (linear) de todo material iluminado (do kit)
@@ -193,7 +211,7 @@ export async function createWorld(renderer, { width, height, quality }) {
     wakeT.material.opacity = 0.7 * Math.min(1, tugMoving) * s.tug.active;
     const side = t < 60 ? 1 : -1;   // na atracação a água sai por boreste; na saída, por bombordo
     foams.forEach((f, i) => { f.position.z = side * (SHIP.beam / 2 + 6); f.rotation.y = 0.6 * t + i; f.material.opacity = 0.8 * s.thrusters * (0.75 + 0.25 * Math.sin(7.3 * t + i * 2)); });
-    updateRopes(s);
+    updateRopes(s); updateTow(s);
     // módulos (estaleiro e serviços)
     modules.forEach(m => m.update(s));
     // luz: amanhecer → dia → entardecer (o azimute fica: as sombras só alongam)
@@ -232,9 +250,9 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   const pv = new THREE.Vector3();
   const project = (x, y, z) => { pv.set(x, y, z).project(camera); return { x: (pv.x * 0.5 + 0.5) * width, y: (-pv.y * 0.5 + 0.5) * height, visible: pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 }; };
-  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors, ...U.anchors, ...H.anchors, ...N.anchors } };
+  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors, ...U.anchors, ...H.anchors, ...N.anchors, ...C.anchors } };
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
   const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.16 * (s.wet ?? 0) + 0.12 * s.climax;   // debaixo d'água a janela de Snell, os faróis e as varreduras brilham
   const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon - 0.1 * (s.wet ?? 0);
-  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, handling: H, ndt: N, tex };
+  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, handling: H, ndt: N, climax: C, tex };
 }
