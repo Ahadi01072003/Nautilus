@@ -92,6 +92,7 @@ async function setup() {
   hud = createHud(root, world.hudExtra);
   await hud.ready;                    // fontes carregadas e tamanhos dos painéis medidos antes do primeiro quadro
   window.__hudExtra = world.hudExtra; // leitura para ferramentas de verificação (tools/), não afeta o render
+  window.__world = world; window.__renderer = renderer;   // portão de integridade (tools/test_integrity, integrity_views)
   // trilhas das etiquetas (tools/export_screen_tracks.mjs): só a câmera do diretor, sem desenhar
   const aim = (time) => {
     const s = stateAt(time), c = world.camera;
