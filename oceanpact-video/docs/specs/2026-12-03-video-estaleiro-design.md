@@ -275,8 +275,8 @@ O tempo de render por quadro ainda não foi medido na cena completa. Ele será m
 2. **Nome do estaleiro na tela:** confirmar se aparece "Estaleiro São Tomé". O nome público pode ser outro depois da aquisição da Dock Brasil.
 3. **Frase de simultaneidade** ("Tudo em uma janela de atracação"): é uma inferência do Claude, não está no PDF. Confirmar se a operação permite afirmar isso; se não, a frase muda para algo como "Tudo com o navio no cais".
 4. **Música definitiva:** a prévia usa música temporária gerada aqui. Para a versão final, recomendação: a OceanPact escolhe uma faixa licenciada de biblioteca (ou contrata composição) **antes de aprovar a prévia**, para os cortes nascerem no tempo da música. O arquivo precisa ser enviado pelo cliente, porque o Claude não compra licenças nem baixa música de bibliotecas.
-6. **Revisão técnica e de segurança:** o cliente vai passar o documento para um revisor da OceanPact. A produção segue em paralelo, e as correções entram quando chegarem, antes de a imagem ser travada.
 5. **Números reais**, se a diretoria quiser dados na tela (cais, capacidades, certificações). Hoje: **nenhum número**.
+6. **Revisão técnica e de segurança:** o cliente vai passar o documento para um revisor da OceanPact. A produção segue em paralelo, e as correções entram quando chegarem, antes de a imagem ser travada.
 
 ## 11. Decisões tomadas pelo Claude (para conferência do cliente)
 - Duração de cerca de 135 s, sem narração, texto em PT-BR.
