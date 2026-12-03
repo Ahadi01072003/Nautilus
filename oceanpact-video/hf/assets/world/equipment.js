@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as K from './kit.js';
+import { person } from './figure.js';
 
 // =====================================================================================================
 // utilitários
@@ -922,45 +923,13 @@ export function excavatorShear() {
 }
 
 // =====================================================================================================
-// operário com EPI: macacão laranja com faixas refletivas, capacete branco, botas e luvas (≈1,75 m, < 2k triângulos)
+// operário com EPI (v2, Task 5): a pessoa articulada de figure.js — tripulante com macacão de faixas refletivas, colete,
+// capacete branco, luvas e botas (~1,75 m, malhas fechadas). Origem nos pés, olhando para +z girado de rot.
 // =====================================================================================================
-let WORKER = null;
-function workerGeoms() {
-  if (WORKER) return WORKER;
-  const cap = (r, a, b, seg = 7) => {
-    const d = new THREE.Vector3().subVectors(b, a), L = d.length();
-    const gg = new THREE.CapsuleGeometry(r, Math.max(0.001, L), 2, seg);
-    gg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(YUP, d.normalize())); gg.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return gg;
-  };
-  const band = (r, a, b, t, h = 0.045) => {
-    const d = new THREE.Vector3().subVectors(b, a), c = a.clone().lerp(b, t);
-    const gg = new THREE.CylinderGeometry(r, r, h, 8, 1, true); gg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(YUP, d.normalize())); gg.translate(c.x, c.y, c.z); return gg;
-  };
-  const orange = [], refl = [], skin = [], white = [], boots = [], gloves = [];
-  [-1, 1].forEach(s => {
-    const hip = V(s * 0.095, 0.9, 0), knee = V(s * 0.1, 0.5, 0.02), ankle = V(s * 0.1, 0.13, 0);
-    const sh = V(s * 0.205, 1.385, 0), el = V(s * 0.25, 1.1, 0.03), wr = V(s * 0.27, 0.86, 0.07);
-    orange.push(cap(0.083, hip, knee), cap(0.064, knee, ankle), cap(0.056, sh, el), cap(0.047, el, wr));
-    refl.push(band(0.068, knee, ankle, 0.55), band(0.068, knee, ankle, 0.75), band(0.059, sh, el, 0.62));
-    gloves.push(cap(0.047, wr, V(s * 0.275, 0.76, 0.08)));
-    boots.push(new RoundedBoxGeometry(0.12, 0.11, 0.27, 1, 0.04).translate(s * 0.1, 0.055, 0.04));
-  });
-  orange.push(lathe([[0.001, 0.82], [0.15, 0.84], [0.175, 0.93], [0.158, 1.03], [0.17, 1.16], [0.19, 1.29], [0.2, 1.38], [0.165, 1.45], [0.065, 1.49], [0.001, 1.5]].map(([r, y]) => [r, y]).reverse(), 12).scale(1, 1, 0.62));
-  refl.push(new THREE.CylinderGeometry(0.164, 0.164, 0.05, 12, 1, true).scale(1, 1, 0.63).translate(0, 1.04, 0), new THREE.CylinderGeometry(0.195, 0.195, 0.05, 12, 1, true).scale(1, 1, 0.63).translate(0, 1.27, 0));
-  skin.push(cyG(0.05, 0.055, 0.1, 8, 0, 1.52, 0), new THREE.SphereGeometry(0.1, 10, 8).scale(0.88, 1.1, 0.98).translate(0, 1.62, 0.01));
-  white.push(new THREE.SphereGeometry(0.118, 10, 5, 0, PI * 2, 0, PI / 2).scale(1, 0.92, 1.1).translate(0, 1.655, 0), cyG(0.13, 0.135, 0.015, 12, 0, 1.655, 0).scale(1, 1, 1.12).translate(0, 0, 0.015));
-  WORKER = { orange: merge(orange), refl: merge(refl), skin: merge(skin), white: merge(white), boots: merge(boots), gloves: merge(gloves) };
-  return WORKER;
-}
 export function worker(rot = 0) {
-  const g = new THREE.Group(), G = workerGeoms();
-  const M = {
-    orange: K.mat(0xff6a00, { rough: 0.75, emissive: 0x331100, ei: 0.4 }), refl: K.mat(0xdfe3e6, { rough: 0.25, metal: 0.6, emissive: 0x555555, ei: 0.4 }),
-    skin: K.mat(0x8a5a3c, { rough: 0.7 }), white: K.mat(0xf3f3f3, { rough: 0.35 }), boots: K.mat(0x1b1c1e, { rough: 0.8 }), gloves: K.mat(0x3b3f45, { rough: 0.9 }),
-  };
-  Object.keys(M).forEach(k => g.add(mesh(G[k], M[k], true)));
-  g.rotation.y = rot; g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noEdges = true; } });
-  return g;
+  const p = person({ ppe: 'crew', seed: 7 });
+  p.group.rotation.y = rot; p.group.name = 'operario';
+  return p.group;
 }
 
 // giroflex âmbar (pisca de forma determinística a partir do tempo)

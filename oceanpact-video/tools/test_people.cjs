@@ -5,10 +5,76 @@
 //   2.4 convés: piso, base, escada e defensa recuperados em sequência; técnico e vigia do tanque nas vagas do interior (6.2);
 //   mergulhador (Task 9) pronto e oculto; EPI completo e proporções humanas; câmera nunca dentro das pessoas e equipamentos.
 // Sonda: peopleDemo(tex) monta o Parcel no berço + interior + pessoas + raio-X.
+// v2 (Task 5) — pessoa articulada: person({ ppe, seed }) com altura 1,70–1,85 m, corpo de formas contínuas (malhas fechadas,
+//   normais para fora, nenhuma BoxGeometry), EPI por tipo, poses que mexem as juntas, caminhada periódica e cabeça sem
+//   rosto detalhado; os personagens das cenas (peopleLineup) e o operário do kit (equipment.worker) também fechados.
 const { execFileSync } = require('child_process');
 const path = require('path');
 const { rel } = require('../hf/assets/world/timeline.js');   // v2: tempos pelos beats do roteiro
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
+// ---------------------------------------------------------------- v2: pessoa articulada (no navegador)
+const fs = require('fs'), http = require('http');
+const HF = path.join(__dirname, '..', 'hf');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.css': 'text/css', '.hdr': 'application/octet-stream', '.ttf': 'font/ttf' };
+const BLANK = `<!doctype html><html><head><script type="importmap">{ "imports": { "three": "./assets/vendor/three/build/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }</script></head><body></body></html>`;
+function personChecks() {
+  return new Promise((resolve) => {
+    const srv = http.createServer((req, res) => {
+      const u = req.url.split('?')[0];
+      if (u === '/__people.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(BLANK); return; }
+      const p = path.join(HF, decodeURIComponent(u));
+      fs.readFile(p, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); res.end(d); });
+    });
+    srv.listen(0, async () => {
+      const { chromium } = require('playwright');
+      const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+      const page = await b.newPage(); const errs = [];
+      page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+      await page.goto(`http://localhost:${srv.address().port}/__people.html`);
+      const r = await page.evaluate(async () => {
+        try {
+          const THREE = await import('three');
+          const P = await import('./assets/world/people.js'), E = await import('./assets/world/equipment.js');
+          const { openEdges } = await import('./assets/world/integrity.js');
+          if (typeof P.person !== 'function') return { err: 'people.js não exporta person({ ppe, seed })' };
+          // volume com sinal da malha fechada: > 0 quando as normais (ordem dos vértices) apontam para fora
+          const vol = (g) => { const p = g.attributes.position, ix = g.index ? g.index.array : [...Array(p.count).keys()]; let v = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]); c.fromBufferAttribute(p, ix[i + 2]); v += a.dot(b.clone().cross(c)) / 6; } return v; };
+          const meshes = (o) => { const out = []; o.traverse(m => { if (m.isMesh) out.push(m); }); return out; };
+          const audit = (list) => ({ open: list.filter(m => openEdges(m) > 0).map(m => `${m.name}:${openEdges(m)}`), inverted: list.filter(m => vol(m.geometry) <= 0).map(m => m.name),
+            boxes: list.filter(m => m.geometry.type === 'BoxGeometry' || (m.userData.types || []).includes('BoxGeometry')).map(m => m.name) });
+          const out = { ppe: {} };
+          for (const ppe of ['weld', 'paint', 'inspect', 'diver', 'lookout', 'crew']) {
+            const p = P.person({ ppe, seed: 0 }), list = meshes(p.group);
+            const pele = list.filter(m => m.name === 'pele');
+            out.ppe[ppe] = { api: ['group', 'rig', 'pose', 'height'].filter(k => p[k] === undefined), heights: [0, 1, 2, 3, 4].map(seed => P.person({ ppe, seed }).height),
+              gear: [...new Set(list.map(m => m.name))], ...audit(list),
+              face: list.filter(m => /rosto|olho|nariz|boca|orelha|sobrancelha|cabelo|labio/.test(m.name)).map(m => m.name),
+              headTypes: [...new Set(pele.flatMap(m => m.userData.types || [m.geometry.type]))] };
+          }
+          // poses: juntas (joelhos, tornozelos, pulsos, cabeça) mudam; caminhada periódica em u; segmentos rígidos
+          const p = P.person({ ppe: 'crew', seed: 3 }), r = p.rig;
+          const joints = () => [...['l', 'r'].flatMap(s => [r.pts.knees[s], r.pts.ankles[s], r.arms[s].wrist]), r.pts.head].flatMap(v => v.toArray());
+          const d = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+          const bones = () => ['l', 'r'].flatMap(s => [r.pts.hips[s].distanceTo(r.pts.knees[s]), r.pts.knees[s].distanceTo(r.pts.ankles[s])]);
+          p.pose('idle'); const idle = joints(), b0 = bones();
+          out.poses = {};
+          for (const n of ['walk', 'work', 'kneel', 'reach', 'carry', 'point']) { p.pose(n, n === 'walk' || n === 'work' ? 0.25 : 1); out.poses[n] = +d(joints(), idle).toFixed(3); }
+          p.pose('walk', 0); const w0 = joints(); p.pose('walk', 1); const w1 = joints(); p.pose('walk', 0.37); const wa = joints(); p.pose('walk', 2.37); const wb = joints(); p.pose('walk', 0.5); const wh = joints();
+          out.walk = { period: d(w0, w1) + d(wa, wb), half: +d(w0, wh).toFixed(3), bones: Math.max(...bones().map((v, i) => Math.abs(v - b0[i]))) };
+          p.pose('kneel', 0); out.kneel0 = d(joints(), idle); p.pose('kneel', 1); out.kneelPelvis = +r.pts.pelvis.y.toFixed(3);
+          // personagens das cenas (vitrine) e operário do kit
+          const BODY = ['macacao', 'roupa-seca', 'pele', 'capacete', 'capuz', 'mascara', 'luvas', 'botas', 'faixas', 'oculos', 'respirador', 'cinto', 'lanterna', 'capacete-mergulho', 'nadadeiras', 'cilindro', 'jaqueta-fr', 'colete', 'talabarte', 'mangueira', 'umbilical'];
+          const lu = P.peopleLineup(); out.lineup = audit(meshes(lu.group).filter(m => BODY.includes(m.name)));
+          const w = E.worker(0); w.updateMatrixWorld(true); const wb3 = new THREE.Box3().setFromObject(w, true);
+          out.worker = { ...audit(meshes(w)), height: +(wb3.max.y - wb3.min.y).toFixed(3) };
+          return out;
+        } catch (e) { return { err: e.message + ' ' + e.stack }; }
+      });
+      await b.close(); srv.close(); resolve({ r, errs });
+    });
+  });
+}
+
 const T = [0, rel('s3.4', 3), rel('section', 1.5), rel('s1.1', 1.5), rel('s1.2', 1), rel('s6.2', 1.5), rel('s2.3', 0.7), rel('s2.3', 1.5), rel('s2.3', 2.8), rel('s2.1', 1.5), rel('s2.4', 0.05), rel('s2.4', 0.3), rel('s2.4', 1.1), rel('s2.4', 1.9), rel('s2.4', 2.8), rel('s2.2', 1.667), rel('dossier', 0.7)];
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'people.js', 'peopleDemo', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 400000 }); }
@@ -76,9 +142,33 @@ ok(tk.clipped === true, 'personagens do tanque cortados pelo raio-X como o resto
 ok(at(rel('s1.1', 1.5), 'diver').visible === false, 'mergulhador pronto e oculto até a Task 9');
 const X = g(rel('s1.1', 1.5)).xray || {};
 ok(X.weldReal === true && X.deckXray === true, 'solda sempre real durante o raio-X; peças do convés seguem o raio-X do navio');
+ok(X.painterReal === true, 'pintor do cais fora do corte do raio-X do interior (materiais compartilhados com o tanque não são alterados no lugar)');
 
 // câmera: nunca dentro de pessoas, plataforma ou peças (caixas do mundo na pose do instante mais próximo sondado)
 (async () => {
+  const { r: V2, errs } = await personChecks();
+  ok(!V2.err, 'person() do people.js monta os seis tipos de EPI' + (V2.err ? ': ' + V2.err : ''));
+  if (!V2.err) {
+    const E = Object.entries(V2.ppe);
+    ok(E.every(([, v]) => !v.api.length), `person() devolve { group, rig, pose, height } (${E.map(([k, v]) => v.api.length ? k + ' sem ' + v.api : '').filter(Boolean).join(', ') || 'ok'})`);
+    ok(E.every(([, v]) => v.heights.every(h => h >= 1.7 && h <= 1.85)), `altura entre 1,70 e 1,85 m em todas as sementes (${E.map(([k, v]) => `${k} ${Math.min(...v.heights)}–${Math.max(...v.heights)}`).join(', ')})`);
+    ok(E.every(([, v]) => !v.open.length), `corpo e EPI em malhas fechadas, sem buraco (${E.flatMap(([k, v]) => v.open.map(x => k + ':' + x)).slice(0, 6).join(', ') || 'ok'})`);
+    ok(E.every(([, v]) => !v.inverted.length), `normais para fora em todas as malhas (${E.flatMap(([k, v]) => v.inverted.map(x => k + ':' + x)).slice(0, 6).join(', ') || 'ok'})`);
+    ok(E.every(([, v]) => !v.boxes.length), `nenhuma peça é caixa de quina viva (BoxGeometry) (${E.flatMap(([k, v]) => v.boxes.map(x => k + ':' + x)).join(', ') || 'ok'})`);
+    const NEED2 = { weld: ['macacao', 'faixas', 'luvas', 'botas', 'mascara'], paint: ['macacao', 'faixas', 'luvas', 'botas', 'capacete', 'respirador', 'cinto'], inspect: ['macacao', 'faixas', 'luvas', 'botas', 'capacete', 'oculos'],
+      diver: ['roupa-seca', 'cilindro', 'capacete-mergulho'], lookout: ['macacao', 'faixas', 'luvas', 'botas', 'capacete'], crew: ['macacao', 'faixas', 'luvas', 'botas', 'capacete'] };
+    const miss2 = Object.entries(NEED2).flatMap(([k, list]) => list.filter(p => !V2.ppe[k].gear.includes(p)).map(p => `${k}:${p}`));
+    ok(miss2.length === 0, `EPI por tipo: macacão com faixas, capacete, luvas e botas; mergulhador com roupa e cilindro; soldador com máscara (${miss2.join(', ') || 'ok'})`);
+    ok(E.every(([, v]) => !v.face.length && v.headTypes.every(t => ['SphereGeometry', 'CylinderGeometry'].includes(t))), `cabeça lisa, sem malha de rosto detalhada (${E.map(([k, v]) => v.face.concat(v.headTypes.filter(t => !['SphereGeometry', 'CylinderGeometry'].includes(t)))).flat().join(', ') || 'ovoide + pescoço'})`);
+    const PS = Object.entries(V2.poses);
+    ok(PS.every(([, v]) => v > 0.05), `as poses mexem as juntas (${PS.map(([k, v]) => `${k} ${v} m`).join(', ')})`);
+    ok(V2.walk.period < 1e-6 && V2.walk.half > 0.1, `caminhada periódica em u (u e u + 1 iguais: ${V2.walk.period.toExponential(1)}; meio ciclo muda ${V2.walk.half} m)`);
+    ok(V2.walk.bones < 1e-6, `coxa e canela de comprimento fixo em qualquer pose (${V2.walk.bones.toExponential(1)})`);
+    ok(V2.kneel0 < 1e-9 && V2.kneelPelvis < 0.6, `ajoelhar: u = 0 é a pose parada, u = 1 baixa a pélvis (${V2.kneelPelvis} m)`);
+    ok(!V2.lineup.open.length && !V2.lineup.inverted.length && !V2.lineup.boxes.length, `personagens das cenas fechados, normais para fora, sem caixa (${[...V2.lineup.open, ...V2.lineup.inverted.map(x => 'invertida ' + x), ...V2.lineup.boxes.map(x => 'caixa ' + x)].slice(0, 6).join(', ') || 'ok'})`);
+    ok(!V2.worker.open.length && !V2.worker.inverted.length && !V2.worker.boxes.length && V2.worker.height >= 1.7 && V2.worker.height <= 1.85, `operário do kit (equipment.worker) é a pessoa v2 (${[...V2.worker.open, ...V2.worker.inverted, ...V2.worker.boxes].join(', ') || 'fechado'}, ${V2.worker.height} m)`);
+  }
+  ok(errs.length === 0, 'sem erro no console da pessoa v2' + (errs.length ? ': ' + errs[0] : ''));
   const { stateAt, DURATION } = await import('../hf/assets/world/director.js');
   const M = 0.35, hits = [];
   for (let f = 0; f <= DURATION * 30; f++) {

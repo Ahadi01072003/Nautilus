@@ -1,7 +1,7 @@
 // people.js — pessoas e manutenção externa (Task 8; spec 0:40–0:44 e 1:08–1:17).
-//   • person(): figura de ~1,75 m montada por pose — pélvis, tronco inclinado, pernas e braços por IK de duas barras.
-//     Corpo estático mesclado por material; braços em segmentos rígidos que seguem as mãos (ferramentas animadas sem
-//     refazer geometria). Cada peça de EPI é uma malha com nome (capacete, mascara, respirador, cinto, detector...).
+//   • person({ ppe, seed }) e figure(o) vêm de figure.js (v2, Task 5): figura articulada de ~1,75 m, formas contínuas e
+//     fechadas, tronco por revolução, pernas e braços por IK de duas barras em segmentos rígidos. Cada peça de EPI é uma
+//     malha com nome (capacete, mascara, respirador, cinto, detector...). Aqui ficam os personagens das cenas.
 //   • 1.1 solda no convés de ré, bombordo: soldador ajoelhado com máscara, cordão avançando na chapa nova da borda falsa,
 //     faíscas e luz do arco; vigia de fogo com extintor, manta, etiqueta de PT e zona de trabalho a quente (safety['1.1']).
 //     A cena é sempre real no raio-X (userData.xraySkip): a peça em reparo se destaca no navio translúcido.
@@ -21,6 +21,9 @@ import { rel, beat } from './timeline.js';
 import { parcelDosReis } from './vessels.js';
 import { interior as interiorModule } from './interior.js';
 import { xray as xrayModule } from './xray.js';
+import { figure, person, MAT, torsoShell } from './figure.js';
+import { hoseAlong } from './parts.js';
+export { person } from './figure.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const YUP = V(0, 1, 0);
@@ -34,190 +37,32 @@ function merge(list) {
   return norm.length ? mergeGeometries(norm, false) : null;
 }
 const qFrom = (d) => new THREE.Quaternion().setFromUnitVectors(YUP, d.clone().normalize());
-function capsule(r, a, b, seg = 8) {   // cápsula entre dois pontos
-  const d = b.clone().sub(a), L = d.length(), g = new THREE.CapsuleGeometry(r, Math.max(0.001, L), 2, seg);
-  g.applyQuaternion(qFrom(L > 1e-6 ? d : YUP)); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return g;
-}
 function cylAt(r, a, b, seg = 10, open = false, r2 = r) {   // cilindro entre dois pontos
   const d = b.clone().sub(a), L = d.length(), g = new THREE.CylinderGeometry(r2, r, Math.max(0.001, L), seg, 1, open);
   g.applyQuaternion(qFrom(d)); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return g;
 }
 const boxAt = (w, h, d, p, q = null) => { const g = new THREE.BoxGeometry(w, h, d); if (q) g.applyQuaternion(q); g.translate(p.x, p.y, p.z); return g; };
-const tube = (pts, r, seg = 24, rad = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V(...p))), seg, r, rad, false);
+const tube = (pts, r) => hoseAlong(pts.map(p => p.isVector3 ? p : V(...p)), r, null).geometry;   // mangueira fechada (pontas tampadas)
 function mesh(g, m, name, cast = true) { const o = new THREE.Mesh(g, m); o.name = name; o.castShadow = cast; o.receiveShadow = true; o.userData.noEdges = true; return o; }
 
-// IK de duas barras: raiz A, alvo C, comprimentos l1, l2, direção do joelho/cotovelo (pole)
-function ik(A, C, l1, l2, pole) {
-  const d = C.clone().sub(A), L = d.length(), u = d.clone().divideScalar(Math.max(L, 1e-6));
-  const Lc = THREE.MathUtils.clamp(L, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-4);
-  const a = (l1 * l1 - l2 * l2 + Lc * Lc) / (2 * Lc), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-  const v = pole.clone().addScaledVector(u, -pole.dot(u)); if (v.lengthSq() < 1e-8) v.set(0, 0, 1); v.normalize();
-  const B = A.clone().addScaledVector(u, a).addScaledVector(v, h), Cr = A.clone().addScaledVector(u, Lc);
-  return { B, C: Cr, err: Cr.distanceTo(C) };
-}
-
-// ---------------------------------------------------------------- materiais (cache do kit)
-const MAT = {
-  orange: () => K.mat(0xff6a00, { rough: 0.75, emissive: 0x331100, ei: 0.4 }),
-  navy: () => K.mat(0x1f2f45, { rough: 0.85 }),
-  fr: () => K.mat(0x5e4634, { rough: 0.9 }),            // couro/lona antichama do soldador
-  frPants: () => K.mat(0x27313b, { rough: 0.9 }),
-  white: () => K.mat(0xd6dad9, { rough: 0.85 }),         // macacão descartável do pintor
-  dry: () => K.mat(0x15181b, { rough: 0.55, metal: 0.05 }),
-  dryPatch: () => K.mat(0x4a5157, { rough: 0.6 }),
-  refl: () => K.mat(0xdfe3e6, { rough: 0.25, metal: 0.6, emissive: 0x555555, ei: 0.4 }),
-  skin: () => K.mat(0x8a5a3c, { rough: 0.7 }),
-  boots: () => K.mat(0x1b1c1e, { rough: 0.8 }),
-  gloves: () => K.mat(0x3b3f45, { rough: 0.9 }),
-  leather: () => K.mat(0x8a6a44, { rough: 0.85 }),
-  helmetWhite: () => K.mat(0xf3f3f3, { rough: 0.35 }),
-  helmetYellow: () => K.mat(0xf2c200, { rough: 0.35 }),
-  helmetBlue: () => K.mat(0x1f5fa8, { rough: 0.35 }),
-  dark: () => K.mat(0x1d2024, { rough: 0.5 }),
-  rubber: () => K.mat(0x2b2e31, { rough: 0.8 }),
-  glass: () => K.mat(0x1a2a30, { rough: 0.08, metal: 0.6 }),
-  chrome: () => K.mat(0xc9ced2, { rough: 0.2, metal: 0.95 }),
-  harness: () => K.mat(0xf2c200, { rough: 0.7 }),
-  red: () => K.mat(0xc22a1f, { rough: 0.35, metal: 0.2 }),
-  accent: () => K.mat(ACCENT, { rough: 0.5 }),
-  filter: () => K.mat(0xb03068, { rough: 0.6 }),
-  diveYellow: () => K.mat(0xf2b705, { rough: 0.3, metal: 0.1 }),
-};
-
-// ---------------------------------------------------------------- pessoa
-const BONE = { thigh: 0.40, shin: 0.37, upper: 0.29, fore: 0.25 };
-const TORSO = [[0.001, 0.82], [0.15, 0.84], [0.175, 0.93], [0.158, 1.03], [0.17, 1.16], [0.19, 1.29], [0.2, 1.38], [0.165, 1.45], [0.065, 1.49], [0.001, 1.5]];
-const SIDES = { l: 1, r: -1 };   // pessoa olha para +z: a esquerda dela fica em +x
-// o: { suit: {top, bottom}, suitName, helmet: 'white'|'yellow'|'blue'|null, head: 'helmet'|'welder'|'diver', gear: [...],
-//      pelvis, pitch, yaw, headPitch, headYaw, ankles: {l, r}, knees: {l, r}, foot: {l: {dir, up}}, elbows: {l, r}, gauntlets }
-function person(o) {
-  const group = new THREE.Group(), parts = new Map();
-  const add = (name, mat, g) => { if (!g) return; const k = name + '|' + mat.uuid; if (!parts.has(k)) parts.set(k, { name, mat, list: [] }); parts.get(k).list.push(g); };
-  const top = o.suit?.top || MAT.orange(), bottom = o.suit?.bottom || top, suitName = o.suitName || 'macacao';
-  const P = V(...(o.pelvis || [0, 0.905, 0]));
-  const Rt = new THREE.Quaternion().setFromEuler(new THREE.Euler(o.pitch || 0, o.yaw || 0, o.roll || 0, 'YXZ'));
-  const Rh = Rt.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.headPitch || 0, o.headYaw || 0, 0, 'YXZ')));
-  const T = (x, y, z) => V(x, y, z).applyQuaternion(Rt).add(P);          // ponto no referencial do tronco
-  const Hd = V(), HC = (x, y, z) => V(x, y, z).applyQuaternion(Rh).add(Hd);   // ponto no referencial da cabeça
-  const onTorso = (g) => g.applyQuaternion(Rt).translate(P.x, P.y, P.z);
-  const onHead = (g) => g.applyQuaternion(Rh).translate(Hd.x, Hd.y, Hd.z);
-  // tronco (perfil do worker do kit), quadril e faixas refletivas
-  const lath = (prof, seg = 14) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg);
-  add(suitName, top, onTorso(lath(TORSO.map(([r, y]) => [r, y - 0.9]).reverse()).scale(1, 1, 0.62)));
-  [0.14, 0.37].forEach(y => add('faixas', MAT.refl(), onTorso(new THREE.CylinderGeometry(0.168 + y * 0.07, 0.168 + y * 0.07, 0.05, 14, 1, true).scale(1, 1, 0.63).translate(0, y, 0))));
-  const hips = { l: P.clone().add(V(0.095, -0.02, 0)), r: P.clone().add(V(-0.095, -0.02, 0)) };
-  add(suitName, bottom, capsule(0.105, hips.l, hips.r));
-  // pernas por IK e botas
-  const knees = {}, ankles = {};
-  for (const [s, sg] of Object.entries(SIDES)) {
-    const A = V(...(o.ankles?.[s] || [sg * 0.11, 0.12, 0])), sol = ik(hips[s], A, BONE.thigh, BONE.shin, V(...(o.knees?.[s] || [sg * 0.05, 0, 1])));
-    knees[s] = sol.B; ankles[s] = sol.C;
-    add(suitName, bottom, capsule(0.083, hips[s], sol.B)); add(suitName, bottom, capsule(0.064, sol.B, sol.C));
-    const sd = sol.C.clone().sub(sol.B).normalize();
-    [0.55, 0.75].forEach(t => { const c = sol.B.clone().lerp(sol.C, t); add('faixas', MAT.refl(), new THREE.CylinderGeometry(0.068, 0.068, 0.045, 8, 1, true).applyQuaternion(qFrom(sd)).translate(c.x, c.y, c.z)); });
-    const f = V(...(o.foot?.[s]?.dir || [0, 0, 1])).normalize(), u0 = V(...(o.foot?.[s]?.up || [0, 1, 0]));
-    const up = u0.addScaledVector(f, -u0.dot(f)).normalize(), side = V().crossVectors(up, f);
-    const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, f));
-    const c = sol.C.clone().addScaledVector(up, -0.065).addScaledVector(f, 0.045);
-    if (o.fins) { add('nadadeiras', MAT.dark(), new THREE.BoxGeometry(0.2, 0.015, 0.55).translate(0, -0.05, 0.36).applyQuaternion(Q).translate(c.x, c.y, c.z)); }
-    add(o.fins ? 'roupa-seca' : 'botas', o.fins ? MAT.dry() : MAT.boots(), new RoundedBoxGeometry(0.12, 0.11, 0.27, 1, 0.04).applyQuaternion(Q).translate(c.x, c.y, c.z));
-  }
-  // pescoço e cabeça
-  Hd.copy(T(0, 0.58, 0)).add(V(0, 0.11, 0.01).applyQuaternion(Rh));
-  add('pele', MAT.skin(), cylAt(0.05, T(0, 0.55, 0), HC(0, -0.06, 0), 8));
-  add('pele', MAT.skin(), onHead(new THREE.SphereGeometry(0.1, 12, 9).scale(0.88, 1.1, 0.98)));
-  const head = o.head || 'helmet';
-  if (head === 'helmet') {
-    const hm = o.helmet === 'yellow' ? MAT.helmetYellow() : o.helmet === 'blue' ? MAT.helmetBlue() : MAT.helmetWhite();
-    add('capacete', hm, onHead(new THREE.SphereGeometry(0.118, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.92, 1.1).translate(0, 0.035, 0)));
-    add('capacete', hm, onHead(new THREE.CylinderGeometry(0.13, 0.135, 0.015, 14).scale(1, 1, 1.12).translate(0, 0.035, 0.018)));
-    add('capacete', MAT.dark(), onHead(new THREE.TorusGeometry(0.1, 0.006, 4, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI).scale(0.95, 1.1, 1).translate(0, -0.005, 0)));   // jugular
-  } else if (head === 'welder') {
-    add('capuz', MAT.fr(), onHead(new THREE.SphereGeometry(0.112, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 1.05, 1.05).translate(0, 0.01, -0.005)));
-    add('mascara', MAT.dark(), onHead(new THREE.SphereGeometry(0.135, 14, 10, 0, Math.PI, 0.18 * Math.PI, 0.72 * Math.PI).scale(1.0, 1.18, 0.92).translate(0, -0.012, 0.02)));
-    add('mascara', MAT.dark(), onHead(new THREE.TorusGeometry(0.112, 0.012, 5, 20).rotateX(Math.PI / 2).translate(0, 0.06, 0)));
-  } else if (head === 'diver') {
-    const y = MAT.diveYellow();
-    add('capacete-mergulho', y, onHead(new THREE.SphereGeometry(0.16, 18, 14).scale(1.0, 1.06, 1.12).translate(0, 0.02, 0.005)));
-    add('capacete-mergulho', MAT.glass(), onHead(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 20).rotateX(Math.PI / 2).translate(0, 0.0, 0.168)));
-    add('capacete-mergulho', MAT.chrome(), onHead(new THREE.TorusGeometry(0.08, 0.012, 6, 20).translate(0, 0.0, 0.17)));
-    add('capacete-mergulho', MAT.chrome(), onHead(new THREE.BoxGeometry(0.06, 0.09, 0.1).translate(-0.165, 0.0, 0.02)));            // bloco lateral (gás)
-    add('capacete-mergulho', MAT.dark(), onHead(new THREE.TorusGeometry(0.115, 0.035, 8, 20).rotateX(Math.PI / 2).translate(0, -0.15, 0)));   // colar de vedação
-    add('capacete-mergulho', MAT.chrome(), onHead(cylAt(0.018, V(0.13, -0.05, 0.08), V(0.17, -0.09, 0.12), 8)));                  // válvula de fluxo livre
-  }
-  const pts = { hips, knees, ankles, head: Hd.clone(), headQ: Rh.clone(), torsoQ: Rt.clone(), pelvis: P.clone(), T, HC };
-  // EPI do rosto e do tronco
-  const gear = new Set(o.gear || []);
-  if (gear.has('oculos')) add('oculos', MAT.glass(), onHead(new RoundedBoxGeometry(0.15, o.goggles ? 0.055 : 0.035, o.goggles ? 0.035 : 0.014, 1, 0.008).translate(0, 0.025, 0.098)));
-  if (gear.has('oculos') && o.goggles) add('oculos', MAT.dark(), onHead(new THREE.TorusGeometry(0.108, 0.008, 4, 18).rotateX(Math.PI / 2).scale(1, 1, 1.1).translate(0, 0.025, 0)));
-  if (gear.has('respirador')) {
-    if (o.fullFace) {
-      add('respirador', MAT.rubber(), onHead(new RoundedBoxGeometry(0.16, 0.2, 0.06, 2, 0.025).translate(0, -0.015, 0.085)));
-      add('respirador', MAT.glass(), onHead(new RoundedBoxGeometry(0.13, 0.1, 0.02, 1, 0.01).translate(0, 0.02, 0.118)));
-      add('respirador', MAT.filter(), onHead(cylAt(0.04, V(0, -0.075, 0.11), V(0, -0.1, 0.16), 14)));
-    } else {
-      add('respirador', MAT.rubber(), onHead(new RoundedBoxGeometry(0.09, 0.075, 0.06, 1, 0.02).translate(0, -0.05, 0.088)));
-      [-1, 1].forEach(s => add('respirador', MAT.filter(), onHead(cylAt(0.028, V(s * 0.045, -0.06, 0.105), V(s * 0.075, -0.065, 0.12), 12))));
-    }
-  }
-  if (gear.has('lanterna')) {
-    add('lanterna', MAT.dark(), onHead(cylAt(0.02, V(0, 0.075, 0.12), V(0, 0.075, 0.15), 10)));
-    add('lanterna', K.realize(new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xfff1d0, emissiveIntensity: 2.2 })), onHead(new THREE.CircleGeometry(0.017, 12).translate(0, 0.075, 0.151)));
-  }
-  if (gear.has('cinto')) {   // cinto paraquedista: alças, peitoral, cintura, pernas e argola dorsal
-    const hz = MAT.harness();
-    [-1, 1].forEach(s => { add('cinto', hz, onTorso(new THREE.BoxGeometry(0.045, 0.5, 0.012).translate(s * 0.085, 0.27, 0.115).rotateX(0.0))); add('cinto', hz, onTorso(new THREE.BoxGeometry(0.045, 0.5, 0.012).translate(s * 0.085, 0.3, -0.118))); });
-    add('cinto', hz, onTorso(new THREE.BoxGeometry(0.2, 0.04, 0.012).translate(0, 0.36, 0.12)));
-    add('cinto', hz, onTorso(new THREE.TorusGeometry(0.168, 0.018, 5, 22).rotateX(Math.PI / 2).scale(1, 0.62, 1).translate(0, 0.05, 0)));
-    for (const s of ['l', 'r']) { const a = hips[s].clone().lerp(knees[s], 0.18), d = knees[s].clone().sub(hips[s]).normalize(); add('cinto', hz, new THREE.TorusGeometry(0.09, 0.016, 5, 16).rotateX(Math.PI / 2).applyQuaternion(qFrom(d)).translate(a.x, a.y, a.z)); }
-    add('cinto', MAT.chrome(), onTorso(new THREE.TorusGeometry(0.03, 0.007, 5, 12).translate(0, 0.42, -0.132)));
-    pts.dring = T(0, 0.42, -0.14);
-  }
-  if (gear.has('detector') && !o.detectorInHand) { add('detector', MAT.accent(), onTorso(new RoundedBoxGeometry(0.065, 0.11, 0.035, 1, 0.01).translate(0.0, 0.35, 0.13))); add('detector', MAT.glass(), onTorso(new THREE.PlaneGeometry(0.045, 0.035).translate(0.0, 0.37, 0.149))); }
-  if (gear.has('jaqueta-fr')) add('jaqueta-fr', MAT.leather(), onTorso(new THREE.BoxGeometry(0.3, 0.42, 0.02).translate(0, 0.08, 0.125)));   // avental de raspa
-  if (o.bailout) { add('cilindro', MAT.diveYellow(), onTorso(new THREE.CylinderGeometry(0.085, 0.085, 0.5, 14).translate(0, 0.3, -0.2))); add('cilindro', MAT.chrome(), onTorso(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8).translate(0, 0.58, -0.2))); }
-  for (const { name, mat, list } of parts.values()) group.add(mesh(merge(list), mat, name));
-  // braços: segmentos rígidos (comprimento fixo) posicionados por IK a cada chamada de setHands
-  const arms = {};
-  for (const [s, sg] of Object.entries(SIDES)) {
-    const S = T(sg * 0.205, 0.485, -0.01), up = new THREE.Group(), fore = new THREE.Group();
-    up.add(mesh(new THREE.CapsuleGeometry(0.056, BONE.upper, 2, 8).translate(0, BONE.upper / 2, 0), top, suitName));
-    up.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 8, 1, true).translate(0, BONE.upper * 0.62, 0), MAT.refl(), 'faixas', false));
-    fore.add(mesh(new THREE.CapsuleGeometry(0.047, BONE.fore, 2, 8).translate(0, BONE.fore / 2, 0), top, suitName));
-    const gl = o.gauntlets ? new THREE.CapsuleGeometry(0.056, 0.2, 2, 8).translate(0, BONE.fore + 0.02, 0) : new THREE.CapsuleGeometry(0.047, 0.09, 2, 8).translate(0, BONE.fore + 0.045, 0);
-    fore.add(mesh(gl, o.gauntlets ? MAT.leather() : o.fins ? MAT.dry() : MAT.gloves(), o.fins ? 'roupa-seca' : 'luvas'));
-    group.add(up, fore); arms[s] = { S, up, fore, pole: V(...(o.elbows?.[s] || [sg * 0.6, -0.4, -0.7])), wrist: V() };
-  }
-  let grip = 0;
-  const setHands = (h) => {   // h: { l: Vector3, r: Vector3 } (pulsos, no referencial da pessoa)
-    grip = 0;
-    for (const s of ['l', 'r']) {
-      const a = arms[s], W = h[s]; if (!W) continue;
-      const sol = ik(a.S, W, BONE.upper, BONE.fore, a.pole); grip = Math.max(grip, sol.err);
-      a.up.position.copy(a.S); a.up.quaternion.copy(qFrom(sol.B.clone().sub(a.S)));
-      a.fore.position.copy(sol.B); a.fore.quaternion.copy(qFrom(sol.C.clone().sub(sol.B))); a.wrist.copy(sol.C);
-    }
-  };
-  setHands({ l: T(0.23, -0.05, 0.03), r: T(-0.23, -0.05, 0.03) });   // braços pendentes
-  return { group, pts, arms, setHands, get grip() { return grip; } };
-}
 const gearOf = (g) => { const s = new Set(); g.traverse(o => { if (o.isMesh && o.name) s.add(o.name); }); return [...s]; };
 
 // ---------------------------------------------------------------- ferramentas
 // extintor de pó (carregado pela alça): origem na alça, corpo pendurado abaixo
 function extinguisher() {
   const g = new THREE.Group(), red = MAT.red();
-  g.add(mesh(merge([new THREE.CylinderGeometry(0.085, 0.085, 0.44, 16).translate(0, -0.33, 0), new THREE.SphereGeometry(0.085, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1).translate(0, -0.11, 0)]), red, 'extintor'));
-  g.add(mesh(merge([new THREE.CylinderGeometry(0.03, 0.035, 0.07, 10).translate(0, -0.075, 0), new THREE.BoxGeometry(0.03, 0.02, 0.14).translate(0, -0.02, 0.03), new THREE.BoxGeometry(0.03, 0.015, 0.12).translate(0, 0.005, 0.02).rotateX(-0.25)]), MAT.chrome(), 'extintor'));
-  g.add(mesh(new THREE.BoxGeometry(0.1, 0.12, 0.004).translate(0, -0.3, 0.086), K.mat(0xf2f2f2, { rough: 0.6 }), 'extintor'));   // rótulo
+  const body = [[0, -0.55], [0.078, -0.55], [0.085, -0.542], [0.085, -0.115], [0.077, -0.09], [0.055, -0.074], [0.03, -0.069], [0, -0.0675]];
+  g.add(mesh(new THREE.LatheGeometry(body.map(([r, y]) => new THREE.Vector2(r, y)), 20), red, 'extintor'));
+  g.add(mesh(merge([new THREE.CylinderGeometry(0.03, 0.035, 0.07, 12).translate(0, -0.075, 0), new RoundedBoxGeometry(0.03, 0.02, 0.14, 1, 0.006).translate(0, -0.02, 0.03), new RoundedBoxGeometry(0.03, 0.015, 0.12, 1, 0.005).translate(0, 0.005, 0.02).rotateX(-0.25)]), MAT.chrome(), 'extintor'));
+  g.add(mesh(new RoundedBoxGeometry(0.1, 0.12, 0.004, 1, 0.0015).translate(0, -0.3, 0.086), K.mat(0xf2f2f2, { rough: 0.6 }), 'extintor'));   // rótulo
   return g;
 }
 // pistola airless: origem na empunhadura; +z = cano; bico em (0, 0.06, 0.24)
 function sprayGun() {
   const g = new THREE.Group();
-  g.add(mesh(merge([new THREE.BoxGeometry(0.03, 0.12, 0.04).translate(0, -0.02, 0).rotateX(0.25), new THREE.BoxGeometry(0.035, 0.04, 0.2).translate(0, 0.055, 0.07)]), MAT.dark(), 'pistola'));
-  g.add(mesh(merge([new THREE.CylinderGeometry(0.008, 0.008, 0.06, 8).rotateX(Math.PI / 2).translate(0, 0.055, 0.2), new THREE.BoxGeometry(0.045, 0.02, 0.02).translate(0, 0.06, 0.235)]), MAT.chrome(), 'pistola'));
-  g.add(mesh(new THREE.BoxGeometry(0.008, 0.05, 0.03).translate(0, 0.02, 0.035), MAT.accent(), 'pistola'));   // gatilho
+  g.add(mesh(merge([new RoundedBoxGeometry(0.03, 0.12, 0.04, 1, 0.008).translate(0, -0.02, 0).rotateX(0.25), new RoundedBoxGeometry(0.035, 0.04, 0.2, 1, 0.008).translate(0, 0.055, 0.07)]), MAT.dark(), 'pistola'));
+  g.add(mesh(merge([new THREE.CylinderGeometry(0.008, 0.008, 0.06, 8).rotateX(Math.PI / 2).translate(0, 0.055, 0.2), new RoundedBoxGeometry(0.045, 0.02, 0.02, 1, 0.005).translate(0, 0.06, 0.235)]), MAT.chrome(), 'pistola'));
+  g.add(mesh(new RoundedBoxGeometry(0.008, 0.05, 0.03, 1, 0.003).translate(0, 0.02, 0.035), MAT.accent(), 'pistola'));   // gatilho
   const nozzle = new THREE.Group(); nozzle.position.set(0, 0.06, 0.245); g.add(nozzle);
   return { group: g, nozzle };
 }
@@ -232,13 +77,13 @@ function torch() {
 // ---------------------------------------------------------------- personagens (montados por pose; as cenas só posicionam)
 // soldador ajoelhado, tocha MIG na mão direita, mão esquerda no joelho; placeTorch(u) leva a ponta pelo cordão (u 0 → 1)
 function welderRig() {
-  const W = person({ suit: { top: MAT.fr(), bottom: MAT.frPants() }, head: 'welder', gauntlets: true, gear: ['jaqueta-fr'],
+  const W = figure({ suit: { top: MAT.fr(), bottom: MAT.frPants() }, head: 'welder', gauntlets: true, gear: ['jaqueta-fr'],
     pelvis: [0, 0.5, -0.06], pitch: 0.5, headPitch: 0.25,
     ankles: { l: [0.16, 0.12, 0.42], r: [-0.12, 0.17, -0.4] }, knees: { l: [0.05, 1, 0.5], r: [0, -0.3, 1] },
     foot: { r: { dir: [0, -0.85, -0.5], up: [0, 0, 1] } }, elbows: { l: [0.7, -0.5, -0.3], r: [-0.8, -0.4, -0.2] } });
   W.group.name = 'soldador';
   const lensM = K.realize(new THREE.MeshStandardMaterial({ color: 0x0c2a1a, roughness: 0.05, metalness: 0.6, emissive: 0xff7a20, emissiveIntensity: 0 }));
-  W.group.add(mesh(new THREE.BoxGeometry(0.1, 0.045, 0.012).applyQuaternion(W.pts.headQ).translate(...W.pts.HC(0, 0.02, 0.15).toArray()), lensM, 'mascara'));
+  W.head.add(mesh(new RoundedBoxGeometry(0.1, 0.045, 0.014, 1, 0.005).translate(0, 0.13, 0.152), lensM, 'mascara'));   // visor na máscara (acompanha a cabeça)
   const tch = torch(); W.group.add(tch);
   const D = V(0.15, -0.35, 0.92).normalize();      // direção da tocha no referencial da pessoa
   const tipLocal = (u) => { const x = THREE.MathUtils.lerp(0.05, -0.4, u); return V(x, 0.565 + 0.004, 0.70); };   // ponta (pessoa)
@@ -254,7 +99,7 @@ function welderRig() {
 }
 // vigia de fogo em pé: extintor na mão esquerda (pela alça), esguicho apontado na direita
 function fireWatchRig() {
-  const F = person({ helmet: 'white', gear: ['oculos'], pelvis: [0, 0.905, 0], ankles: { l: [0.13, 0.12, 0.08], r: [-0.13, 0.12, -0.05] },
+  const F = figure({ helmet: 'white', gear: ['oculos'], pelvis: [0, 0.905, 0], ankles: { l: [0.13, 0.12, 0.08], r: [-0.13, 0.12, -0.05] },
     elbows: { l: [0.7, -0.3, -0.5], r: [-0.6, -0.5, -0.4] } });
   F.group.name = 'vigia-de-fogo';
   const ext = extinguisher(); ext.position.set(0.24, 0.84, 0.1); F.group.add(ext);
@@ -267,13 +112,13 @@ function fireWatchRig() {
 // pintor: macacão descartável, óculos ampla visão, respirador, cinto paraquedista e talabarte até anchor (referencial dele);
 // pose(w, active): golpes verticais da pistola airless (as mãos e a mangueira seguem a pistola)
 function painterRig(anchor) {
-  const Pn = person({ suit: { top: MAT.white() }, helmet: 'white', gear: ['oculos', 'respirador', 'cinto'], goggles: true,
+  const Pn = figure({ suit: { top: MAT.white() }, helmet: 'white', gear: ['oculos', 'respirador', 'cinto'], goggles: true,
     pelvis: [0, 0.905, -0.02], pitch: 0.08, ankles: { l: [0.13, 0.12, 0.02], r: [-0.14, 0.12, -0.08] }, elbows: { l: [0.6, -0.6, -0.3], r: [-0.8, -0.5, -0.4] } });
   Pn.group.name = 'pintor';
   const dr = Pn.pts.dring;
   const lanyardPts = [dr, dr.clone().lerp(anchor, 0.35).add(V(0, -0.25, 0)), dr.clone().lerp(anchor, 0.75).add(V(0, -0.12, 0)), anchor];
   Pn.group.add(mesh(tube(lanyardPts, 0.014, 24, 6), K.mat(0x1f5fa8, { rough: 0.7 }), 'talabarte'));
-  Pn.group.add(mesh(new THREE.BoxGeometry(0.05, 0.11, 0.04).translate(...lanyardPts[1].clone().lerp(lanyardPts[2], 0.5).toArray()), MAT.dark(), 'talabarte'));   // absorvedor de energia
+  Pn.group.add(mesh(new RoundedBoxGeometry(0.05, 0.11, 0.04, 1, 0.012).translate(...lanyardPts[1].clone().lerp(lanyardPts[2], 0.5).toArray()), MAT.dark(), 'talabarte'));   // absorvedor de energia
   const lanyard = Math.max(lanyardPts[0].distanceTo(dr), lanyardPts[3].distanceTo(anchor));
   const gun = sprayGun(); Pn.group.add(gun.group);
   let hose = null; const hoseM = K.mat(0x22262a, { rough: 0.7 }), q = new THREE.Quaternion();
@@ -294,7 +139,7 @@ function painterRig(anchor) {
 }
 // técnico de espaço confinado: máscara facial inteira, lanterna de capacete, detector no peito, cinto; lança de sucção nas duas mãos
 function techRig() {
-  const T = person({ helmet: 'white', gear: ['respirador', 'lanterna', 'detector', 'cinto'], fullFace: true,
+  const T = figure({ helmet: 'white', gear: ['respirador', 'lanterna', 'detector', 'cinto'], fullFace: true,
     pelvis: [0, 0.9, 0.0], pitch: 0.12, headPitch: 0.15, ankles: { l: [0.13, 0.12, 0.1], r: [-0.13, 0.12, -0.08] }, elbows: { l: [0.7, -0.5, -0.3], r: [-0.7, -0.5, -0.3] } });
   T.group.name = 'tecnico-tanque';
   // lança de sucção (bico no fundo, à frente)
@@ -305,12 +150,12 @@ function techRig() {
 }
 // vigia de escotilha: detector de gás na mão esquerda, rádio na direita, cabeça baixa para a abertura
 function watchRig() {
-  const Wt = person({ helmet: 'yellow', gear: [], detectorInHand: true, pelvis: [0, 0.905, 0], headPitch: 0.4, ankles: { l: [0.12, 0.12, 0.05], r: [-0.12, 0.12, -0.04] },
+  const Wt = figure({ helmet: 'yellow', gear: [], detectorInHand: true, pelvis: [0, 0.905, 0], headPitch: 0.4, ankles: { l: [0.12, 0.12, 0.05], r: [-0.12, 0.12, -0.04] },
     elbows: { l: [0.6, -0.6, -0.4], r: [-0.4, -1, 0.2] } });
   Wt.group.name = 'vigia-escotilha';
   const det = new THREE.Group(); det.position.set(0.09, 1.13, 0.33); det.rotation.x = -0.9; Wt.group.add(det);
   det.add(mesh(new RoundedBoxGeometry(0.065, 0.12, 0.035, 1, 0.01), MAT.accent(), 'detector'));
-  det.add(mesh(new THREE.PlaneGeometry(0.045, 0.04).translate(0, 0.02, 0.0185), K.realize(new THREE.MeshStandardMaterial({ color: 0x0b1a10, emissive: 0x39ff88, emissiveIntensity: 0.9 })), 'detector'));
+  det.add(mesh(new RoundedBoxGeometry(0.045, 0.04, 0.003, 1, 0.001).translate(0, 0.02, 0.0185), K.realize(new THREE.MeshStandardMaterial({ color: 0x0b1a10, emissive: 0x39ff88, emissiveIntensity: 0.9 })), 'detector'));
   const radio = new THREE.Group(); radio.position.set(-0.11, 1.47, 0.14); radio.rotation.set(-0.2, 0, 0.25); Wt.group.add(radio);
   radio.add(mesh(new RoundedBoxGeometry(0.055, 0.1, 0.035, 1, 0.01), MAT.dark(), 'radio'));
   radio.add(mesh(cylAt(0.006, V(0.015, 0.05, 0), V(0.015, 0.16, 0), 6), MAT.dark(), 'radio'));
@@ -570,7 +415,7 @@ function tankCrew(inner) {
 // ---------------------------------------------------------------- mergulhador (Task 9)
 function diverModel() {
   const outer = new THREE.Group(); outer.name = 'mergulhador';
-  const D = person({ suit: { top: MAT.dry() }, suitName: 'roupa-seca', head: 'diver', fins: true, bailout: true, gear: ['cinto'],
+  const D = figure({ suit: { top: MAT.dry() }, suitName: 'roupa-seca', head: 'diver', fins: true, bailout: true, gear: ['cinto'],
     pelvis: [0, 0.905, 0], headPitch: -0.5, ankles: { l: [0.12, 0.13, -0.1], r: [-0.12, 0.16, -0.2] }, knees: { l: [0.05, 0, 1], r: [-0.05, 0, 1] },
     foot: { l: { dir: [0, -1, -0.15], up: [0, 0, 1] }, r: { dir: [0, -1, -0.2], up: [0, 0, 1] } }, elbows: { l: [0.8, -0.2, -0.4], r: [-0.8, -0.2, -0.4] } });
   D.pts.hands = { l: V(0.2, 1.84, 0.2), r: V(-0.2, 1.84, 0.2) };
@@ -591,7 +436,7 @@ function diverModel() {
 // operador sentado (empilhadeira, reach stacker): origem no piso sob o assento, olhando para +z; pelve a 0,5 m, pés à frente,
 // mãos no volante a 0,36 m à frente do tronco. Girar π/2 em y para olhar para +x.
 export function seatedOperator({ helmet = 'white', suit = null } = {}) {
-  const P = person({ suit: suit || { top: MAT.navy() }, helmet, gear: ['oculos'], pelvis: [0, 0.5, 0], pitch: -0.08, headPitch: 0.12,
+  const P = figure({ suit: suit || { top: MAT.navy() }, helmet, gear: ['oculos'], pelvis: [0, 0.5, 0], pitch: -0.08, headPitch: 0.12,
     ankles: { l: [0.12, 0.1, 0.42], r: [-0.12, 0.1, 0.4] }, knees: { l: [0.08, 1, 1], r: [-0.08, 1, 1] },
     foot: { l: { dir: [0, -0.35, 1] }, r: { dir: [0, -0.35, 1] } }, elbows: { l: [0.5, -0.6, -0.2], r: [-0.5, -0.6, -0.2] } });
   P.group.name = 'operador';
@@ -603,25 +448,20 @@ export function seatedOperator({ helmet = 'white', suit = null } = {}) {
 // com suit: nome da paleta (ex.: 'orange', 'navy') e vest: cor do colete refletivo (opcional). Devolve { group, pts, setHands }.
 export function worker(o = {}) {
   const suit = typeof o.suit === 'string' ? { top: MAT[o.suit]() } : o.suit;
-  const W = person({ ...o, suit });
-  if (o.vest) {
-    const prof = TORSO.filter(([, y]) => y >= 0.95 && y <= 1.45).map(([r, y]) => new THREE.Vector2(r + 0.02, y - 0.9)).reverse();
-    const vest = new THREE.LatheGeometry(prof, 14).scale(1, 1, 0.66).applyQuaternion(W.pts.torsoQ).translate(W.pts.pelvis.x, W.pts.pelvis.y, W.pts.pelvis.z);
-    W.group.add(mesh(vest, K.mat(o.vest, { rough: 0.6, emissive: o.vest, ei: 0.12 }), 'colete'));
-    const band = new THREE.CylinderGeometry(0.2, 0.2, 0.035, 14, 1, true).scale(1, 1, 0.68).translate(0, 0.32, 0).applyQuaternion(W.pts.torsoQ).translate(W.pts.pelvis.x, W.pts.pelvis.y, W.pts.pelvis.z);
-    W.group.add(mesh(band, MAT.refl(), 'faixas'));
+  const W = figure({ ...o, suit });
+  if (o.vest) {   // colete refletivo sobre o macacão, com faixa
+    W.body.add(mesh(torsoShell(0.06, 0.52, 0.02, 0.004, 8), K.mat(o.vest, { rough: 0.6, emissive: o.vest, ei: 0.12 }), 'colete'));
+    W.body.add(mesh(torsoShell(0.305, 0.34, 0.027, 0.0, 2), MAT.refl(), 'faixas'));
   }
   W.group.name = o.name || 'pessoa';
   return W;
 }
 
 export function tenderRig() {
-  const Tn = person({ suit: { top: MAT.navy() }, helmet: 'white', gear: [], pelvis: [0, 0.9, 0], pitch: 0.2, headPitch: 0.3,
+  const Tn = figure({ suit: { top: MAT.navy() }, helmet: 'white', gear: [], pelvis: [0, 0.9, 0], pitch: 0.2, headPitch: 0.3,
     ankles: { l: [0.15, 0.12, 0.12], r: [-0.15, 0.12, -0.14] }, elbows: { l: [0.7, -0.5, -0.2], r: [-0.7, -0.5, -0.2] } });
   Tn.group.name = 'auxiliar-mergulho';
-  const prof = TORSO.filter(([, y]) => y >= 0.95 && y <= 1.45).map(([r, y]) => new THREE.Vector2(r + 0.035, y - 0.9)).reverse();
-  const vest = new THREE.LatheGeometry(prof, 14).scale(1, 1, 0.68).applyQuaternion(Tn.pts.torsoQ).translate(Tn.pts.pelvis.x, Tn.pts.pelvis.y, Tn.pts.pelvis.z);
-  Tn.group.add(mesh(vest, MAT.orange(), 'colete'));
+  Tn.body.add(mesh(torsoShell(0.05, 0.52, 0.035, 0.004, 8), MAT.vest(), 'colete'));   // colete salva-vidas
   const hands = { l: V(0.1, 1.0, 0.44), r: V(-0.07, 1.1, 0.38) };
   Tn.setHands(hands);
   return { rig: Tn, group: Tn.group, hands };
@@ -685,10 +525,11 @@ export function peopleDemo(tex = {}) {
     const tk = inner.tank, sl = inner.slots;
     const dist = (o, s) => o ? r3(o.position.distanceTo(V(...s))) : 99;
     let clipped = true; [P.at.tankTech, P.at.hatchWatch].forEach(o => o?.traverse(m => { if ((m.isMesh || m.isSprite) && !has(m, X.planes.shipXray)) clipped = false; }));
+    let painterReal = true; P.at.painter?.traverse(m => { if (m.isMesh && (m.material.clippingPlanes || []).includes(X.planes.shipXray)) painterReal = false; });   // material compartilhado não herda o corte do interior
     let weldReal = true; ship.getObjectByName('solda')?.traverse(m => { if (m.isMesh && ((m.material.clippingPlanes || []).includes(X.planes.shipReal) || m.children.some(c => c.userData.xrayTwin))) weldReal = false; });
     let deckXray = true, deckN = 0; ship.getObjectByName('conves-2.4')?.traverse(m => { if (m.isMesh && m.material.isMeshStandardMaterial) { deckN++; if (!has(m, X.planes.shipReal)) deckXray = false; } });
     return { ...st, coat: ship.userData.coat.status(), tank: { tankTech: dist(P.at.tankTech, sl.tankTech), hatchWatch: dist(P.at.hatchWatch, sl.hatchWatch), placeholders: (inner.placeholders || []).filter(o => o.parent).length, clipped },
-      xray: { weldReal, deckXray: deckXray && deckN > 0 } };
+      xray: { weldReal, deckXray: deckXray && deckN > 0, painterReal } };
   };
   const set = ({ t = rel('s1.1', 1.5) } = {}) => update(stateAt(t));
   update(last);
@@ -698,7 +539,7 @@ export function peopleDemo(tex = {}) {
 // ---------------------------------------------------------------- vitrine (model_shot): os seis personagens lado a lado, de frente para +z
 export function peopleLineup() {
   const group = new THREE.Group();
-  group.add(mesh(new THREE.BoxGeometry(9, 0.04, 3.4).translate(0.4, -0.02, 0.2), K.mat(0x6d7275, { rough: 0.85 }), 'piso', false));
+  group.add(mesh(new THREE.BoxGeometry(9, 0.04, 5).translate(0.4, -0.02, -0.4), K.mat(0x6d7275, { rough: 0.85 }), 'piso', false));
   const row = (o, x, z = 0) => { o.position.set(x, 0, z); group.add(o); return o; };
   const w = welderRig(); w.placeTorch(0.5); row(w.W.group, -3.2, -0.3);
   group.add(mesh(new THREE.BoxGeometry(0.7, 0.55, 0.014).translate(-3.2 + 0.15, 0.565 + 0.275, -0.3 + 0.715), K.mat(0x9aa2a5, { rough: 0.45, metal: 0.55 }), 'chapa'));
@@ -707,5 +548,8 @@ export function peopleLineup() {
   row(techRig().T.group, 0.7);
   row(watchRig().group, 2.0);
   const d = diverModel(); d.group.visible = true; d.person.group.position.set(0, 0.35, -0.9); row(d.group, 3.6, 0);
+  [['weld', 'kneel'], ['paint', 'reach'], ['inspect', 'point'], ['diver', 'idle'], ['lookout', 'walk'], ['crew', 'carry']].forEach(([k, p], i) => {
+    const pp = person({ ppe: k, seed: i }); pp.pose(p, p === 'walk' ? 0.25 : 1); row(pp.group, -3.2 + i * 1.3, -1.4);
+  });
   return { group, update() {}, status: () => ({ heights: group.children.filter(o => o.isGroup).map(o => r3(new THREE.Box3().setFromObject(o).getSize(V()).y)) }) };
 }

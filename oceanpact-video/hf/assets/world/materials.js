@@ -59,7 +59,8 @@ function wear(m, o) {
 
 export function lib(tex = {}) {
   const cache = new Map();
-  const get = (k, make) => { if (!cache.has(k)) { const m = make(); m.name = k; cache.set(k, m); } return cache.get(k); };
+  // userData.shared: o material é reaproveitado por várias malhas — quem precisar mudá-lo (raio-X) clona em vez de alterar no lugar
+  const get = (k, make) => { if (!cache.has(k)) { const m = make(); m.name = k; m.userData.shared = true; cache.set(k, m); } return cache.get(k); };
   const tri = (m, name, o) => { if (K.TRI[name]) K.triplanar(m, name, o); return m; };
   const std = (p) => new THREE.MeshStandardMaterial(p);
   const hex = (c) => (typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c) >>> 0;
@@ -79,6 +80,6 @@ export function lib(tex = {}) {
     // concreto: triplanar do kit, sem desgaste de borda (a quina já é áspera)
     concrete: () => get('concrete', () => wear(tri(std({ color: 0x9b978d, roughness: 0.9, metalness: 0 }), 'concrete', { aS: 0.7, nS: 1.0, rS: 0.6 }), { rough: [0.9, 1.1], freq: 0.6, tint: 0.14 })),
     // lona (coberturas, barreira de contenção): tecido fosco com brilho de fibra
-    canvas: (c = 0xd9c25a) => get(`canvas:${hex(c).toString(16)}`, () => { const m = new THREE.MeshPhysicalMaterial({ color: hex(c), roughness: 0.92, metalness: 0, sheen: 0.6, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xffffff) }); return wear(m, { rough: [0.95, 1.05], freq: 5, tint: 0.1 }); }),
+    canvas: (c = 0xd9c25a) => get(`canvas:${hex(c).toString(16)}`, () => { const m = new THREE.MeshPhysicalMaterial({ color: hex(c), roughness: 0.92, metalness: 0, sheen: 0.3, sheenRoughness: 0.75, sheenColor: new THREE.Color(hex(c)).lerp(new THREE.Color(0xffffff), 0.35) }); return wear(m, { rough: [0.95, 1.05], freq: 5, tint: 0.1 }); }),
   };
 }

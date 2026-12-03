@@ -75,12 +75,12 @@ export function xray(ship, { interior: inner = null } = {}) {
   }
   const clones = [...map.values()];
 
-  // ---- interior: cortado pelo lado raio-X (materiais de kit clonados; os únicos do interior recebem o plano no lugar) ----
+  // ---- interior: cortado pelo lado raio-X (materiais de kit e compartilhados da biblioteca clonados; os únicos do interior recebem o plano no lugar) ----
   const kitMats = new Set(K.allMats()), imap = new Map(), innerDraw = [];
   if (innerRoot) innerRoot.traverse(o => {
     if (!(o.isMesh || o.isPoints || o.isSprite || o.isLine) || !o.material || Array.isArray(o.material)) return;
     const src = o.material;
-    if (kitMats.has(src)) { if (!imap.has(src)) imap.set(src, cloneMat(src, [...(src.clippingPlanes || []), shipXray])); o.material = imap.get(src); }
+    if (kitMats.has(src) || src.userData.shared) { if (!imap.has(src)) imap.set(src, cloneMat(src, [...(src.clippingPlanes || []), shipXray])); o.material = imap.get(src); }
     else if (!(src.clippingPlanes || []).includes(shipXray)) { src.clippingPlanes = [...(src.clippingPlanes || []), shipXray]; src.clipShadows = true; }
     innerDraw.push(o);
   });
