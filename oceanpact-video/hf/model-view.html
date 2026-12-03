@@ -41,7 +41,7 @@
         scene.add(sun, sun.target);
         const mod = await import('./assets/world/' + q.get('mod'));
         const args = JSON.parse(q.get('args') || '[]').map(a => a === '$tex' ? tex : a);
-        let out = mod[q.get('fn')](...args); const obj = q.get('pick') ? out[q.get('pick')] : (out.isObject3D ? out : out.group);
+        let out = mod[q.get('fn')](...args); window.__out = out; const obj = q.get('pick') ? out[q.get('pick')] : (out.isObject3D ? out : out.group);
         if (out && typeof out.set === 'function' && q.get('set')) out.set(JSON.parse(q.get('set')));
         if (out && typeof out.pose === 'function' && q.get('pose')) { const p = JSON.parse(q.get('pose')); out.pose(new THREE.Vector3(...p[0]), p[1]); }
         scene.add(obj); obj.updateMatrixWorld(true);

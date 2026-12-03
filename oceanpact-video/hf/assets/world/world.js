@@ -10,6 +10,7 @@ import * as K from './kit.js';
 import * as fx from './fx.js';
 import { parcelDosReis, tug as tugModel, navLights } from './vessels.js';
 import { yard } from './yard.js';
+import { quayside } from './quayside.js';
 import { SHIP, shipToWorld } from './director.js';
 
 const C = (h) => new THREE.Color(h);
@@ -124,6 +125,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const parcel = parcelDosReis(tex); scene.add(parcel);
   const navMats = navLights(parcel, 33, 19.4, 10.8, [26, 30.2, 0]);
   const tugG = tugModel(); scene.add(tugG);
+  const Q = register(quayside(tex, { ship: parcel }));   // serviços de cais 3.1–3.4 (acessórios do costado e fumaça no navio)
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
@@ -208,9 +210,9 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   const pv = new THREE.Vector3();
   const project = (x, y, z) => { pv.set(x, y, z).project(camera); return { x: (pv.x * 0.5 + 0.5) * width, y: (-pv.y * 0.5 + 0.5) * height, visible: pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 }; };
-  const hudExtra = { anchors: { ...Y.anchors } };
+  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors } };
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
   const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.12 * s.under + 0.12 * s.climax;
   const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon;
-  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, tex };
+  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, tex };
 }

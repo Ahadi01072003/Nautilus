@@ -128,6 +128,38 @@ export function bubbles({ seed = 3, origin = [0, -5, 0], count = 90, rise = 1.1,
   return wrap({ group, update });
 }
 
+// ---------- fumaça de escapamento: baforadas cinza que sobem, crescem e derivam com o vento ----------
+// Cada baforada nasce num instante te = (n − k)/rate; emit(te) diz se o motor estava ligado então (sem estado:
+// desligar o motor para a emissão, e as baforadas já soltas seguem subindo até sumir).
+export function smoke({ seed = 5, origins = [[0, 0, 0]], dir = [-1, 0.4, 0], speed = 2.2, rise = 1.4, drift = [0, 0, 1.2], rate = 4, life = 7,
+  size0 = 0.7, size1 = 6, color = 0x5d5a56, alpha = 0.55, emit = () => true } = {}) {
+  const N = Math.ceil(life * rate), n = origins.length * N;
+  const group = new THREE.Group(), pts = softPoints(n, new THREE.Color(color), { additive: false }); group.add(pts);
+  const d = new THREE.Vector3(...dir).normalize();
+  const update = (u, t) => {
+    const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
+    const n0 = Math.floor(t * rate);
+    origins.forEach((o, oi) => {
+      for (let k = 0; k < N; k++) {
+        const i = oi * N + k, id = n0 - k, te = id / rate, age = t - te, h = hash(id * 13.1 + oi * 7.7 + seed);
+        const slow = 1 - Math.exp(-age * 1.3);                                     // a saída perde velocidade no ar
+        const sw = 0.6 * Math.sin(age * 1.7 + h * 6.28) * age / life;              // turbulência
+        const x = o[0] + d.x * speed * slow / 1.3 + drift[0] * age + sw;
+        const y = o[1] + d.y * speed * slow / 1.3 + rise * age;
+        const z = o[2] + d.z * speed * slow / 1.3 + drift[2] * age + 0.6 * Math.cos(age * 1.3 + h * 9) * age / life;
+        const k1 = age / life, on = age >= 0 && k1 < 1 && emit(te);
+        pp.set([x, y, z], i * 3);
+        ps[i] = (size0 + (size1 - size0) * Math.sqrt(Math.max(0, k1))) * (0.8 + 0.4 * h);
+        pa[i] = on ? alpha * u * Math.pow(1 - k1, 1.6) * K.smooth(age / 0.35) * (0.7 + 0.3 * h) : 0;
+      }
+    });
+    pts.geometry.attributes.position.needsUpdate = pts.geometry.attributes.aSize.needsUpdate = pts.geometry.attributes.aAlpha.needsUpdate = true;
+    group.visible = u > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update });
+}
+
 // ---------- linha de fluxo: tubo fino luminoso que se preenche e leva pulsos de luz até o destino ----------
 const FLOW_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FLOW_FS = `uniform vec3 uColor; uniform float uFill, uT, uPulses, uAlpha; varying vec2 vUv;

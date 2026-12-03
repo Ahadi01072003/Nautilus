@@ -120,10 +120,11 @@ export function boomSegment(crane) {
 // pontos-chave do mundo (consumidos pelos módulos 3D, pelo HUD e pelos testes)
 export const SPOTS = {
   berth: [BERTH.x, 0, BERTH.z],
-  truck: [-7, QUAY.topY, 34], manifold: [1.6, 4.6, 30],             // 3.1 combustível: caminhão-tanque → tomada de bordo
+  truck: [-7, QUAY.topY, 50.35], truckDir: 1, manifold: [1.6, 4.6, 30], // 3.1 combustível: caminhão-tanque → tomada de bordo (truckDir +1: cabine para o sul,
+                                                                      //     armário traseiro em z = 41, à frente das linhas de visada de 0:22 e fora das câmeras baixas do raio-X)
   waterPoint: [-4, QUAY.topY, 12], waterInlet: [1.6, 4.6, 14],       // 3.2 água: hidrante com medidor → tomada de bordo
-  shoreBox: [-6, QUAY.topY, -8], shoreInlet: [1.6, 6.0, -6],         // 3.4 energia de terra
-  skips: [-13, QUAY.topY, 52], wasteOutlet: [1.6, 4.6, 40],          // 3.3 resíduos: caçambas segregadas
+  shoreBox: [-9, QUAY.topY, -8], shoreInlet: [1.6, 6.0, -6],         // 3.4 energia de terra
+  skips: [-13, QUAY.topY, 72], wasteOutlet: [1.6, 4.6, 40],          // 3.3 resíduos: caçambas segregadas
   crane: CRANE.pos,
   warehouseDoor: [-52, QUAY.topY, 6], forkliftDrop: [-5, QUAY.topY, 2],
   weld: [3.6, SHIP.deckY, 40.5],                                      // 1.1 convés de ré, bombordo
@@ -134,6 +135,19 @@ export const SPOTS = {
   bowThruster: [12, -2.5, -42], seaChest: [22.5, -3.5, 0], propeller: [12, -2.5, 47],   // 2.2
   ndt: [3.8, 3.5, 34.2], loadTest: [18, 8, 40], gauge: [2.9, 4.6, 28], davit: [2, 12, -12],   // 5.1–5.4
 };
+// envelopes dos equipamentos do cais (quayside.js), para o teste de câmera: [[xmin,ymin,zmin],[xmax,ymax,zmax]]
+// caminhão-tanque: x local de −9,35 (armário traseiro) a +9,05 (para-choque da cabine), 2,6 m de largura, 4,6 m de altura
+export const TRUCK = { len: [-9.35, 9.05], halfW: 1.3, h: 4.6 };
+export const QUAY_GEAR = (() => {
+  const Y = QUAY.topY, [tx, , tz] = SPOTS.truck, d = SPOTS.truckDir, [sx, , sz] = SPOTS.skips, [wx, , wz] = SPOTS.waterPoint, [px, , pz] = SPOTS.shoreBox;
+  const za = tz + d * TRUCK.len[0], zb = tz + d * TRUCK.len[1];
+  return [
+    { id: 'caminhao', box: [[tx - TRUCK.halfW, Y, Math.min(za, zb)], [tx + TRUCK.halfW, Y + TRUCK.h, Math.max(za, zb)]] },
+    { id: 'cacambas', box: [[sx - 1.05, Y, sz - 8.3], [sx + 1.05, Y + 1.5, sz + 8.3]] },
+    { id: 'pontoAgua', box: [[wx - 0.3, Y, wz + 0.3], [wx + 1.5, Y + 1.3, wz + 2.1]] },
+    { id: 'quadroEnergia', box: [[px - 0.6, Y, pz - 1.3], [px + 0.6, Y + 2.3, pz + 1.3]] },
+  ];
+})();
 // zonas do clímax (z ao longo do navio; o cais é x < 0)
 export const ZONES = {
   quay: { codes: ['3.2', '3.4', '3.3', '4.4'], t: 99.4 },
@@ -161,14 +175,14 @@ const CAM = [
   [16.4, [70, 10, 2], [20, 3, -2], 44],            // sobe e recua para o sul
   [19.6, [36, 62, 140], [-6, 0, 0], 40],           // aéreo do estaleiro ao amanhecer; o navio encosta
   // Ato 2 · o cais conecta
-  [22.0, [-26, 8.5, 58], [-2, 3.5, 32], 42],       // 3.1 caminhão-tanque → bordo
+  [22.0, [-30, 11, 64], [-3, 3.6, 38], 42],        // 3.1 caminhão-tanque → bordo (caminhão inteiro no quadro)
   [23.8, [-22, 7, 46], [0, 4, 29], 42],
   [25.4, [-16, 5.2, 24], [0, 3.6, 12], 40],        // 3.2 água com medição
   [26.8, [-14, 4.8, 19], [0, 3.6, 11], 40],
   [28.4, [-22, 9, 6], [4, 9, -10], 42],            // 3.4 energia de terra; as chaminés param
   [30.6, [-20, 12, -2], [6, 13, -12], 42],
   [31.5, [-17, 11, 31], [-2, 6, 26], 42],          // passa a leste do guindaste, sob a lança
-  [32.4, [-34, 10, 64], [-8, 3, 48], 42],          // 3.3 resíduos segregados
+  [32.4, [-34, 10, 88], [-10, 3, 70], 42],         // 3.3 resíduos segregados
   [35.8, [-75, 52, 78], [0, 2, 20], 40],           // recua: os 4 fluxos como rede
   // Ato 3 · raio-X
   [38.0, [-60, 34, 40], [10, 6, 0], 40],           // a varredura atravessa o navio

@@ -2,7 +2,7 @@
 // O casco do Parcel dos Reis é o mapa de alturas medido do modelo (tools/colliders/parcel.json,
 // gerado por tools/probe_collider.cjs). Entrar no casco só é permitido no raio-X (xray > 0,5).
 import fs from 'node:fs';
-import { stateAt, toShipLocal, boomSegment, QUAY, TUG_BOX, BUILDINGS } from '../hf/assets/world/director.js';
+import { stateAt, toShipLocal, boomSegment, QUAY, TUG_BOX, BUILDINGS, QUAY_GEAR } from '../hf/assets/world/director.js';
 import { DURATION } from '../hf/assets/world/timeline.js';
 
 let fails = 0;
@@ -30,8 +30,10 @@ function segDist(p, a, b) {
 ok(inHull(-36, 2, 0) && inHull(30, 15, 0) && !inHull(-36, 8, 0) && !inHull(0, 2, 14), 'sonda do casco: convés de ré, superestrutura e lado de fora');
 
 ok(Array.isArray(BUILDINGS) && BUILDINGS.length >= 5 && BUILDINGS.every(b => b.id && b.box[0].every((v, k) => v < b.box[1][k])), 'prédios do estaleiro definidos como caixas (mín < máx)');
+ok(QUAY_GEAR.length >= 4 && QUAY_GEAR.every(b => b.box[0].every((v, k) => v < b.box[1][k])), 'equipamentos do cais definidos como caixas (mín < máx)');
+const inGear = (p) => QUAY_GEAR.find(b => p.every((v, k) => v > b.box[0][k] - MARGIN && v < b.box[1][k] + MARGIN));
 const inBuilding = (p) => BUILDINGS.find(b => p.every((v, k) => v > b.box[0][k] - MARGIN && v < b.box[1][k] + MARGIN));
-const hull = [], under = [], quay = [], boom = [], tug = [], bounds = [], bld = [];
+const hull = [], under = [], quay = [], boom = [], tug = [], bounds = [], bld = [], gear = [];
 for (let i = 0; i <= DURATION * 30; i++) {
   const t = i / 30, s = stateAt(t), [x, y, z] = s.cam.pos;
   const [lx, ly, lz] = toShipLocal(s.ship, s.cam.pos);
@@ -44,6 +46,7 @@ for (let i = 0; i <= DURATION * 30; i++) {
     const tx = dx * c - dz * sn, tz = dx * sn + dz * c;
     if (Math.abs(tx) < TUG_BOX.halfL + MARGIN && Math.abs(tz) < TUG_BOX.halfB + MARGIN && y > TUG_BOX.y0 - MARGIN && y < TUG_BOX.y1 + MARGIN) tug.push(t);
   }
+  const g = inGear(s.cam.pos); if (g) gear.push(`${t.toFixed(2)} (${g.id})`);
   const hit = inBuilding(s.cam.pos); if (hit) bld.push(`${t.toFixed(2)} (${hit.id})`);
   if (y < -18 || Math.abs(x) > 600 || Math.abs(z) > 600 || Math.hypot(...s.cam.target.map((v, k) => v - s.cam.pos[k])) < 1) bounds.push(t);
 }
@@ -54,6 +57,7 @@ ok(quay.length === 0, `câmera acima do cais (${fmt(quay)})`);
 ok(boom.length === 0, `câmera a ≥ 2 m da lança do guindaste (${fmt(boom)})`);
 ok(tug.length === 0, `câmera fora do rebocador (${fmt(tug)})`);
 ok(bld.length === 0, `câmera fora dos prédios, torres e guindaste (${bld.length ? bld.length + ' amostras, a partir de ' + bld[0] : 'ok'})`);
+ok(gear.length === 0, `câmera fora do caminhão-tanque, caçambas, ponto de água e quadro de energia (${gear.length ? gear.length + ' amostras, a partir de ' + gear[0] : 'ok'})`);
 ok(bounds.length === 0, `câmera dentro do mundo, acima do fundo, olhando para um alvo (${fmt(bounds)})`);
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK');
