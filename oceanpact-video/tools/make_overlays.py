@@ -603,7 +603,9 @@ def main():
     T['reserved'] = sorted(RESERVED, key=lambda z: z['t0'])
     T['motionEvents'] = sorted(EVENTS, key=lambda e: (e['t'], e['kind']))
     T['cut108'] = cut
-    tlj.write_text(json.dumps(T, ensure_ascii=False, indent=2) + '\n')
+    # inteiros como inteiros (466, não 466.0): o mesmo formato do export_timeline.mjs, para o arquivo não oscilar entre os dois
+    ints = lambda v: {k: ints(x) for k, x in v.items()} if isinstance(v, dict) else [ints(x) for x in v] if isinstance(v, list) else int(v) if isinstance(v, float) and v.is_integer() else v
+    tlj.write_text(json.dumps(ints(T), ensure_ascii=False, indent=2) + '\n')
     print(f'{len(comps)} composições, {len(TITLES)} títulos, {len(RESERVED)} áreas reservadas, {len(EVENTS)} eventos de motion')
 
 if __name__ == '__main__':
