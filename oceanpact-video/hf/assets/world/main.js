@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { createWorld } from './world.js';
 import { stateAt } from './director.js';
 import { BEATS } from './timeline.js';
@@ -18,7 +19,8 @@ const canvas = document.getElementById('world');
 const width = Number(root.dataset.width), height = Number(root.dataset.height);
 const vars = window.__hyperframes?.getVariables?.() ?? {};
 const quality = vars.quality === 'final' ? 'final' : 'preview';
-const scale = quality === 'final' ? 1 : 0.5;
+const scale = quality === 'final' ? 1 : 0.75;   // prévia v2: 3D em 1440×810 (spec v2 §10: no mínimo 1440×810)
+const AO_OFF = new URLSearchParams(location.search).get('ao') === '0';   // só para a comparação do tools/test_post.cjs
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(scale);
@@ -30,7 +32,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-let world, composer, bloom, gtao, shaft, grade, hud, shownTime = null;
+let world, composer, bloom, gtao, dof, shaft, grade, hud, shownTime = null;
 // Math.random com semente durante a construção (ruído do GTAO idêntico em todos os workers de render)
 function withSeededRandom(seed, build) {
   const nativeRandom = Math.random; let st = seed >>> 0;
@@ -107,10 +109,13 @@ async function setup() {
   composer.setPixelRatio(scale); composer.setSize(width, height);
   composer.addPass(new RenderPass(world.scene, world.camera));
   gtao = withSeededRandom(7, () => new GTAOPass(world.scene, world.camera, width * scale, height * scale));
-  gtao.updateGtaoMaterial({ radius: 3.5, distanceExponent: 1.6, thickness: 2.5, scale: 1.0, samples: quality === 'final' ? 16 : 10 });
-  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: quality === 'final' ? 16 : 8 });
+  gtao.updateGtaoMaterial({ radius: 3.5, distanceExponent: 1.6, thickness: 2.5, scale: 1.0, samples: quality === 'final' ? 16 : 8 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: quality === 'final' ? 16 : 6 });
   gtao.blendIntensity = 0; gtao.enabled = false;
   composer.addPass(gtao);
+  // desfoque de profundidade nos planos fechados (spec v2 §6): foco em cam.focus, só liga abaixo de ~14 m
+  dof = new BokehPass(world.scene, world.camera, { focus: 10, aperture: 0, maxblur: 0.006 }); dof.enabled = false;
+  composer.addPass(dof);
   shaft = new ShaderPass(ShaftShader); shaft.uniforms.uAspect.value = width / height; shaft.enabled = false;
   composer.addPass(shaft);
   bloom = new UnrealBloomPass(new THREE.Vector2(width * scale, height * scale), 0.3, 0.5, 0.97);
@@ -129,9 +134,12 @@ function applyPost(s) {
   world.update(s);
   bloom.strength = world.bloomFor(s);
   bloom.threshold = world.bloomThreshold(s);
-  // oclusão ambiente só na qualidade final (a prévia não a desenha) e acima d'água
-  const ao = quality === 'final' ? 1 - s.under : 0;
+  // oclusão ambiente na prévia (menos amostras) e na final, acima d'água
+  const ao = AO_OFF ? 0 : 1 - s.under;
   gtao.enabled = ao > 0.001; gtao.blendIntensity = 0.95 * ao * ao * (3 - 2 * ao);
+  const near = THREE.MathUtils.smoothstep(14 - (s.cam.focus ?? 99), 0, 9);   // 0 a 14 m ou mais; 1 a 5 m ou menos
+  dof.enabled = near > 0.01;
+  if (dof.enabled) { const u = dof.uniforms; u.focus.value = s.cam.focus; u.aperture.value = 0.00032 * near; u.maxblur.value = 0.006 * near; }
   grade.uniforms.uTime.value = s.t;
   hud.update(s, world.project);
   grade.uniforms.uVig.value = 0.3 + 0.12 * s.under;
@@ -158,6 +166,7 @@ function draw(time) {
 const ready = setup();
 // depuração: câmera livre para inspecionar modelos (não usada no render)
 window.__debugShot = (time, pos, target, fov = 30) => { const s = stateAt(time); applyPost(s); world.camera.position.set(...pos); world.camera.lookAt(...target); world.camera.fov = fov; world.camera.updateProjectionMatrix(); composer.render(); waitForGpu(); };
+window.__renderInfo = { quality, scale, ao: !AO_OFF, width: Math.round(width * scale), height: Math.round(height * scale) };   // lido pelo render_world.cjs
 window.__hf = window.__hf || {};
 window.__hf.buildReady = window.__hf.buildReady || {};
 window.__hf.buildReady[READY_KEY] = ready;

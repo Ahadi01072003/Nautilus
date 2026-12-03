@@ -20,10 +20,11 @@ const srv = http.createServer((req, res) => {
   page.on('console', m => { if (m.type() === 'error') console.log('[console.error]', m.text()); });
   await page.addInitScript((fin) => { window.__hyperframes = { getVariables: () => ({ quality: fin ? 'final' : 'preview' }) }; }, final);
   const t0 = Date.now();
-  await page.goto(`http://localhost:${port}/index-3d.html`, { waitUntil: 'load', timeout: 600000 });
+  await page.goto(`http://localhost:${port}/index-3d.html${process.env.AO === '0' ? '?ao=0' : ''}`, { waitUntil: 'load', timeout: 600000 });   // AO=0: sem oclusão (comparação)
   await page.waitForFunction((k) => window.__hf?.buildReady?.[k], READY_KEY, { timeout: READY_TIMEOUT });
   await page.evaluate((k) => window.__hf.buildReady[k], READY_KEY);
-  console.log(`[${f0}-${f1}] setup ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  const info = await page.evaluate(() => window.__renderInfo || {});
+  console.log(`[${f0}-${f1}] setup ${((Date.now() - t0) / 1000).toFixed(1)} s · ${info.quality} · escala ${info.scale} (${info.width}×${info.height}), oclusão ${info.ao ? 'ligada' : 'desligada'}`);
   const ts = Date.now();
   // INTERLEAVE=1: primeiro os quadros pares (uma versão de 30 fps completa sai na metade do tempo), depois os ímpares
   const order = []; if (process.env.INTERLEAVE) { for (let f = f0; f < f1; f++) if (f % 2 === 0) order.push(f); for (let f = f0; f < f1; f++) if (f % 2 === 1) order.push(f); } else for (let f = f0; f < f1; f++) order.push(f);

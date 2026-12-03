@@ -81,6 +81,7 @@ function applyTri(m, name, o) {
   };
   m.customProgramCacheKey = () => 'tri';
 }
+export const triplanar = applyTri;   // materials.js (kit de realismo v2) aplica o mesmo triplanar a materiais próprios
 
 const cache = new Map();
 export function mat(color, o = {}) {

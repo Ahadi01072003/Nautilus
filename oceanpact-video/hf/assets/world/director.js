@@ -323,9 +323,21 @@ export function scanAt(t) {
   const [a, b] = sc.t;
   return { part: sc.part, level: win(t, a, a + 0.25, b - 0.25, b), u: smooth(range(t, a + 0.1, b - 0.1)) };
 }
-// direção do sol (unitária, apontando para o sol): amanhecer → dia → entardecer; o azimute fica (as sombras só alongam)
+// luz por ato (spec v2 §5.2): amanhecer no Ato 1, dia nos Atos 2 a 5, hora dourada no clímax, entardecer da Prova em
+// diante. Pesos ≥ 0 que somam 1; o mundo mistura os quatro HDRIs e o sol por eles.
+export function lightAt(t) {
+  const dawn = 1 - smooth(range(t, rel('surface', 2.5), rel('dock', 3)));
+  const evening = smooth(range(t, rel('tide'), rel('s5.2')));                  // dourado → entardecer, sob a Maré e nos ensaios
+  const golden = smooth(range(t, rel('s4.4', 0.5), rel('climax', 1.5))) * (1 - evening);
+  const dusk = evening, day = Math.max(0, 1 - dawn - golden - dusk);
+  return { dawn, day, golden, dusk };
+}
+// direção do sol (unitária, apontando para o sol) pelos pesos da luz: alto de dia, baixo na hora dourada, rente no
+// entardecer; o azimute gira pouco (as sombras alongam)
+const SUN = { dawn: [0.2, -2.35], day: [0.75, -2.35], golden: [0.17, -2.6], dusk: [0.07, -2.9] };
 export function sunDirAt(s) {
-  const a = s.dawn, d = s.dusk, el = lerp(lerp(0.75, 0.2, a), 0.07, d), az = lerp(-2.35, -2.9, d);
+  const L = s.light ?? { dawn: s.dawn, dusk: s.dusk, golden: 0, day: Math.max(0, 1 - s.dawn - s.dusk) };
+  let el = 0, az = 0; for (const k in SUN) { el += L[k] * SUN[k][0]; az += L[k] * SUN[k][1]; }
   return [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
 }
 
@@ -556,8 +568,9 @@ export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
   const ship = shipAt(t), tug = tugAt(t, ship), flows = flowsAt(t), moving = 1 - ship.moored;
   const bob = { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) };
-  const cam = camAt(t), R = INSPECT.ride, ride = t >= R[0] && t < R[2] ? 1 - smooth(range(t, R[1], R[2])) : 0;
+  const cam = camAt(t), R = INSPECT.ride, ride = t >= R[0] && t < R[2] ? 1 - smooth(range(t, R[1], R[2])) : 0, light = lightAt(t);
   if (ride > 0) for (const k of ['pos', 'target']) { const q = rideShip(cam[k], ship, bob); cam[k] = cam[k].map((v, i) => lerp(v, q[i], ride)); }
+  cam.focus = Math.hypot(...cam.target.map((v, i) => v - cam.pos[i]));   // foco do desfoque de profundidade (main.js)
   const SW = [rel('section', 0.15), rel('section', 2.85)];   // varredura do corte de seção
   const xray = win(t, rel('section', 0.75), rel('section', 2.7), rel('s6.4', 2.4), rel('s2.3', 1)), sweepX = t < SW[0] ? -1e4 : t > SW[1] ? 1e4 : lerp(-70, 70, smoother(range(t, ...SW)));
   const svc = {}, safety = {};
@@ -581,7 +594,7 @@ export function stateAt(t) {
     // corte do casco (só no navio): real onde d·p >= hullCut, raio-X onde d·p <= hullCut; na volta (1:07,4–1:09) o real
     // reaparece da proa para a popa, e fora do raio-X o corte fica longe (o navio pode sair do berço sem ser cortado)
     hullCut: t < SW[0] ? -1e4 : t <= SW[1] ? sweepX : xray > 0.0005 ? lerp(-70, 70, xray) : -1e4,
-    dusk: smoother(range(t, rel('dossier'), rel('depart', 4.17))), dawn: 1 - smooth(range(t, rel('s3.2'), rel('s1.1'))),
+    light, dusk: light.dusk, dawn: light.dawn,
     hullCoat: hullCoatAt(t),
     flows, svc, safety, thrusters, inspect: inspectAt(t),
     climax: win(t, rel('climax'), rel('climax', 1.14), rel('climax', 7.98), rel('s5.1', 0.28)),

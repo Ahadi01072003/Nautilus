@@ -20,16 +20,48 @@ import { ndt } from './ndt.js';
 import { climax } from './climax.js';
 import { SHIP, UNDERWATER, shipToWorld, sunDirAt } from './director.js';
 import { rel } from './timeline.js';
+import { HDRI, loadFonts } from './brand.js';
 
 const C = (h) => new THREE.Color(h);
 const PAL = {
   navy: C(0x062a3a), deep: C(0x0a3240),
   skyTopDay: C(0x5f93c4), skyHorDay: C(0xd9e6ee), skyTopDawn: C(0x3f5f8c), skyHorDawn: C(0xf0bc92),
-  skyTopDusk: C(0x1d3566), skyHorDusk: C(0xf2a07a), ground: C(0x8a8f7a),
-  sunDay: C(0xfff2dc), sunDawn: C(0xffb987), sunDusk: C(0xff8a4c),
+  skyTopDusk: C(0x1d3566), skyHorDusk: C(0xf2a07a), skyTopGolden: C(0x4f78a8), skyHorGolden: C(0xf5c98e), ground: C(0x8a8f7a),
+  sunDay: C(0xfff2dc), sunDawn: C(0xffb987), sunGolden: C(0xffc27a), sunDusk: C(0xff8a4c),
+  hemiDay: C(0xdfeaf2), hemiDawn: C(0xe2d8d2), hemiGolden: C(0xeedcc0), hemiDusk: C(0x8f9bb8),
   underFog: C(0x0d4a59), sunWater: C(0x7fd6cc), hemiWater: C(0x5fa8b0), hemiGroundWater: C(0x0b2a30), hemiGround: C(0x6b6248),
 };
 const lerp = THREE.MathUtils.lerp;
+const MOODS = ['dawn', 'day', 'golden', 'dusk'];
+// mistura ponderada de um valor por humor de luz (pesos de stateAt(t).light)
+const byLight = (L, v) => MOODS.reduce((acc, k) => acc + L[k] * v[k], 0);
+const colorByLight = (out, L, c) => { out.setRGB(0, 0, 0); MOODS.forEach(k => { out.r += L[k] * c[k].r; out.g += L[k] * c[k].g; out.b += L[k] * c[k].b; }); return out; };
+
+// ambiente: os quatro HDRIs CC0 (brand.js) misturados pelos pesos da luz numa equirretangular HDR e pré-filtrados (PMREM).
+// Pesos quantizados em 1/24 e resultado em cache: a mesma mistura dá sempre o mesmo mapa (determinístico entre processos).
+function envMixer(renderer, maps) {
+  const rt = new THREE.WebGLRenderTarget(maps.day.image.width, maps.day.image.height, { type: THREE.HalfFloatType, depthBuffer: false });
+  rt.texture.mapping = THREE.EquirectangularReflectionMapping;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { t0: { value: maps.dawn }, t1: { value: maps.day }, t2: { value: maps.golden }, t3: { value: maps.dusk }, w: { value: new THREE.Vector4() } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D t0; uniform sampler2D t1; uniform sampler2D t2; uniform sampler2D t3; uniform vec4 w; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t0, vUv).rgb * w.x + texture2D(t1, vUv).rgb * w.y + texture2D(t2, vUv).rgb * w.z + texture2D(t3, vUv).rgb * w.w, 1.0); }',
+    depthTest: false, depthWrite: false,
+  });
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false; scene.add(quad);
+  const pm = new THREE.PMREMGenerator(renderer), cache = new Map(), Q = 24;
+  return (L) => {
+    const q = MOODS.map(k => Math.round(L[k] * Q)), n = q.reduce((a, b) => a + b, 0) || 1, key = q.join(',');
+    if (cache.has(key)) { const e = cache.get(key); cache.delete(key); cache.set(key, e); return e.texture; }   // LRU
+    mat.uniforms.w.value.set(q[0] / n, q[1] / n, q[2] / n, q[3] / n);
+    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(prev);
+    const env = pm.fromEquirectangular(rt.texture);
+    cache.set(key, env);
+    if (cache.size > 16) { const [k0, e0] = cache.entries().next().value; e0.dispose(); cache.delete(k0); }
+    return env.texture;
+  };
+}
 
 function skyDome() {
   const m = new THREE.ShaderMaterial({
@@ -68,6 +100,7 @@ const MOORING = [
 
 export async function createWorld(renderer, { width, height, quality }) {
   const final = quality === 'final';
+  await loadFonts();   // Montserrat carregada antes de qualquer decalque em canvas
   const tl = new THREE.TextureLoader();
   const load = async (url, srgb = true, rep = true) => { const t = await tl.loadAsync(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const optional = (url) => load(url, true, false).catch(() => null);   // ex.: logo horizontal do casco (pendência 1)
@@ -90,10 +123,9 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 6000);
-  const hdr = await new HDRLoader().loadAsync('assets/tex/sky_1k.hdr');
-  hdr.mapping = THREE.EquirectangularReflectionMapping;
-  const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose();
-  scene.environment = env; scene.environmentIntensity = 0.9;
+  const hdrMaps = Object.fromEntries(await Promise.all(MOODS.map(async k => { const h = await new HDRLoader().loadAsync(HDRI[k]); h.mapping = THREE.EquirectangularReflectionMapping; return [k, h]; })));
+  const envAt = envMixer(renderer, hdrMaps);
+  scene.environment = envAt({ dawn: 1, day: 0, golden: 0, dusk: 0 }); scene.environmentIntensity = 0.9;
   const hemi = new THREE.HemisphereLight(0xdfeaf2, 0x6b6248, 0.5); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2dc, 3.0);
   sun.castShadow = true; sun.shadow.mapSize.set(final ? 4096 : 2048, final ? 4096 : 2048);
@@ -218,16 +250,19 @@ export async function createWorld(renderer, { width, height, quality }) {
     updateRopes(s); updateTow(s);
     // módulos (estaleiro e serviços)
     modules.forEach(m => m.update(s));
-    // luz: amanhecer → dia → entardecer (o azimute fica: as sombras só alongam)
-    const a = s.dawn, d = s.dusk;
+    // luz: amanhecer, dia, hora dourada e entardecer misturados pelos pesos do diretor (HDRI, sol, hemisfério e céu juntos)
+    const L = s.light, d = L.dusk;
+    scene.environment = envAt(L);
     sunDir.set(...sunDirAt(s));
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 900);
-    sun.color.copy(PAL.sunDay).lerp(PAL.sunDawn, a).lerp(PAL.sunDusk, d); sun.intensity = lerp(lerp(2.5, 1.7, a), 1.0, d);
-    hemi.intensity = lerp(lerp(0.55, 0.42, a), 0.4, d); hemi.color.setHex(0xdfeaf2).lerp(PAL.skyTopDusk, d * 0.6); hemi.groundColor.copy(PAL.hemiGround);
-    scene.environmentIntensity = lerp(lerp(0.95, 0.65, a), 0.5, d);
+    colorByLight(sun.color, L, { dawn: PAL.sunDawn, day: PAL.sunDay, golden: PAL.sunGolden, dusk: PAL.sunDusk });
+    sun.intensity = byLight(L, { dawn: 1.7, day: 2.5, golden: 2.2, dusk: 1.0 });
+    hemi.intensity = byLight(L, { dawn: 0.42, day: 0.55, golden: 0.46, dusk: 0.4 });
+    colorByLight(hemi.color, L, { dawn: PAL.hemiDawn, day: PAL.hemiDay, golden: PAL.hemiGolden, dusk: PAL.hemiDusk }); hemi.groundColor.copy(PAL.hemiGround);
+    scene.environmentIntensity = byLight(L, { dawn: 0.65, day: 0.95, golden: 0.8, dusk: 0.5 });
     const u = sky.material.uniforms;
-    u.top.value.copy(PAL.skyTopDay).lerp(PAL.skyTopDawn, a).lerp(PAL.skyTopDusk, d);
-    u.hor.value.copy(PAL.skyHorDay).lerp(PAL.skyHorDawn, a).lerp(PAL.skyHorDusk, d);
+    colorByLight(u.top.value, L, { dawn: PAL.skyTopDawn, day: PAL.skyTopDay, golden: PAL.skyTopGolden, dusk: PAL.skyTopDusk });
+    colorByLight(u.hor.value, L, { dawn: PAL.skyHorDawn, day: PAL.skyHorDay, golden: PAL.skyHorGolden, dusk: PAL.skyHorDusk });
     u.bot.value.copy(PAL.ground);
     // raio-X (conceito B): o ambiente escurece para os sistemas internos lerem como num espaço escuro
     const xd = X.dim;
@@ -242,6 +277,7 @@ export async function createWorld(renderer, { width, height, quality }) {
       hemi.color.lerp(PAL.hemiWater, w); hemi.groundColor.lerp(PAL.hemiGroundWater, w); hemi.intensity *= 1 + 0.2 * w;
       scene.environmentIntensity *= 1 - 0.65 * w;
     }
+    waterM.envMap = scene.environment; waterM.envMapIntensity = 0.6 * scene.environmentIntensity;   // água rasante: o horizonte dos HDRIs estouraria no espelho
     const night = K.smooth((d - 0.35) / 0.5);
     nightMats.forEach(m => { m.emissiveIntensity = m.userData.night * night; });
     navMats.forEach(m => { m.emissiveIntensity = 0.2 + 3.5 * night; });

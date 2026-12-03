@@ -1,5 +1,5 @@
 // node tools/test_director.mjs — o diretor (stateAt) é contínuo, determinístico e segue o roteiro
-import { stateAt, SERVICE_CODES, CLIMAX_CODES, CRANE, CARGO, cargoAt, boomSegment, hookRing, forkliftAt, stackerAt, STACKER, SPOTS, CAM_CUTS } from '../hf/assets/world/director.js';
+import { stateAt, SERVICE_CODES, CLIMAX_CODES, CRANE, CARGO, cargoAt, boomSegment, hookRing, forkliftAt, stackerAt, STACKER, SPOTS, CAM_CUTS, sunDirAt } from '../hf/assets/world/director.js';
 import { DURATION, SERVICES, beat, rel } from '../hf/assets/world/timeline.js';
 
 let fails = 0;
@@ -54,7 +54,19 @@ ok(Math.abs(s20.ship.x - 12) < 0.05 && Math.abs(s20.ship.z) < 0.05, `atracado no
 const sEnd = stateAt(DURATION);
 ok(sEnd.ship.x > 30 && sEnd.ship.moored === 0, 'no fim o navio já deixou o cais');
 ok(stateAt(rel('sign', 1.76)).dusk > 0.8, 'entardecer na cartela');
-ok(stateAt(rel('dock', 4)).dawn > 0.8 && stateAt(rel('s6.2', 1.5)).dawn < 0.2, 'amanhecer no cais, dia no raio-X');
+// luz por ato (Task 4): amanhecer no Ato 1, dia nos Atos 2 a 5, hora dourada no clímax, entardecer da Prova em diante
+const L = (t) => stateAt(t).light;
+let sum1 = true; for (let t = 0; t <= DURATION; t += 0.25) { const l = L(t); sum1 = sum1 && l && Math.abs(l.dawn + l.day + l.golden + l.dusk - 1) < 1e-9 && ['dawn', 'day', 'golden', 'dusk'].every(k => l[k] >= 0); }
+ok(sum1, 'light = { dawn, day, golden, dusk }, pesos ≥ 0 somando 1 em todo o filme');
+ok(L(rel('under-open', 2)).dawn > 0.9 && L(rel('surface', 1)).dawn > 0.8, 'amanhecer no Ato 1 (abertura e travessia)');
+ok([['dock', 4], ['s3.3', 1], ['s1.2', 1], ['s6.4', 1], ['s2.2', 1], ['s4.1', 1]].every(([id, dt]) => L(rel(id, dt)).day > 0.9), 'dia dos Atos 2 a 5 (chegada, cais, por dentro, casco) e no começo da simultaneidade');
+ok(L(rel('climax', 3)).golden > 0.9, 'hora dourada no clímax');
+ok(['s5.3', 's5.4', 'dossier', 'undock', 'sign'].every(id => L(rel(id, 1)).dusk > 0.9), 'entardecer da Prova em diante');
+ok(stateAt(rel('climax', 3)).dawn === L(rel('climax', 3)).dawn && stateAt(rel('s5.3')).dusk === L(rel('s5.3')).dusk, 'dawn e dusk do estado = pesos da luz');
+const sun = (t) => sunDirAt(stateAt(t));
+ok(sun(rel('s1.2', 1))[1] > sun(rel('climax', 3))[1] && sun(rel('climax', 3))[1] > sun(rel('sign'))[1] && sun(rel('under-open'))[1] < sun(rel('s1.2', 1))[1], 'sol alto de dia, baixo na hora dourada e mais baixo no entardecer');
+let foc = true; for (let t = 0.1; t < DURATION; t += 0.5) { const c = stateAt(t).cam; foc = foc && c.focus > 0 && Math.abs(c.focus - Math.hypot(...c.target.map((v, i) => v - c.pos[i]))) < 1e-6; }
+ok(foc, 'cam.focus = distância da câmera ao alvo (foco do desfoque de profundidade)');
 ok(stateAt(rel('under-open', 3.5)).under === 1 && stateAt(rel('s2.2', 1.67)).under === 1, 'debaixo d’água na abertura e na inspeção subaquática');
 ok(stateAt(rel('s3.4', 3)).under === 0 && stateAt(rel('dossier', 0.7)).under === 0, 'acima d’água no cais e no dossiê');
 ok(stateAt(rel('s6.1', 0.75)).xray > 0.99 && stateAt(rel('s3.4', 3)).xray === 0 && stateAt(rel('s2.4', 1)).xray === 0, 'raio-X só no ato Por dentro');

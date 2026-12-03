@@ -1,0 +1,90 @@
+// node tools/test_parts.cjs — kit de realismo v2 (Task 4): peças fechadas e na medida, decalques visíveis,
+// os oito materiais da biblioteca compilando no navegador.
+const fs = require('fs'), path = require('path'), http = require('http');
+const { chromium } = require('playwright');
+const HF = path.join(__dirname, '..', 'hf');
+let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.css': 'text/css' };
+const BLANK = `<!doctype html><html><head><script type="importmap">{ "imports": { "three": "./assets/vendor/three/build/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }</script></head><body></body></html>`;
+const srv = http.createServer((req, res) => {
+  const u = req.url.split('?')[0];
+  if (u === '/__parts.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(BLANK); return; }
+  const p = path.join(HF, decodeURIComponent(u));
+  fs.readFile(p, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); res.end(d); });
+});
+
+srv.listen(0, async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await b.newPage();
+  const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.goto(`http://localhost:${srv.address().port}/__parts.html`);
+  const r = await page.evaluate(async () => {
+    try {
+      const THREE = await import('three');
+      const P = await import('./assets/world/parts.js');
+      const { openEdges } = await import('./assets/world/integrity.js');
+      const { decal, pictogram, PICTOGRAMS } = await import('./assets/world/decals.js');
+      const { lib } = await import('./assets/world/materials.js');
+      const { loadFonts } = await import('./assets/world/brand.js');
+      await loadFonts();
+      const M = new THREE.MeshStandardMaterial(), out = {};
+      // roundedBox: fechada e na medida
+      const rb = P.roundedBox(1.2, 0.8, 0.5, 0.06, M); const sz = new THREE.Box3().setFromObject(rb).getSize(new THREE.Vector3());
+      out.rb = { open: openEdges(rb), size: sz.toArray().map(v => +v.toFixed(4)), box: rb.geometry.type };
+      // bolts: InstancedMesh com n cópias, fechadas
+      const bl = P.bolts(8, 0.02, 0.15, M); out.bolts = { count: bl.count, inst: !!bl.isInstancedMesh, open: openEdges(bl) };
+      // flange: anel e parafusos fechados
+      const fl = P.flange(0.3, 0.04, 12, M); out.flange = { open: fl.children.map(c => openEdges(c)), bolts: fl.children.find(c => c.isInstancedMesh)?.count };
+      // catenária: extremos exatos (centros das tampas) e flecha no meio
+      const a = new THREE.Vector3(0, 5, 0), bb = new THREE.Vector3(8, 4, 2);
+      const cat = P.catenary(a, bb, 0.3, 0.03, M), pos = cat.geometry.attributes.position, nv = pos.count;
+      const v = (i) => new THREE.Vector3().fromBufferAttribute(pos, i);
+      const ring = (k) => { const c = new THREE.Vector3(); for (let j = 0; j < 8; j++) c.add(v(k * 8 + j)); return c.multiplyScalar(1 / 8); };
+      const mid = ring(24), chordMid = a.clone().lerp(bb, 0.5);
+      out.cat = { open: openEdges(cat), e0: v(nv - 2).distanceTo(a), e1: v(nv - 1).distanceTo(bb), sag: chordMid.y - mid.y, midXZ: Math.hypot(mid.x - chordMid.x, mid.z - chordMid.z) };
+      cat.setSag(0.6); out.cat.sag2 = chordMid.y - ring(24).y; out.cat.e0b = v(nv - 2).distanceTo(a);
+      // mangueira: fechada, passa perto dos pontos
+      const hs = P.hoseAlong([[0, 0, 0], [1, 0.5, 0], [2, 0, 0.5], [3, 0.2, 1]], 0.04, M); out.hose = { open: openEdges(hs) };
+      // decalque: texto e pictograma pintam pixels
+      const coverage = (tex) => { const c = tex.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 16) n++; return n / (c.width * c.height); };
+      const t1 = decal({ text: 'PAPEL', w: 512, h: 256 }), t2 = decal({ text: 'RESÍDUOS\nPERIGOSOS', icon: 'hazard', w: 512, h: 256 }), t3 = decal({ icon: 'recycle', w: 256, h: 256 });
+      out.decal = { isTex: !!t1.isCanvasTexture, c1: coverage(t1), c2: coverage(t2), c3: coverage(t3), srgb: t1.colorSpace === THREE.SRGBColorSpace };
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64; let bad = [];
+      for (const n of PICTOGRAMS) { const x = cv.getContext('2d'); x.clearRect(0, 0, 64, 64); pictogram(n, x, 64); const d = x.getImageData(0, 0, 64, 64).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 16) k++; if (k < 64 * 64 * 0.03) bad.push(n); }
+      out.picto = { n: PICTOGRAMS.length, bad };
+      // biblioteca: 8 fábricas, materiais PBR, cache, e compilam (shader de desgaste sem erro de GLSL)
+      const L = lib({}), names = ['paint', 'galv', 'inox', 'rubber', 'hdpe', 'glass', 'concrete', 'canvas'];
+      const mats = names.map(n => L[n] && L[n]());
+      out.lib = { names: names.filter((n, i) => mats[i] && mats[i].isMeshStandardMaterial), cached: L.paint(0x123456) === L.paint(0x123456) && L.paint(0x123456) !== L.paint(0x654321) };
+      const renderer = new THREE.WebGLRenderer({ antialias: false }); renderer.setSize(256, 256, false); renderer.localClippingEnabled = true;
+      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100); cam.position.set(0, 0, 6);
+      scene.add(new THREE.AmbientLight(0xffffff, 1)); mats.forEach((m, i) => { const s = P.roundedBox(0.5, 0.5, 0.5, 0.08, m); s.position.x = -2 + i * 0.6; scene.add(s); });
+      renderer.debug.checkShaderErrors = true; let shaderErr = null; renderer.debug.onShaderError = (gl, prog, vs, fs) => { shaderErr = gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || 'erro'; };
+      renderer.render(scene, cam);
+      out.lib.compiled = !shaderErr; out.lib.err = shaderErr; out.lib.programs = renderer.info.programs.length;
+      return out;
+    } catch (e) { return { err: e.message + ' ' + e.stack }; }
+  });
+  await b.close(); srv.close();
+  ok(!r.err, 'módulos do kit importam e rodam' + (r.err ? ': ' + r.err : ''));
+  if (!r.err) {
+    ok(r.rb.open === 0, `roundedBox fechada (${r.rb.open} arestas abertas)`);
+    ok(Math.abs(r.rb.size[0] - 1.2) < 1e-3 && Math.abs(r.rb.size[1] - 0.8) < 1e-3 && Math.abs(r.rb.size[2] - 0.5) < 1e-3, `roundedBox com contorno w × h × d (${r.rb.size})`);
+    ok(r.rb.box !== 'BoxGeometry', `roundedBox não é uma BoxGeometry de quina viva (${r.rb.box})`);
+    ok(r.bolts.inst && r.bolts.count === 8 && r.bolts.open === 0, `bolts(8): InstancedMesh com 8 cópias fechadas (${r.bolts.count}, ${r.bolts.open})`);
+    ok(r.flange.open.every(n => n === 0) && r.flange.bolts === 12, `flange fechada com 12 parafusos (${r.flange.open}, ${r.flange.bolts})`);
+    ok(r.cat.e0 < 1e-5 && r.cat.e1 < 1e-5, `catenária com extremos exatos em a e b (${r.cat.e0.toExponential(1)}, ${r.cat.e1.toExponential(1)})`);
+    ok(Math.abs(r.cat.sag - 0.3) <= 0.003, `flecha no ponto médio 0,3 m ±1% (${r.cat.sag.toFixed(4)})`);
+    ok(r.cat.midXZ < 1e-4, 'o meio do cabo fica sob o meio da corda (só cai na vertical)');
+    ok(Math.abs(r.cat.sag2 - 0.6) <= 0.006 && r.cat.e0b < 1e-5, `setSag(0,6) muda a flecha e mantém os extremos (${r.cat.sag2.toFixed(4)})`);
+    ok(r.cat.open === 0 && r.hose.open === 0, `catenária e mangueira fechadas (${r.cat.open}, ${r.hose.open})`);
+    ok(r.decal.isTex && r.decal.srgb, 'decal devolve CanvasTexture em sRGB');
+    ok(r.decal.c1 >= 0.05 && r.decal.c2 >= 0.05 && r.decal.c3 >= 0.05, `decalques com ≥ 5% de pixels visíveis (${[r.decal.c1, r.decal.c2, r.decal.c3].map(v => (v * 100).toFixed(1) + '%').join(', ')})`);
+    ok(r.picto.n >= 12 && !r.picto.bad.length, `${r.picto.n} pictogramas, todos desenham (${r.picto.bad.join(', ') || 'ok'})`);
+    ok(r.lib.names.length === 8, `lib(tex) cria os 8 materiais PBR (${r.lib.names.join(', ')})`);
+    ok(r.lib.cached, 'mesma chamada devolve o mesmo material; cor diferente, outro');
+    ok(r.lib.compiled, 'os 8 materiais compilam no navegador' + (r.lib.err ? ': ' + r.lib.err : ''));
+  }
+  ok(errs.length === 0, 'sem erro no console' + (errs.length ? ': ' + errs[0] : ''));
+  console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK'); process.exit(fails ? 1 : 0);
+});
