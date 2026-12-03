@@ -2,7 +2,7 @@
 // O casco do Parcel dos Reis é o mapa de alturas medido do modelo (tools/colliders/parcel.json,
 // gerado por tools/probe_collider.cjs). Entrar no casco só é permitido no raio-X (xray > 0,5).
 import fs from 'node:fs';
-import { stateAt, toShipLocal, boomSegment, QUAY, TUG_BOX, BUILDINGS, QUAY_GEAR } from '../hf/assets/world/director.js';
+import { stateAt, toShipLocal, boomSegment, QUAY, TUG_BOX, BUILDINGS, QUAY_GEAR, cargoAt, stackerAt, forkliftAt, shipToWorld, STACKER, CARGO, SHIP } from '../hf/assets/world/director.js';
 import { DURATION } from '../hf/assets/world/timeline.js';
 
 let fails = 0;
@@ -51,6 +51,30 @@ for (let i = 0; i <= DURATION * 30; i++) {
   if (y < -18 || Math.abs(x) > 600 || Math.abs(z) > 600 || Math.hypot(...s.cam.target.map((v, k) => v - s.cam.pos[k])) < 1) bounds.push(t);
 }
 const fmt = (a) => a.length ? `${a.length} amostras, a partir de ${a[0].toFixed(2)} s` : 'ok';
+
+// 4.1–4.4: a câmera não entra nas máquinas e cargas do ato 4 (caixas que giram em y, com a margem) e o assunto de cada beat
+// fica no quadro (furo de agulha 16:9): guincho no 4.1, fundação no 4.2, módulo no 4.3, empilhadeira e palete no 4.4
+const inObb = (p, c, h, ry) => { const dx = p[0] - c[0], dz = p[2] - c[2], cs = Math.cos(ry), sn = Math.sin(ry); const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; return Math.abs(lx) < h[0] + MARGIN && Math.abs(p[1] - c[1]) < h[1] + MARGIN && Math.abs(lz) < h[2] + MARGIN; };
+const v3 = { sub: (a, b) => a.map((v, i) => v - b[i]), dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] };
+const nrm = (a) => { const l = Math.hypot(...a); return a.map(v => v / l); };
+const inFrame = (cam, p, m = 0.92) => { const f = nrm(v3.sub(cam.target, cam.pos)), r = nrm(v3.cross(f, [0, 1, 0])), u = v3.cross(r, f), d = v3.sub(p, cam.pos), z = v3.dot(d, f); if (z <= 0) return false; const th = Math.tan(cam.fov * Math.PI / 360) * m; return Math.abs(v3.dot(d, r) / z) <= th * 16 / 9 && Math.abs(v3.dot(d, u) / z) <= th; };
+const Y0 = QUAY.topY, kit = [], unseen = [];
+const FOUND = shipToWorld(-32, SHIP.deckY + 0.44, 2);
+// (as passagens de câmera entre beats, 0,7–0,9 s, ficam fora das janelas)
+const SUBJECT = [[86.5, 90, '4.1 guincho', t => { const q = cargoAt(t).equip; return [q.x, q.y + 0.6, q.z]; }], [90.2, 92.8, '4.2 fundação', () => FOUND],
+  [93.6, 96.3, '4.3 módulo', t => { const b = stackerAt(t).box; return [b.x, b.y + 1.3, b.z]; }], [97.2, 99.2, '4.4 empilhadeira', t => { const f = forkliftAt(t); return [f.forks[0], Y0 + 0.8, f.forks[2]]; }]];
+for (let i = 78 * 30; i <= 104 * 30; i++) {
+  const t = i / 30, s = stateAt(t), p = s.cam.pos, L = cargoAt(t).equip, st = stackerAt(t), f = forkliftAt(t);
+  const c = Math.cos(st.ry), sn = Math.sin(st.ry), head = [st.spreader[0], st.spreader[1] + STACKER.hang, st.z], piv = [st.x + STACKER.pivot[0], Y0 + STACKER.pivot[1], st.z];
+  const hit = inObb(p, [L.x, L.y + CARGO.equip.size[1] / 2, L.z], CARGO.equip.size.map(v => v / 2), L.ry) ? 'guincho'
+    : inObb(p, [st.box.x, st.box.y + STACKER.box.size[1] / 2, st.box.z], STACKER.box.size.map(v => v / 2), st.box.ry) ? 'módulo'
+    : inObb(p, [st.x - 3.7 * c, Y0 + 1.5, st.z + 3.7 * sn], [4.8, 1.6, 2.1], st.ry) || segDist(p, piv, head) < 0.6 + MARGIN ? 'reach stacker'
+    : inObb(p, [f.x - 0.25 * Math.cos(f.ry), Y0 + 1.17, f.z + 0.25 * Math.sin(f.ry)], [1.45, 1.17, 0.56], f.ry) ? 'empilhadeira' : null;
+  if (hit) kit.push(`${t.toFixed(2)} (${hit})`);
+  const sub = SUBJECT.find(([a, b]) => t >= a && t <= b); if (sub && !inFrame(s.cam, sub[3](t))) unseen.push(`${t.toFixed(2)} (${sub[2]})`);
+}
+ok(kit.length === 0, `câmera fora das máquinas e cargas do ato 4 (${kit.length ? kit.length + ' amostras, a partir de ' + kit[0] : 'ok'})`);
+ok(unseen.length === 0, `assunto de cada beat do ato 4 no quadro (${unseen.length ? unseen.length + ' amostras, a partir de ' + unseen[0] + ' até ' + unseen[unseen.length - 1] : 'ok'})`);
 ok(hull.length === 0, `câmera fora do casco quando não há raio-X (${fmt(hull)})`);
 ok(under.length === 0, `câmera abaixo d’água só com under > 0,5 (${fmt(under)})`);
 ok(quay.length === 0, `câmera acima do cais (${fmt(quay)})`);

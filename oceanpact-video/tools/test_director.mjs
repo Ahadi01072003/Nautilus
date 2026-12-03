@@ -1,5 +1,5 @@
 // node tools/test_director.mjs — o diretor (stateAt) é contínuo, determinístico e segue o roteiro
-import { stateAt, SERVICE_CODES, CLIMAX_CODES } from '../hf/assets/world/director.js';
+import { stateAt, SERVICE_CODES, CLIMAX_CODES, CRANE, CARGO, cargoAt, boomSegment, hookRing, forkliftAt, stackerAt, STACKER, SPOTS } from '../hf/assets/world/director.js';
 import { DURATION, SERVICES, CUTS, beat } from '../hf/assets/world/timeline.js';
 
 let fails = 0;
@@ -69,6 +69,106 @@ ok(sc.flows.water > 0.5 && sc.flows.power > 0.5 && sc.flows.waste > 0.5 && sc.fl
 ok([22, 25.5, 29, 34].every((t, i) => stateAt(t).flows[['diesel', 'water', 'power', 'waste'][i]] > 0.9), 'cada fluxo do cais acende no seu beat');
 const s34 = stateAt(34).flows; ok(Object.values(s34).every(v => v > 0.9), 'os quatro fluxos juntos em 0:34');
 ok(stateAt(50).thrusters === 0 && stateAt(18).thrusters > 0.9 && stateAt(128).thrusters > 0.9, 'propulsores só na atracação e na saída');
+
+// 4.1–4.4 movimentação: guindaste de esteiras com o guincho (s.load), reach stacker com o módulo e empilhadeira
+const holders = new Set(); for (let t = 84; t <= 93; t += 0.05) holders.add(stateAt(t).load?.holder);
+ok(['quay', 'hook', 'deck'].every(h => holders.has(h)), `s.load.holder em 84–93 s passa por cais, gancho e convés (${[...holders].join(', ')})`);
+const parkedAt = [0, 31.5, 60, 77, 107, 119, 126, 134].filter(t => { const c = stateAt(t).crane; return Math.abs(c.slew - CRANE.parked.slew) > 1e-9 || Math.abs(c.luff - CRANE.parked.luff) > 1e-9; });
+ok(parkedAt.length === 0, `guindaste estacionado fora do ato 4 (antes de 1:17 e depois de 1:46) (${parkedAt.join(', ') || 'ok'})`);
+let tipGap = 0, tipAt = 0;
+for (let t = 78; t <= 118; t += 0.05) {
+  const s = stateAt(t), L = cargoAt(t).equip; if (L.holder !== 'hook') continue;
+  const tip = boomSegment(s.crane)[1], ring = [L.x, L.y + CARGO.equip.ringH, L.z];
+  const g = Math.max(Math.hypot(ring[0] - tip[0], ring[2] - tip[2]) - Math.abs(s.crane.sway) * 1.2, Math.abs(tip[1] - s.crane.drop - 1.5 - ring[1]));
+  if (g > tipGap) { tipGap = g; tipAt = t; }
+}
+ok(tipGap < 0.05, `carga no gancho pendurada sob a ponta da lança, na altura do moitão (maior desvio ${tipGap.toFixed(3)} m em ${tipAt.toFixed(2)} s)`);
+const c84 = cargoAt(84.5).equip, c93 = cargoAt(93).equip;
+ok(c84.holder === 'quay' && cargoAt(88).equip.holder === 'hook' && c93.holder === 'deck', `guincho do cais (84,5 s) ao convés (93 s) (${c84.holder} → ${cargoAt(88).equip.holder} → ${c93.holder})`);
+ok(Math.hypot(c93.x - CARGO.equip.land[0], c93.y - CARGO.equip.land[1], c93.z - CARGO.equip.land[2]) < 1e-6 && Math.abs(c93.ry - Math.PI / 2) < 1e-6,
+  `o guincho assenta na fundação reformada no 2.4, alinhado ao navio (${[c93.x, c93.y, c93.z].map(v => v.toFixed(2))})`);
+// velocidades críveis: carga pendurada até 6 m/s; gancho até 7 m/s e ponta da lança até 9 m/s sempre que aparecem no quadro
+const sub3 = (p, q) => p.map((v, i) => v - q[i]), dot3 = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], nrm3 = (p) => { const l = Math.hypot(...p); return p.map(v => v / l); };
+const cross3 = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+const inFrame = (cam, p) => { const f = nrm3(sub3(cam.target, cam.pos)), r = nrm3(cross3(f, [0, 1, 0])), u = cross3(r, f), d = sub3(p, cam.pos), z = dot3(d, f); if (z <= 0) return false; const th = Math.tan(cam.fov * Math.PI / 360); return Math.abs(dot3(d, r) / z) <= th * 16 / 9 && Math.abs(dot3(d, u) / z) <= th; };
+let loadV = 0, loadVAt = 0, hookV = 0, hookVAt = 0, tipV = 0, tipVAt = 0;
+for (let t = 78; t < 118; t += 1 / 60) {
+  const a = stateAt(t), b = stateAt(t + 1 / 60), ca = cargoAt(t).equip, cb = cargoAt(t + 1 / 60).equip;
+  if (ca.holder === 'hook' && cb.holder === 'hook') { const v = Math.hypot(cb.x - ca.x, cb.y - ca.y, cb.z - ca.z) * 60; if (v > loadV) { loadV = v; loadVAt = t; } }
+  const ha = hookRing(a.crane), hb = hookRing(b.crane), [fa, ta] = boomSegment(a.crane), [, tb] = boomSegment(b.crane);
+  if (inFrame(a.cam, ha)) { const v = Math.hypot(...sub3(hb, ha)) * 60; if (v > hookV) { hookV = v; hookVAt = t; } }
+  if ([0.5, 0.75, 1].some(k => inFrame(a.cam, fa.map((v, i) => v + (ta[i] - v) * k)))) { const v = Math.hypot(...sub3(tb, ta)) * 60; if (v > tipV) { tipV = v; tipVAt = t; } }
+}
+ok(loadV < 6, `carga pendurada a no máximo 6 m/s (${loadV.toFixed(2)} m/s em ${loadVAt.toFixed(2)} s)`);
+ok(hookV < 7, `gancho em quadro a no máximo 7 m/s (${hookV.toFixed(2)} m/s em ${hookVAt.toFixed(2)} s)`);
+ok(tipV < 9, `ponta da lança a no máximo 9 m/s quando a metade de cima da lança está no quadro (${tipV.toFixed(2)} m/s em ${tipVAt.toFixed(2)} s)`);
+// folga sobre o convés: guincho e módulo passam ao menos 0,25 m acima da borda falsa, dos contêineres, da cesta, do guindaste de bordo e da fundação
+const OBST = [   // [lx0, lx1, lz0, lz1, topo] no referencial do navio (vessels.js, people.js)
+  ['borda falsa BB', -49.4, -12, -8.6, -7.8, 4.98], ['borda falsa BE', -49.4, -12, 7.8, 8.6, 4.98],
+  ['contêiner 1', -44.03, -37.97, -6.62, -4.18, 5.99], ['contêiner 2', -44.03, -37.97, -3.97, -1.53, 5.99], ['contêiner 3', -36.53, -30.47, -6.62, -4.18, 5.99],
+  ['cesta', -29.3, -26.3, -6.2, -4.2, 4.65], ['guindaste de bordo', -23, -18, 3.4, 7, 9.9], ['fundação', -32.8, -31.2, 1.4, 2.6, 3.85],
+];
+const footprint = (x, z, ry, sx, sz) => { const c = Math.cos(ry), s = Math.sin(ry); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [x + c * a * sx / 2 + s * b * sz / 2, z - s * a * sx / 2 + c * b * sz / 2]); };
+const overlaps = (pts, [x0, x1, z0, z1]) => { const lx = pts.map(p => -p[1]), lz = pts.map(p => p[0] - 12); return Math.max(...lx) > x0 && Math.min(...lx) < x1 && Math.max(...lz) > z0 && Math.min(...lz) < z1; };
+let clash = '';
+for (let t = 84; t < 106 && !clash; t += 1 / 30) {
+  const L = cargoAt(t).equip, st = stackerAt(t);
+  const items = [];
+  if (L.holder === 'hook') items.push(['guincho', footprint(L.x, L.z, L.ry, CARGO.equip.size[0], CARGO.equip.size[2]), L.y, ['fundação']]);
+  if (st.box.holder === 'stacker') items.push(['módulo', footprint(st.box.x, st.box.z, st.box.ry, ...STACKER.box.size.filter((_, i) => i !== 1)), st.box.y, []]);
+  for (const [nm, pts, y, skip] of items) for (const [on, x0, x1, z0, z1, top] of OBST) {
+    if (skip.includes(on)) continue;
+    if (overlaps(pts, [x0, x1, z0, z1]) && y < top + 0.25) { clash = `${nm} sobre ${on} em ${t.toFixed(2)} s (base ${y.toFixed(2)} m, topo ${top} m)`; break; }
+  }
+}
+ok(!clash, `cargas livres dos obstáculos do convés (${clash || 'ok'})`);
+// lingada: o anel mestre fica no gancho enquanto engatado e repousa sobre a carga antes do engate e depois da soltura
+let ringOff = 0, ringOffAt = '', ringLow = 0, ringJump = 0, prevRing = null;
+for (let t = 78; t <= 100; t += 1 / 60) {
+  const s = stateAt(t), L = cargoAt(t).equip, hr = hookRing(s.crane), r = L.ring, rest = L.y + CARGO.equip.size[1] + 0.06;
+  if (L.engaged) { const g = Math.hypot(r[0] - hr[0], r[1] - hr[1], r[2] - hr[2]); if (g > ringOff) { ringOff = g; ringOffAt = t.toFixed(2); } }
+  else ringLow = Math.max(ringLow, Math.abs(r[1] - rest));
+  if (r[1] < rest - 1e-6) ringLow = Math.max(ringLow, rest - r[1]);
+  if (prevRing) ringJump = Math.max(ringJump, Math.hypot(...r.map((v, i) => v - prevRing[i])) * 60);
+  prevRing = r;
+}
+ok(ringOff < 0.05, `anel mestre no gancho enquanto engatado (maior desvio ${ringOff.toFixed(3)} m, ${ringOffAt || '-'})`);
+ok(ringLow < 0.01, `anel mestre repousa sobre a carga quando solto e nunca a atravessa (${ringLow.toFixed(3)} m)`);
+ok(ringJump < 8, `anel mestre sem saltos (máx. ${ringJump.toFixed(2)} m/s)`);
+ok(!cargoAt(80).equip.engaged && cargoAt(86).equip.engaged && !cargoAt(92.5).equip.engaged, 'engate do guincho de 84 a 92,5 s');
+// 4.3 reach stacker: do pátio à beira do cais, pousa o módulo no convés; pneus longe da beira; lança dentro do curso
+const st93 = stackerAt(91), st97 = stackerAt(97), B = STACKER.box;
+ok(st93.box.holder === 'stacker' && st97.box.holder === 'deck' && Math.hypot(st97.box.x - B.land[0], st97.box.y - B.land[1], st97.box.z - B.land[2]) < 1e-6 && Math.abs(st97.box.ry - Math.PI / 2) < 1e-6,
+  `módulo da reach stacker ao convés (91 s: ${st93.box.holder}; 97 s: ${st97.box.holder} em ${[st97.box.x, st97.box.y, st97.box.z].map(v => v.toFixed(2))})`);
+let stV = 0, boxV = 0, edge = -99, boomBad = '', prevSt = stackerAt(80);
+for (let t = 80 + 1 / 60; t < 110; t += 1 / 60) {
+  const q = stackerAt(t);
+  stV = Math.max(stV, Math.abs(q.x - prevSt.x) * 60); boxV = Math.max(boxV, Math.hypot(q.box.x - prevSt.box.x, q.box.y - prevSt.box.y) * 60);
+  edge = Math.max(edge, q.x + STACKER.wheelR);
+  if (q.boom.len < STACKER.boom[0] - 1e-6 || q.boom.len > STACKER.boom[1] + 1e-6 || q.boom.angle < -0.05 || q.boom.angle > 0.95) boomBad = `${t.toFixed(2)} s: ${q.boom.len.toFixed(2)} m, ${q.boom.angle.toFixed(2)} rad`;
+  prevSt = q;
+}
+ok(stV < 5 && boxV < 5, `reach stacker a no máximo 5 m/s e módulo a no máximo 5 m/s (${stV.toFixed(2)}; ${boxV.toFixed(2)})`);
+ok(edge < -1.0, `pneus dianteiros a mais de 1 m da beira do cais (frente em x = ${edge.toFixed(2)})`);
+ok(!boomBad, `lança da reach stacker dentro do curso (${STACKER.boom.join('–')} m; 0–0,95 rad) (${boomBad || 'ok'})`);
+// cilindros de elevação (chassi → travessa sob a lança): o curso pedido cabe no cilindro (camisa + haste sobrepostas)
+{
+  const C = STACKER.cyl; let lo = 99, hi = -99, cabHit = '';
+  for (let t = 80; t <= 101; t += 0.02) {
+    const { angle } = stackerAt(t).boom, c = Math.cos(angle), s = Math.sin(angle);
+    const bx = STACKER.pivot[0] + C.at[0] * c - C.at[1] * s, by = STACKER.pivot[1] + C.at[0] * s + C.at[1] * c;
+    const L = Math.hypot(bx - C.mount[0], by - C.mount[1]); lo = Math.min(lo, L); hi = Math.max(hi, L);
+    const xRoof = C.mount[0] + (bx - C.mount[0]) * (STACKER.cab.roof - C.mount[1]) / (by - C.mount[1]);
+    if (xRoof - C.r < STACKER.cab.x[1] + 0.05) cabHit = `${t.toFixed(2)} s: x = ${xRoof.toFixed(2)} no teto`;
+  }
+  ok(lo >= C.body + 0.1 && hi <= C.body + C.rod - 0.3, `curso dos cilindros de elevação cabe na camisa + haste (${lo.toFixed(2)}–${hi.toFixed(2)} m; ${C.body} + ${C.rod})`);
+  ok(!cabHit, `cilindros de elevação passam à frente da cabine (${cabHit || 'ok'})`);
+}
+const fk = [85, 92, 98.9].map(forkliftAt), drop = SPOTS.forkliftDrop;
+ok(fk[0].x < -50 && fk[1].x > fk[0].x && Math.hypot(fk[2].forks[0] - drop[0], fk[2].forks[2] - drop[2]) < 0.8 && fk[2].lift < 0.2,
+  `empilhadeira sai do galpão e deixa o palete no costado (${fk.map(f => f.x.toFixed(1)).join(' → ')}; garfos em ${fk[2].forks.map(v => v.toFixed(1))})`);
+let fkJump = 0; for (let t = 80; t < 110; t += 1 / 60) { const a = forkliftAt(t), b = forkliftAt(t + 1 / 60); fkJump = Math.max(fkJump, Math.hypot(b.x - a.x, b.z - a.z) * 60); }
+ok(fkJump < 6, `empilhadeira a no máximo 6 m/s (${fkJump.toFixed(2)} m/s)`);
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK');
 process.exit(fails ? 1 : 0);

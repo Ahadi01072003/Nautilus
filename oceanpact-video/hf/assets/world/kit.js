@@ -132,6 +132,7 @@ export const group = (...ch) => { const g = new THREE.Group(); ch.flat().forEach
 export function decal(text, w, h, o = {}) {
   const cv = document.createElement('canvas'), px = 512; cv.width = px; cv.height = Math.max(32, Math.round(px * h / w));
   const x = cv.getContext('2d');
+  if (o.bg) { x.fillStyle = o.bg; x.fillRect(0, 0, cv.width, cv.height); }   // etiqueta com fundo
   x.fillStyle = o.color || '#ffffff';
   x.font = `${o.weight || 700} ${Math.round(cv.height * (o.size || 0.62))}px ${o.font || 'Montserrat, Inter, sans-serif'}`;
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, cv.width / 2, cv.height / 2 + 2);

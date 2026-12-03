@@ -580,6 +580,17 @@ function diverModel() {
 
 // auxiliar de mergulho no bote de apoio (Task 9): colete salva-vidas laranja, inclinado para a frente, segurando o umbilical
 // com as duas mãos à frente do corpo (pessoa olhando para +z); hands = pulsos no referencial dela (o umbilical passa por eles)
+// operador sentado (empilhadeira, reach stacker): origem no piso sob o assento, olhando para +z; pelve a 0,5 m, pés à frente,
+// mãos no volante a 0,36 m à frente do tronco. Girar π/2 em y para olhar para +x.
+export function seatedOperator({ helmet = 'white', suit = null } = {}) {
+  const P = person({ suit: suit || { top: MAT.navy() }, helmet, gear: ['oculos'], pelvis: [0, 0.5, 0], pitch: -0.08, headPitch: 0.12,
+    ankles: { l: [0.12, 0.1, 0.42], r: [-0.12, 0.1, 0.4] }, knees: { l: [0.08, 1, 1], r: [-0.08, 1, 1] },
+    foot: { l: { dir: [0, -0.35, 1] }, r: { dir: [0, -0.35, 1] } }, elbows: { l: [0.5, -0.6, -0.2], r: [-0.5, -0.6, -0.2] } });
+  P.group.name = 'operador';
+  P.setHands({ l: P.pts.T(0.17, 0.27, 0.36), r: P.pts.T(-0.17, 0.27, 0.36) });
+  return P.group;
+}
+
 export function tenderRig() {
   const Tn = person({ suit: { top: MAT.navy() }, helmet: 'white', gear: [], pelvis: [0, 0.9, 0], pitch: 0.2, headPitch: 0.3,
     ankles: { l: [0.15, 0.12, 0.12], r: [-0.15, 0.12, -0.14] }, elbows: { l: [0.7, -0.5, -0.2], r: [-0.7, -0.5, -0.2] } });

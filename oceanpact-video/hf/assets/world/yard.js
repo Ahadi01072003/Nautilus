@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import * as K from './kit.js';
 import { mainWarehouse } from './galpoes.js';
 import { crawlerCrane } from './equipment.js';
-import { BUILDINGS, CRANE, QUAY } from './director.js';
+import { BUILDINGS, CRANE, QUAY, forkliftAt } from './director.js';
 
 // pendência 2 do spec: o nome do estaleiro aparece na fachada da oficina 1 (o cliente confirma; desligar aqui)
 export const SHOW_YARD_NAME = true;
@@ -218,12 +218,13 @@ export function yard(tex = {}) {
   // luz das torres ao entardecer: pontuais sem sombra (existem desde o início: nenhum shader recompila)
   const mastLights = masts.map(m => { const l = new THREE.PointLight(0xffe2b8, 0, 90, 1.6); l.position.set(m.position.x + 4, Y0 + 29, m.position.z); group.add(l); return l; });
   // guindaste treliçado sobre esteiras, estacionado de frente para o cais
-  const crane = crawlerCrane({ rig: 'bridle' });
+  const crane = crawlerCrane({ rig: 'none' });   // a lingada do 4.1 é desenhada em handling.js (segue a carga)
   crane.group.position.set(...CRANE.pos); group.add(crane.group);
 
   function update(s) {
     crane.set({ slew: s.crane.slew, boom: s.crane.luff, drop: s.crane.drop ?? 14, sway: s.crane.sway ?? 0 });
     crane.beacon?.userData.blink?.(s.t, 0.37, s.dusk);
+    warehouse.setDoors(0, forkliftAt(s.t).door);   // portão leste abre para a empilhadeira do 4.4
     const night = K.smooth((s.dusk - 0.35) / 0.5);
     mastLights.forEach((l, i) => { l.intensity = 900 * K.smooth((night * 1.5 - i * 0.12) / 0.4); });
   }

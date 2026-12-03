@@ -1111,3 +1111,299 @@ export function reelDriver(opts = {}) {
   g.userData.setLoaded = (on) => { reel.visible = !!on; payout.visible = !!on; };
   return g;
 }
+
+// =====================================================================================================
+// Movimentação (4.1–4.4): guincho de convés, lingada viva, módulo conteinerizado de 20 pés, reach stacker,
+// empilhadeira contrabalançada e palete de sobressalentes. Origens no chão; +x = frente / comprimento.
+// =====================================================================================================
+const HM = () => ({
+  yel: K.mat(0xe2a400, { tri: 'painted', rough: 0.48, metal: 0.3, aS: 0.14, nS: 0.28, rS: 0.35 }),
+  dark: K.mat(0x2a2f35, { tri: 'painted', rough: 0.62, metal: 0.42, aS: 0.32, nS: 0.4 }),
+  black: K.mat(0x16181b, { rough: 0.7, metal: 0.25 }),
+  steel: K.mat(0x9aa4ae, { rough: 0.35, metal: 0.85 }),
+  chrome: K.mat(0xd8dde2, { rough: 0.14, metal: 0.95 }),
+  rope: K.mat(0x77736a, { rough: 0.5, metal: 0.65 }),
+  tyre: K.mat(0x141518, { rough: 0.92 }),
+  rim: K.mat(0xc9c4b5, { rough: 0.45, metal: 0.5 }),
+  glass: K.mat(0x1a2a36, { rough: 0.05, metal: 0.85, emissive: 0xffd9a0, ei: 0, night: 0.5 }),
+  lamp: K.mat(0xe6ecef, { rough: 0.1, metal: 0.6, emissive: 0xfff1d0, ei: 0.2, night: 3 }),
+  tail: K.mat(0xb3121b, { emissive: 0xff2010, ei: 0.2, night: 2.5, rough: 0.3 }),
+  amber: K.mat(0xd98a0b, { emissive: 0xffa000, ei: 0.3, night: 2, rough: 0.3 }),
+  rubber: K.mat(0x121314, { rough: 0.9 }),
+});
+
+// guincho de convés (1,7 × 1,25 × 1,3 m): tambor no eixo x entre duas laterais, protetor curvo por cima (onde o anel mestre
+// descansa), motor hidráulico e redutor em +x, freio de cinta em −x, base de vigas I com 4 olhais de içamento nos cantos
+export const WINCH_PADEYES = [[0.8, 0.22, 0.56], [0.8, 0.22, -0.56], [-0.8, 0.22, 0.56], [-0.8, 0.22, -0.56]];
+export function deckWinch() {
+  const g = new THREE.Group(), B = new Batch(), C = HM(), DY = 0.72;   // DY: eixo do tambor
+  const paint = K.mat(0x1f6fa8, { tri: 'painted', rough: 0.45, metal: 0.3, aS: 0.1, nS: 0.14, rS: 0.3 });   // azul de máquina de convés
+  const guardM = K.mat(0x1f6fa8, { tri: 'painted', rough: 0.5, metal: 0.3, aS: 0.16, nS: 0.2, side: THREE.DoubleSide });
+  [-0.55, 0.55].forEach(z => { B.box(C.dark, 0, 0.015, z, 1.7, 0.03, 0.2); B.box(C.dark, 0, 0.095, z, 1.7, 0.13, 0.024); B.box(C.dark, 0, 0.175, z, 1.7, 0.03, 0.2); });
+  [-0.8, -0.27, 0.27, 0.8].forEach(x => B.box(C.dark, x, 0.095, 0, 0.1, 0.13, 1.06));
+  [-0.7, -0.35, 0.35, 0.7].forEach(x => [-0.55, 0.55].forEach(z => [-0.06, 0.06].forEach(dz => B.cylY(C.steel, x, 0.2, z + dz, 0.02, 0.03, 8))));
+  const side = [[-0.48, 0.19], [0.48, 0.19], [0.44, 0.95], [0.26, 1.25], [-0.26, 1.25], [-0.44, 0.95]];
+  [-0.47, 0.47].forEach(x => { const m = extrudeXY(side, 0.05, paint, { bevel: 0.012 }); m.rotation.y = HALF; m.position.x = x; g.add(m); });
+  B.box(paint, 0, 0.21, 0, 0.9, 0.04, 0.86);
+  // tambor com cabo enrolado (camada + espiras), flanges, eixo e mancais
+  B.cylX(paint, 0, DY, 0, 0.25, 0.86, 24);
+  B.cylX(C.rope, 0, DY, 0, 0.35, 0.78, 28);
+  const turn = cached('wTurn2', () => new THREE.TorusGeometry(0.353, 0.016, 5, 28));
+  for (let i = 0; i < 13; i++) B.at(turn, C.rope, -0.37 + i * 0.0617, DY, 0, 1, 1, 1, 0, HALF, 0);
+  [-0.42, 0.42].forEach(x => { B.cylX(paint, x, DY, 0, 0.46, 0.035, 28); B.cylX(C.steel, x * 1.16, DY, 0, 0.07, 0.12, 12); });
+  B.tube(C.rope, V(0.12, DY - 0.3, 0.2), V(0.18, 0.22, 0.6), 0.016);   // ponta do cabo saindo por baixo, presa na base
+  // protetor curvo sobre o tambor (topo em 1,25)
+  B.at(cached('wGuard', () => new THREE.CylinderGeometry(0.53, 0.53, 0.89, 22, 1, true, -PI * 0.3, PI * 0.6).rotateX(-HALF).rotateY(HALF)), guardM, 0, DY, 0);
+  [-0.3, 0, 0.3].forEach(x => B.at(cached('wGuardRib', () => new THREE.TorusGeometry(0.54, 0.012, 4, 16, PI * 0.6).rotateZ(PI * 0.2).rotateY(HALF)), C.dark, x, DY, 0));
+  // redutor, motor hidráulico e mangueiras (+x)
+  place(g, rbox(0.24, 0.5, 0.5, 0.04, paint), 0.64, DY, 0);
+  B.cylX(C.steel, 0.86, DY, 0.0, 0.12, 0.22, 16); B.cylX(C.dark, 0.98, DY, 0, 0.08, 0.04, 12);
+  [-0.07, 0.07].forEach(z => B.tube(C.black, V(0.92, DY + 0.08, z), V(0.95, 0.24, z * 3), 0.022, 6));
+  // freio de cinta e cilindro do freio (−x)
+  B.at(cached('wBand2', () => new THREE.TorusGeometry(0.47, 0.025, 5, 24, PI * 1.4)), C.black, -0.42, DY, 0, 1, 1, 1, 0, HALF, -0.2);
+  B.tube(C.steel, V(-0.62, 0.25, 0.32), V(-0.62, 0.62, 0.42), 0.035); B.box(C.dark, -0.64, 0.22, 0.32, 0.14, 0.06, 0.14);
+  // olhais e plaqueta
+  WINCH_PADEYES.forEach(([x, y, z]) => { B.box(paint, x, y + 0.02, z, 0.16, 0.12, 0.025); B.cylZ(C.steel, x, y + 0.04, z, 0.025, 0.05, 8); });
+  const plate = K.decal('SWL 10 t', 0.3, 0.1, { color: '#f2f2f2', size: 0.6, weight: 700, bg: '#14476e' }); plate.position.set(0.497, 0.5, 0); plate.rotation.y = HALF; plate.userData.noEdges = true; g.add(plate);
+  g.add(proxyBox(1.7, 1.25, 1.3, 0, 0.625, 0));
+  B.build(g); flatten(g);
+  return g;
+}
+
+// lingada de 4 pernas viva: anel mestre + pernas de cabo de aço com manilhas nos olhais. set(ring, k): ring no referencial da
+// carga; k = 1 esticada (anel em pé no gancho, pernas retas) … 0 frouxa (anel deitado sobre o protetor, pernas caídas pelos
+// cantos do guincho até os olhais)
+export function slingSet(padeyes, topY) {
+  const g = new THREE.Group(), C = HM(), N = 6;
+  const ring = mesh(cached('slRing', () => new THREE.TorusGeometry(0.17, 0.04, 8, 20)), C.steel, true); ring.userData.keep = true; g.add(ring);
+  const legs = padeyes.map(() => Array.from({ length: N }, () => { const r = liveRod(C.rope, 0.022); g.add(r); return r; }));
+  const shackle = cached('slShk', () => new THREE.TorusGeometry(0.06, 0.016, 6, 12, PI * 1.3));
+  padeyes.forEach(([x, y, z]) => { const s = mesh(shackle, C.steel, true); s.position.set(x, y + 0.1, z); s.rotation.set(0, Math.atan2(z, -x), 0); g.add(s); });
+  const a = V(), b = V(), e = V(), p = V(), q = V(), s1 = V(), s2 = V();
+  function set(r, k) {
+    k = Math.min(1, Math.max(0, k));
+    ring.position.set(...r); ring.rotation.set(HALF * (1 - k), Math.atan2(r[2], r[0]), 0);
+    padeyes.forEach(([x, y, z], i) => {
+      const h = Math.hypot(x, z);
+      a.set(r[0] + (1 - k) * 0.15 * x / h, r[1] - 0.14 * k, r[2] + (1 - k) * 0.15 * z / h); b.set(x, y + 0.14, z);
+      e.set(x * 0.6, topY - 0.2, z * 0.75);   // canto por onde a perna frouxa escorrega
+      const la = a.distanceTo(e), lb = e.distanceTo(b), lt = la + lb;
+      const pt = (u, o) => {
+        o.lerpVectors(a, b, u);                                                     // perna esticada
+        const d = u * lt; if (d < la) s1.lerpVectors(a, e, d / la); else s1.lerpVectors(e, b, (d - la) / lb);   // perna frouxa
+        return o.lerp(s1, 1 - k);
+      };
+      for (let j = 0; j < N; j++) spanTo(legs[i][j], pt(j / N, p), pt((j + 1) / N, q));
+    });
+  }
+  return { group: g, set };
+}
+
+// módulo conteinerizado de 20 pés (6,06 × 2,59 × 2,44 m): x = comprimento, portas em −x, porta de pessoal e venezianas na
+// lateral, cantos ISO (onde o spreader trava), marca OCEANPACT
+export const BOX20 = [6.06, 2.59, 2.44];
+export function containerModule() {
+  const g = new THREE.Group(), B = new Batch(), C = HM(), [L, H, W] = BOX20;
+  const body = K.mat(0x01435d, { tri: 'container', rough: 0.55, metal: 0.35, aS: 0.4, nS: 1.1 });
+  const box = K.box(L - 0.2, H - 0.2, W - 0.06, body); box.position.y = H / 2; g.add(box);
+  // quadro: colunas, longarinas e cantos ISO (com furos ovais escuros)
+  [-1, 1].forEach(a => [-1, 1].forEach(b => B.box(C.dark, a * (L / 2 - 0.09), H / 2, b * (W / 2 - 0.09), 0.18, H - 0.3, 0.18)));
+  [0.085, H - 0.085].forEach(y => { [-1, 1].forEach(b => B.box(C.dark, 0, y, b * (W / 2 - 0.08), L - 0.3, 0.17, 0.16)); [-1, 1].forEach(a => B.box(C.dark, a * (L / 2 - 0.08), y, 0, 0.16, 0.17, W - 0.3)); });
+  [-1, 1].forEach(a => [-1, 1].forEach(b => [0.09, H - 0.09].forEach(y => { B.box(C.dark, a * (L / 2 - 0.09), y, b * (W / 2 - 0.09), 0.18, 0.18, 0.18); B.box(C.black, a * (L / 2 - 0.09), y + (y > 1 ? 0.091 : -0.091), b * (W / 2 - 0.09), 0.1, 0.005, 0.05); })));
+  // portas (−x): duas folhas, 4 barras de travamento com manoplas, dobradiças
+  B.box(body, -L / 2 + 0.02, H / 2, 0, 0.04, H - 0.32, W - 0.32);
+  B.box(C.dark, -L / 2, H / 2, 0, 0.02, H - 0.34, 0.03);
+  [-0.85, -0.3, 0.3, 0.85].forEach(z => { B.cylY(C.steel, -L / 2 - 0.04, H / 2, z, 0.022, H - 0.4, 8); B.box(C.steel, -L / 2 - 0.08, 1.05, z + 0.08, 0.04, 0.04, 0.2); B.box(C.steel, -L / 2 - 0.05, 1.05, z + 0.17, 0.06, 0.12, 0.03); });
+  [-1, 1].forEach(b => [0.45, 1.3, 2.15].forEach(y => B.box(C.steel, -L / 2 - 0.02, y, b * 1.12, 0.05, 0.14, 0.06)));
+  // lateral +z: porta de pessoal, venezianas, placa de dados, bolsões de empilhadeira
+  B.box(C.steel, 1.4, 1.1, W / 2 - 0.02, 0.9, 2.0, 0.03); B.box(C.dark, 1.4, 1.1, W / 2, 0.86, 1.96, 0.012); B.box(C.steel, 1.05, 1.05, W / 2 + 0.03, 0.04, 0.16, 0.04);
+  for (let k = 0; k < 7; k++) B.box(C.dark, -0.6, 1.6 + k * 0.08, W / 2 + 0.01, 0.9, 0.02, 0.04, -0.6, 0, 0);
+  B.box(C.steel, -0.6, 1.85, W / 2 - 0.01, 0.96, 0.66, 0.02);
+  [-1.0, 1.0].forEach(x => [-1, 1].forEach(b => B.box(C.black, x, 0.1, b * (W / 2 - 0.01), 0.36, 0.11, 0.02)));
+  const tag = K.decal('OCEANPACT', 2.4, 0.42, { color: '#f4f6f6', size: 0.8, weight: 800 }); tag.position.set(-1.9, 1.9, W / 2 + 0.02); tag.userData.noEdges = true; g.add(tag);
+  const tag2 = K.decal('OCEANPACT', 2.4, 0.42, { color: '#f4f6f6', size: 0.8, weight: 800 }); tag2.position.set(1.9, 1.9, -W / 2 - 0.02); tag2.rotation.y = PI; tag2.userData.noEdges = true; g.add(tag2);
+  const data = K.decal('MÓDULO ROV · MGW 24 t', 0.9, 0.12, { color: '#f4f6f6', size: 0.42, weight: 600 }); data.position.set(-2.6, 0.55, W / 2 + 0.02); data.userData.noEdges = true; g.add(data);
+  g.add(proxyBox(L, H, W, 0, H / 2, 0));
+  B.build(g); flatten(g);
+  return g;
+}
+
+// reach stacker (≈ 11 m, 4,2 m de largura): eixo dianteiro de tração com rodado duplo em x = 0, eixo traseiro direcional em
+// x = −6; contrapeso traseiro, capô do motor, cabine central sob a lança, torres do pivô em (−5,6; 4,0). Lança telescópica em
+// duas seções com dois cilindros de elevação; rotator pendente sob a cabeça e spreader de 20 pés (eixo longo em z local).
+// D = STACKER do diretor (pivot, hang, wheelR, cyl, cab). set({ angle, len, spreader: [x, y] (base do spreader no referencial
+// da máquina), twist, t, dusk })
+export function reachStacker(D, { operator = null } = {}) {
+  const g = new THREE.Group(), B = new Batch(), C = HM();
+  const body = K.mat(0xd9a300, { tri: 'painted', rough: 0.46, metal: 0.3, aS: 0.08, nS: 0.12, rS: 0.38 });
+  const glassT = K.mat(0x9db4c2, { rough: 0.04, metal: 0.25, opacity: 0.3 });   // vidro da cabine (o operador aparece)
+  const R = D.wheelR, [PX, PY] = D.pivot, CY = D.cyl;
+  // rodas: dianteiras duplas (tração), traseiras simples (direção)
+  const tG = tyreG(R, 0.6, 20), rG = rimG(0.5, 0.56, 16);
+  [[0, 1.28], [0, 1.92], [0, -1.28], [0, -1.92], [-6, 1.55], [-6, -1.55]].forEach(([x, z]) => { B.at(tG, C.tyre, x, R, z); B.at(rG, C.rim, x, R, z + (z > 0 ? 0.01 : -0.01), 1, 1, 1, 0, z > 0 ? 0 : PI, 0); });
+  B.cylZ(C.dark, 0, R, 0, 0.2, 2.9, 14); place(g, rbox(0.7, 0.6, 0.8, 0.08, C.dark), 0, R, 0);
+  B.box(C.dark, -6, R + 0.1, 0, 0.3, 0.28, 2.6); [-1.55, 1.55].forEach(z => B.cylY(C.dark, -6, R + 0.3, z * 0.82, 0.12, 0.4, 10));
+  // chassi, para-lamas, degraus
+  place(g, rbox(8.1, 0.9, 1.4, 0.08, body), -3.3, 1.25, 0);
+  [-1, 1].forEach(s => {
+    B.box(C.dark, -3.0, 1.0, s * 0.8, 6.4, 0.32, 0.12);
+    const fend = [...arcPts(0, R, R + 0.2, PI * 0.95, PI * 0.05, 14), ...arcPts(0, R, R + 0.32, PI * 0.05, PI * 0.95, 14)];
+    g.add(extrudeXY(fend, 1.45, C.dark, { z: s * 1.6, bevel: 0.02, edges: false }));
+    const rf = [...arcPts(-6, R, R + 0.18, PI * 0.95, PI * 0.05, 12), ...arcPts(-6, R, R + 0.3, PI * 0.05, PI * 0.95, 12)];
+    g.add(extrudeXY(rf, 0.8, C.dark, { z: s * 1.55, bevel: 0.02, edges: false }));
+    [0.55, 0.95, 1.35].forEach((y, k) => B.box(C.steel, -1.6 - k * 0.05, y, s * 0.98, 0.42, 0.04, 0.26));
+  });
+  place(g, rbox(0.4, 0.5, 2.6, 0.06, C.dark), 1.05, 1.05, 0);   // para-choque dianteiro
+  [-1, 1].forEach(s => { B.box(C.dark, CY.mount[0], CY.mount[1] - 0.05, s * CY.z, 0.5, 0.2, 0.42); [-1, 1].forEach(k => B.box(C.dark, CY.mount[0], CY.mount[1] + 0.08, s * (CY.z + k * 0.13), 0.3, 0.3, 0.04)); B.cylZ(C.steel, CY.mount[0], CY.mount[1] + 0.1, s * CY.z, 0.05, 0.34, 8); });
+  // capô do motor com grelhas, escapamento, tanque hidráulico
+  place(g, rbox(3.3, 1.0, 2.3, 0.12, body), -5.05, 2.15, 0);
+  [-1, 1].forEach(s => { for (let k = 0; k < 9; k++) B.box(C.black, -6.2 + k * 0.28, 2.15, s * 1.155, 0.16, 0.6, 0.02); });
+  B.tube(C.dark, V(-3.9, 2.6, -0.95), V(-3.9, 3.7, -0.95), 0.08, 10); B.cylY(C.black, -3.9, 3.72, -0.95, 0.09, 0.06, 10);
+  place(g, rbox(1.1, 0.8, 0.5, 0.05, body), -3.0, 2.05, 1.0);
+  // contrapeso
+  place(g, rbox(1.6, 2.05, 3.3, 0.16, body), -7.5, 1.58, 0);
+  B.box(C.dark, -7.5, 0.62, 0, 1.64, 0.14, 3.34);   // faixa inferior do contrapeso
+  const hz = hazardPlate(3.0, 0.3); hz.position.set(-8.31, 0.85, 0); hz.rotation.y = -HALF; g.add(hz);
+  [-1.3, 1.3].forEach(z => { B.box(C.tail, -8.31, 1.6, z, 0.03, 0.18, 0.32); B.box(C.amber, -8.31, 1.85, z, 0.03, 0.12, 0.32); });
+  // torres do pivô
+  const tower = [[-6.4, 1.6], [-4.6, 1.6], [-5.2, 4.25], [-6.0, 4.25]];
+  [-0.6, 0.6].forEach(z => g.add(extrudeXY(tower, 0.12, body, { z, bevel: 0.02 })));
+  B.cylZ(C.steel, PX, PY, 0, 0.16, 1.5, 14);
+  // cabine (vidros em todo o perímetro, teto, porta, assento) sob a lança
+  const [cx0, cx1] = D.cab.x, cy0 = 1.75, cy1 = D.cab.roof - 0.12, cz = 0.75;
+  [[cx0, -cz], [cx0, cz], [cx1, -cz], [cx1, cz]].forEach(([x, z]) => B.box(C.dark, x, (cy0 + cy1) / 2, z, 0.07, cy1 - cy0, 0.07));
+  place(g, rbox(cx1 - cx0 + 0.16, 0.12, 2 * cz + 0.16, 0.04, C.dark), (cx0 + cx1) / 2, cy1 + 0.04, 0);
+  B.box(C.dark, (cx0 + cx1) / 2, cy0 + 0.05, 0, cx1 - cx0 + 0.1, 0.1, 2 * cz + 0.1);
+  B.box(glassT, cx1 + 0.01, (cy0 + cy1) / 2 + 0.15, 0, 0.02, cy1 - cy0 - 0.45, 2 * cz - 0.08);
+  B.box(glassT, cx0 - 0.01, (cy0 + cy1) / 2 + 0.2, 0, 0.02, cy1 - cy0 - 0.6, 2 * cz - 0.08);
+  [-1, 1].forEach(s => B.box(glassT, (cx0 + cx1) / 2, (cy0 + cy1) / 2 + 0.1, s * (cz + 0.01), cx1 - cx0 - 0.08, cy1 - cy0 - 0.35, 0.02));
+  B.box(C.dark, (cx0 + cx1) / 2, cy0 + 0.35, -cz + 0.02, cx1 - cx0 - 0.1, 0.5, 0.03); B.box(C.dark, (cx0 + cx1) / 2, cy0 + 0.35, cz - 0.02, cx1 - cx0 - 0.1, 0.5, 0.03);   // painéis baixos
+  B.box(C.steel, -1.85, 2.6, cz + 0.04, 0.03, 0.18, 0.04);   // maçaneta
+  B.box(C.black, cx1 + 0.03, cy1 - 0.25, 0, 0.02, 0.04, 1.2);   // limpador
+  [-1, 1].forEach(s => { B.tube(C.black, V(cx1 - 0.1, cy1 - 0.2, s * cz), V(cx1 + 0.3, cy1 - 0.1, s * (cz + 0.35)), 0.02); place(g, rbox(0.06, 0.32, 0.2, 0.02, C.black, { edges: false }), cx1 + 0.32, cy1 - 0.3, s * (cz + 0.38)); });
+  B.box(C.lamp, cx1 + 0.02, cy1 + 0.12, 0.5, 0.06, 0.1, 0.2); B.box(C.lamp, cx1 + 0.02, cy1 + 0.12, -0.5, 0.06, 0.1, 0.2);
+  [-1, 1].forEach(s => B.box(C.lamp, 1.2, 1.35, s * 1.0, 0.04, 0.14, 0.3));
+  B.box(C.dark, -2.05, 2.08, 0, 0.5, 0.36, 0.5); B.box(C.dark, -2.32, 2.55, 0, 0.1, 0.62, 0.5);   // assento (topo 2,26)
+  B.box(C.dark, -1.05, 2.05, 0, 0.3, 0.5, 1.2);   // painel
+  B.tube(C.black, V(-1.15, 2.2, 0), V(-1.55, 2.6, 0), 0.03); B.at(cached('stWheel', () => new THREE.TorusGeometry(0.17, 0.02, 6, 18)), C.black, -1.58, 2.63, 0, 1, 1, 1, 0, HALF, -0.75);
+  if (operator) { operator.position.set(-1.98, 1.84, 0); operator.rotation.y = HALF; g.add(operator); }
+  const beac = beacon(0xffa000); beac.position.set(-1.8, cy1 + 0.1, 0.55); g.add(beac);
+  // mangueiras do chassi até a lança
+  [-0.2, 0.2].forEach(z => B.tube(C.black, V(-4.2, 2.65, z), V(-5.4, 3.9, z), 0.03, 6));
+  g.add(proxyBox(9.6, 2.2, 4.2, -3.7, 1.5, 0));
+  B.build(g); flatten(g);
+
+  // ---------- partes vivas: lança, cilindros, rotator e spreader ----------
+  const boom = new THREE.Group(); boom.position.set(PX, PY, 0); g.add(boom);
+  const BB = new Batch();
+  place(boom, rbox(8.8, 0.92, 0.74, 0.05, body), 4.2, 0, 0);
+  BB.cylZ(C.steel, 0, 0, 0, 0.3, 0.86, 16);
+  // travessa dos cilindros sob a lança, com orelhas
+  BB.cylZ(C.steel, CY.at[0], CY.at[1], 0, 0.09, 2 * CY.z + 0.3, 12);
+  [-1, 1].forEach(s => { BB.box(body, CY.at[0], CY.at[1] + 0.3, s * 0.33, 0.6, 0.62, 0.06); [-1, 1].forEach(k => BB.box(body, CY.at[0], CY.at[1] + 0.05, s * (CY.z + k * 0.11), 0.36, 0.3, 0.04)); });
+  [-0.12, 0.12].forEach(z => BB.tube(C.black, V(0.4, 0.5, z), V(8.4, 0.5, z), 0.028, 6));
+  BB.box(C.dark, 8.62, 0, 0, 0.06, 0.96, 0.78);
+  BB.build(boom);
+  const inner = new THREE.Group(); boom.add(inner);
+  const BI = new Batch();
+  place(inner, rbox(7.4, 0.74, 0.58, 0.04, body), -3.7, 0, 0);
+  BI.box(C.dark, -0.1, -0.1, 0, 0.5, 0.9, 0.76); BI.cylZ(C.steel, 0, -0.4, 0, 0.12, 0.9, 12);
+  BI.build(inner);
+  const cyls = [-1, 1].map(() => { const h = hydCyl(C.dark, C.chrome, CY.r, CY.r * 0.68, CY.body, CY.rod); g.add(h.grp); return h; });
+  const rot = new THREE.Group(); g.add(rot);
+  const BR = new Batch(), hang = D.hang;
+  BR.box(C.dark, 0, -0.45, 0, 0.36, 0.7, 0.36); BR.cylY(C.steel, 0, -0.9, 0, 0.5, 0.16, 20); BR.box(C.dark, 0, -1.02, 0, 1.0, 0.1, 1.2);
+  BR.build(rot);
+  const spr = new THREE.Group(); rot.add(spr); spr.position.y = -hang;
+  const BS = new Batch(), sy = K.mat(0xe8b100, { tri: 'painted', rough: 0.5, metal: 0.3, aS: 0.2, nS: 0.3 });
+  BS.box(C.dark, 0, 0.28, 0, 0.56, 0.42, 5.9); [-1, 1].forEach(s => { BS.box(sy, 0, 0.22, s * 2.95, 2.36, 0.3, 0.3); BS.box(C.black, 0, 0.08, s * 2.95, 2.4, 0.06, 0.24); });
+  [-1, 1].forEach(a => [-1, 1].forEach(b => { BS.box(C.dark, a * 1.13, 0.06, b * 2.97, 0.22, 0.12, 0.22); BS.cylY(C.steel, a * 1.13, -0.03, b * 2.97, 0.05, 0.08, 8); }));
+  [-1, 1].forEach(s => BS.tube(C.black, V(0, 0.5, s * 0.3), V(0, 0.5, s * 2.6), 0.03, 6));
+  BS.build(spr);
+  const lockLamp = [-1, 1].map(s => { const m = mesh(cached('lkLamp', () => new THREE.SphereGeometry(0.05, 8, 6)), K.mat(0x30ff6a, { emissive: 0x30ff6a, ei: 3, rough: 0.3 }), true); m.position.set(0.3, 0.45, s * 2.95); spr.add(m); return m; });
+  const lampOn = K.mat(0x30ff6a, { emissive: 0x30ff6a, ei: 3, rough: 0.3 }), lampOff = K.mat(0xff5a2a, { emissive: 0xff5a2a, ei: 3, rough: 0.3 });
+  const a = V(), b = V(), mnt = [-1, 1].map(s => V(CY.mount[0], CY.mount[1], s * CY.z));
+  function set({ angle, len, spreader, twist = 1, t = 0, dusk = 0 }) {
+    boom.rotation.z = angle; inner.position.x = len;
+    boom.updateMatrixWorld(true); g.updateMatrixWorld(true);
+    cyls.forEach((c, i) => { b.set(CY.at[0], CY.at[1], mnt[i].z).applyMatrix4(boom.matrix); c.set(a.copy(mnt[i]), b); });
+    rot.position.set(PX + len * Math.cos(angle), PY + len * Math.sin(angle), 0);
+    spr.position.set(spreader[0] - rot.position.x, spreader[1] - rot.position.y, 0);
+    lockLamp.forEach(m => { m.material = twist > 0.5 ? lampOn : lampOff; });
+    beac.userData.blink?.(t, 0.41, dusk);
+  }
+  set({ angle: 0.09, len: 9.0, spreader: [3.4, 3.2] });
+  return { group: g, set };
+}
+
+// empilhadeira contrabalançada (3 t): origem no chão, no meio do entre-eixos (1,5 m); torre em x = 1,0; garfos de 1,2 m;
+// contrapeso com OCEANPACT LOG; giroflex e "blue spot" no chão à frente. set({ lift, t, dusk })
+export function forkliftTruck({ operator = null } = {}) {
+  const g = new THREE.Group(), B = new Batch(), C = HM();
+  const body = K.mat(0xe8a300, { tri: 'painted', rough: 0.42, metal: 0.25, aS: 0.08, nS: 0.12, rS: 0.4 });
+  const fG = tyreG(0.36, 0.26, 16), rG = tyreG(0.29, 0.2, 14), fR = rimG(0.22, 0.24, 12), rR = rimG(0.17, 0.18, 12);
+  [-1, 1].forEach(s => { B.at(fG, C.tyre, 0.75, 0.36, s * 0.5); B.at(fR, C.rim, 0.75, 0.36, s * 0.51, 1, 1, 1, 0, s > 0 ? 0 : PI, 0); B.at(rG, C.tyre, -0.75, 0.29, s * 0.46); B.at(rR, C.rim, -0.75, 0.29, s * 0.47, 1, 1, 1, 0, s > 0 ? 0 : PI, 0); });
+  // chassi, para-lamas, degrau, capô, contrapeso
+  place(g, rbox(2.0, 0.5, 1.06, 0.06, C.dark), -0.1, 0.5, 0);
+  [-1, 1].forEach(s => { g.add(extrudeXY([...arcPts(0.75, 0.36, 0.44, PI, 0, 10), [1.19, 0.86], [0.31, 0.86]], 0.3, body, { z: s * 0.5, bevel: 0.015, edges: false })); B.box(C.black, 0.25, 0.42, s * 0.56, 0.4, 0.05, 0.16); });
+  place(g, rbox(0.85, 0.36, 1.06, 0.08, body), -0.56, 0.93, 0);   // capô do motor (o assento vai em cima)
+  B.box(C.black, 0.17, 0.79, 0, 0.66, 0.04, 0.9);   // piso do operador
+  place(g, rbox(0.62, 0.95, 1.12, 0.18, body), -1.12, 0.78, 0);
+  place(g, rbox(0.25, 0.5, 1.0, 0.1, body), -1.4, 0.56, 0);
+  const logo = K.decal('OCEANPACT LOG', 0.9, 0.13, { color: '#14313f', size: 0.7, weight: 800 }); logo.position.set(-1.435, 0.95, 0); logo.rotation.y = -HALF; logo.userData.noEdges = true; g.add(logo);
+  [-1, 1].forEach(s => { const l2 = K.decal('OCEANPACT LOG', 0.55, 0.08, { color: '#14313f', size: 0.7, weight: 800 }); l2.position.set(-1.05, 0.95, s * 0.565); l2.rotation.y = s > 0 ? 0 : PI; l2.userData.noEdges = true; g.add(l2); });
+  [-1, 1].forEach(s => { B.box(C.tail, -1.44, 1.15, s * 0.42, 0.03, 0.08, 0.12); B.box(C.amber, -1.44, 1.05, s * 0.42, 0.03, 0.06, 0.12); });
+  // assento, volante, painel, alavancas
+  B.box(C.black, -0.5, 1.17, 0, 0.45, 0.12, 0.48); B.box(C.black, -0.71, 1.45, 0, 0.1, 0.5, 0.46);   // assento (topo 1,23)
+  B.box(C.dark, 0.42, 1.0, 0, 0.16, 0.42, 0.8);   // painel
+  B.tube(C.black, V(0.38, 1.15, 0), V(0.0, 1.52, 0), 0.03); B.at(cached('flWheel', () => new THREE.TorusGeometry(0.15, 0.018, 6, 18)), C.black, -0.04, 1.55, 0, 1, 1, 1, 0, HALF, 0.75);
+  [-0.12, -0.04, 0.04].forEach(z => B.tube(C.black, V(0.44, 1.2, 0.25 + z), V(0.36, 1.45, 0.25 + z), 0.012));
+  if (operator) { operator.position.set(-0.46, 0.78, 0); operator.rotation.y = HALF; g.add(operator); }
+  // protetor do operador (4 colunas, teto em grelha), faróis
+  [[0.52, 0.48, 0.9], [0.52, -0.48, 0.9], [-0.98, 0.45, 1.25], [-0.98, -0.45, 1.25]].forEach(([x, z, y0]) => B.box(C.black, x, (y0 + 2.3) / 2, z, 0.07, 2.3 - y0, 0.07));
+  B.box(C.black, -0.23, 2.3, 0.47, 1.6, 0.06, 0.06); B.box(C.black, -0.23, 2.3, -0.47, 1.6, 0.06, 0.06);
+  for (let k = 0; k < 7; k++) B.box(C.black, 0.5 - k * 0.24, 2.31, 0, 0.05, 0.04, 0.96);
+  [-1, 1].forEach(s => B.box(C.lamp, 0.56, 2.18, s * 0.44, 0.05, 0.1, 0.1));
+  const beac = beacon(0xffa000); beac.position.set(-0.85, 2.36, 0.3); beac.scale.setScalar(0.7); g.add(beac);
+  // torre (fixa) e cilindro de elevação
+  [-0.36, 0.36].forEach(z => { B.box(C.dark, 1.0, 1.15, z, 0.1, 2.1, 0.07); B.box(C.dark, 1.0, 1.15, z * 0.82, 0.08, 2.08, 0.05); });
+  B.box(C.dark, 1.0, 2.17, 0, 0.1, 0.1, 0.78); B.box(C.dark, 1.0, 0.18, 0, 0.12, 0.12, 0.78);
+  B.cylY(C.chrome, 0.95, 1.1, 0, 0.05, 1.9, 10);
+  [-0.12, 0.12].forEach(z => B.cylY(C.black, 1.04, 1.2, z, 0.012, 1.9, 6));
+  B.tube(C.dark, V(0.62, 0.62, 0.2), V(0.95, 0.45, 0.3), 0.04);   // pivô de inclinação
+  g.add(proxyBox(2.9, 2.33, 1.12, -0.25, 1.165, 0));
+  B.build(g); flatten(g);
+  // carro porta-garfos (sobe com lift): placa, encosto em grelha, 2 garfos em L
+  const car = new THREE.Group(); g.add(car);
+  const BC = new Batch();
+  BC.box(C.dark, 1.1, 0.25, 0, 0.06, 0.4, 0.98); for (let k = 0; k < 5; k++) BC.box(C.dark, 1.1, 0.55 + k * 0.16, 0, 0.04, 0.03, 0.96);
+  [-0.47, 0.47].forEach(z => BC.box(C.dark, 1.1, 0.85, z, 0.04, 1.1, 0.04));
+  [-0.3, 0.3].forEach(z => { BC.box(C.steel, 1.17, 0.3, z, 0.05, 0.6, 0.12); BC.box(C.steel, 1.77, 0.03, z, 1.2, 0.045, 0.12); });
+  BC.build(car);
+  // blue spot: elipse azul no chão, 3,2 m à frente
+  const spotM = new THREE.MeshBasicMaterial({ color: 0x2f7bff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const spot = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), spotM); spot.rotation.x = -HALF; spot.scale.set(1.6, 1, 1); spot.position.set(3.2, 0.02, 0); spot.userData.noEdges = true; g.add(spot);
+  B.box(K.mat(0x2f7bff, { emissive: 0x2f7bff, ei: 4, rough: 0.3 }), 0.56, 2.13, 0, 0.04, 0.06, 0.08); B.build(g);
+  function set({ lift = 0, t = 0, dusk = 0, moving = 1 }) { car.position.y = lift; spotM.opacity = 0.6 * moving; spot.visible = moving > 0.02; beac.userData.blink?.(t, 0.33, dusk); }
+  return { group: g, set };
+}
+
+// palete PBR (1,2 × 1,0 m) com caixas de sobressalentes envoltas em filme e cintadas; origem na base
+export function sparesPallet() {
+  const g = new THREE.Group(), B = new Batch();
+  const wood = K.mat(0xb48a58, { rough: 0.85 }), ply = K.mat(0xc79f6a, { rough: 0.8 }), card = K.mat(0xa77d4e, { rough: 0.9 }), strap = K.mat(0x16181b, { rough: 0.6 });
+  [-0.45, 0, 0.45].forEach(z => B.box(wood, 0, 0.06, z, 1.2, 0.1, 0.1));
+  for (let k = 0; k < 7; k++) B.box(wood, -0.54 + k * 0.18, 0.125, 0, 0.12, 0.024, 1.0);
+  [-0.54, 0, 0.54].forEach(x => B.box(wood, x, 0.006, 0, 0.12, 0.012, 1.0));
+  // caixas: duas de madeira compensada embaixo, duas de papelão em cima
+  B.box(ply, -0.28, 0.42, 0, 0.6, 0.56, 0.96); B.box(ply, 0.31, 0.37, -0.2, 0.56, 0.46, 0.56); B.box(card, 0.31, 0.37, 0.29, 0.54, 0.46, 0.4);
+  B.box(card, -0.25, 0.86, -0.18, 0.62, 0.32, 0.56); B.box(ply, 0.3, 0.78, 0, 0.56, 0.36, 0.9);
+  [-0.3, 0.3].forEach(x => B.box(strap, x, 0.55, 0, 0.03, 0.9, 1.02));
+  const film = new THREE.Mesh(new THREE.BoxGeometry(1.21, 0.92, 1.03), K.mat(0xdfeef4, { rough: 0.08, metal: 0.1, transparent: true, opacity: 0.18 }));
+  film.position.y = 0.6; film.userData.noEdges = true; film.material.depthWrite = false; g.add(film);
+  const lb = K.decal('SOBRESSALENTES', 0.5, 0.09, { color: '#14313f', size: 0.5, weight: 800, bg: '#f4f4f0' }); lb.position.set(0.59, 0.56, 0.0); lb.rotation.y = HALF; lb.userData.noEdges = true; g.add(lb);
+  const lb2 = K.decal('SOBRESSALENTES', 0.5, 0.09, { color: '#14313f', size: 0.5, weight: 800, bg: '#f4f4f0' }); lb2.position.set(-0.28, 0.5, 0.485); lb2.userData.noEdges = true; g.add(lb2);
+  g.add(proxyBox(1.2, 1.06, 1.0, 0, 0.53, 0));
+  B.build(g); flatten(g);
+  return g;
+}

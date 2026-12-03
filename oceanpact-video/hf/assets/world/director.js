@@ -163,6 +163,120 @@ export const SIMOPS_FORBIDDEN = [['1.1', '3.1'], ['2.2', '4.1'], ['2.2', '4.3'],
 export const RISKY = ['1.1', '1.3', '2.1', '2.2', '3.1', '3.4', '4.1', '4.2', '4.3', '5.2', '6.2'];
 export const SERVICE_CODES = SERVICES.map(b => b.code);
 
+// ---------- 4.1–4.4 movimentação (quayside.js; o guindaste do pátio segue s.crane) ----------
+// 4.1 → 4.2: o guindaste de esteiras iça o guincho de convés do cais e o assenta na fundação reformada no 2.4
+// (people.js › deckScene). A carga traz a própria lingada de 4 pernas até um anel mestre, que vai no gancho (1,5 m abaixo
+// do moitão). O içamento é polar em torno do guindaste: giro (slew), raio (luff) e altura da carga (cabo); na descida a
+// carga gira até ficar alinhada ao navio (guias de luz).
+// 4.3: uma reach stacker (empilhadeira de contêiner) leva um módulo conteinerizado de 20 pés do pátio à beira do cais e o
+// pousa no convés, por cima da borda falsa. Com um só guindaste, a volta do gancho vazio entre 4.2 e 4.3 exigiria 20–60 m/s.
+const HALF_PI = Math.PI / 2;
+export const CARGO = {
+  equip: { pick: [-3, QUAY.topY, 27.5], land: shipToWorld(-32, SHIP.deckY + 0.44, 2), ringH: 3.0, size: [1.7, 1.25, 1.3] },
+};
+// janelas: eng = engate (anel mestre no gancho), take = recolhe a folga, up = sobe até Ht, go = giro + raio (trapézio de
+// velocidade, sobreposto à subida e à descida, como faz o operador), down = desce em dois tempos (aproximação e assentamento
+// lento), slack = dá folga e solta, rise = gancho sobe vazio. Tempo de cinema comprimido, mas com a carga a no máximo ~5 m/s.
+export const LIFTS = {
+  equip: { eng: [84.0, 92.5], take: [84.2, 84.9], up: [84.9, 87.3], go: [86.0, 91.0], goRamp: 1.4, down: [90.2, 92.0], slack: [92.0, 92.5], rise: [92.5, 93.3], Ht: 8.0 },
+};
+const CRANE_MOVES = { hookDown: [71, 84], toPick: [78, 84], toPark: [93.3, 106] };   // o gancho desce devagar antes do giro
+const craneAim = (x, z) => { const dx = x - CRANE.pos[0], dz = z - CRANE.pos[2]; return { slew: Math.atan2(-dz, dx), R: Math.hypot(dx, dz) }; };
+const luffOf = (R) => Math.acos((R - CRANE.footX) / CRANE.boomL);
+const tipYOf = (luff) => CRANE.pos[1] + CRANE.footY + CRANE.boomL * Math.sin(luff);
+const dropFor = (luff, id, baseY) => tipYOf(luff) - 1.5 - CARGO[id].ringH - baseY;
+const restH = (id) => CARGO[id].size[1] + 0.06;   // anel deitado sobre o topo da carga
+// pose do guindaste com a carga `id` apoiada/pendurada em (x, baseY, z); slackBy > 0 baixa o gancho (lingas frouxas)
+const poseAt = (id, p, slackBy = 0) => { const a = craneAim(p[0], p[2]), luff = luffOf(a.R); return { slew: a.slew, luff, drop: dropFor(luff, id, p[1]) + slackBy, sway: 0 }; };
+const blendPose = (A, B, u) => { const k = smooth(u); return { slew: lerp(A.slew, B.slew, k), luff: lerp(A.luff, B.luff, k), drop: lerp(A.drop, B.drop, k), sway: 0 }; };
+// anel mestre no gancho: o moitão fica `drop` abaixo da ponta (mais o balanço) e o anel 1,5 m abaixo dele, na direção do cabo
+export function hookRing(c) {
+  const tip = boomSegment(c)[1], sx = Math.sin(c.slew) * (c.sway ?? 0), sz = Math.cos(c.slew) * (c.sway ?? 0), d = Math.hypot(sx, c.drop, sz), k = 1 + 1.5 / d;
+  return [tip[0] + sx * k, tip[1] - c.drop * k, tip[2] + sz * k];
+}
+// estado de uma carga e (se ela está no gancho) a pose do guindaste
+function liftAt(id, t) {
+  const C = CARGO[id], L = LIFTS[id], a0 = craneAim(C.pick[0], C.pick[2]), a1 = craneAim(C.land[0], C.land[2]);
+  const ryOf = (slew) => HALF_PI + (slew - a1.slew);
+  if (t < L.up[0]) return { holder: 'quay', x: C.pick[0], y: C.pick[1], z: C.pick[2], ry: ryOf(a0.slew) };
+  if (t >= L.down[1]) return { holder: 'deck', x: C.land[0], y: C.land[1], z: C.land[2], ry: HALF_PI };
+  const u = trapezoid(t, L.go[0], L.go[1], 1, L.goRamp), slew = lerp(a0.slew, a1.slew, u), R = lerp(a0.R, a1.R, u);
+  const d0 = L.down[0], d1 = L.down[1], fin = 0.4;   // aproximação até 0,4 m acima da base e assentamento lento
+  const y = t < d0 ? lerp(C.pick[1], L.Ht, smooth(range(t, ...L.up)))
+    : L.Ht - (L.Ht - C.land[1] - fin) * smooth(range(t, d0, d0 + 1.3)) - fin * smooth(range(t, d0 + 1.1, d1));
+  const ug = range(t, L.go[0], L.go[1]), sway = 0.15 * Math.sin(Math.PI * ug) * Math.sin(2.2 * (t - L.go[0]));
+  const luff = luffOf(R), drop = dropFor(luff, id, y), k = 1 + 1.5 / drop;
+  const wob = 0.07 * Math.sin(1.7 * (t - L.up[0])) * (1 - smooth(range(t, d0 + 0.6, d1 - 0.15)));   // tagline: a carga oscila e as guias a alinham
+  const x = CRANE.pos[0] + R * Math.cos(slew) + Math.sin(slew) * sway * k, z = CRANE.pos[2] - R * Math.sin(slew) + Math.cos(slew) * sway * k;
+  return { holder: 'hook', x, y, z, ry: ryOf(slew) + wob, crane: { slew, luff, drop, sway } };
+}
+// carga + lingada: engatada, o anel segue o gancho (entre o repouso e a lingada esticada); solta, repousa sobre a carga
+function loadAt(id, t, crane) {
+  const L = liftAt(id, t), E = LIFTS[id].eng, engaged = t >= E[0] && t < E[1];
+  const ring = engaged ? hookRing(crane) : [L.x, L.y + restH(id), L.z];
+  if (engaged) ring[1] = Math.max(ring[1], L.y + restH(id));
+  return { ...L, engaged, ring, taut: engaged && ring[1] >= L.y + CARGO[id].ringH - 0.02 };
+}
+export function cargoAt(t) { return { equip: loadAt('equip', t, craneAt(t)) }; }
+function craneAt(t) {
+  const P = CRANE.parked, parked = { slew: P.slew, luff: P.luff, drop: 14, sway: 0 };
+  if (t < CRANE_MOVES.hookDown[0] || t >= CRANE_MOVES.toPark[1]) return parked;
+  const E = LIFTS.equip, sl = CARGO.equip.ringH - restH('equip');
+  const low = poseAt('equip', CARGO.equip.pick, sl), pick = poseAt('equip', CARGO.equip.pick);
+  if (t < CRANE_MOVES.toPick[1]) { const p = blendPose(parked, low, range(t, ...CRANE_MOVES.toPick)); p.drop = lerp(parked.drop, low.drop, smooth(range(t, ...CRANE_MOVES.hookDown))); return p; }
+  const land = poseAt('equip', CARGO.equip.land), slack = poseAt('equip', CARGO.equip.land, sl), free = { ...slack, drop: slack.drop - 3 };
+  if (t < E.up[0]) return blendPose(low, pick, range(t, ...E.take));
+  if (t < E.down[1]) return liftAt('equip', t).crane;
+  if (t < E.slack[1]) return blendPose(land, slack, range(t, ...E.slack));
+  if (t < CRANE_MOVES.toPark[0]) return blendPose(slack, free, range(t, ...E.rise));
+  return blendPose(free, parked, range(t, ...CRANE_MOVES.toPark));
+}
+// 4.3 reach stacker: origem no chão, no centro do eixo dianteiro; x local para a frente (rumo +x do mundo, de frente para o
+// navio). Lança articulada na traseira (pivô), telescópica; o rotator pende 1,6 m sob a cabeça da lança e o spreader trava o
+// contêiner pelos cantos. A máquina chega pela faixa z = 20, para com os pneus a 1,8 m da beira e pousa o módulo no convés de
+// ré a bombordo (x local do navio −20, entre a borda falsa e o guindaste de bordo).
+export const STACKER = {
+  z: 20, pivot: [-5.6, 4.0], hang: 1.6, carry: [3.4, 0.6], wheelR: 0.82, boom: [8.8, 15.5],
+  cyl: { mount: [0.3, 1.75], at: [5.2, -0.55], z: 0.6, r: 0.16, body: 2.05, rod: 1.95 }, cab: { x: [-2.75, -0.85], roof: 3.67 },   // cilindros de elevação e cabine (referencial da máquina)
+  box: { size: [6.06, 2.59, 2.44], land: shipToWorld(-20, SHIP.deckY, -6) },
+  drive: [86.8, 94.0], from: -28, stop: -2.6, ramp: 1.6,
+  raise: [92.6, 94.2], transit: 5.7, reach: [93.9, 95.5], lower: [95.2, 96.3], release: [96.3, 96.7], stow: [96.8, 98.6], back: [97.6, 100.4], backBy: 5,
+};
+export function stackerAt(t) {
+  const S = STACKER, B = S.box, Y0 = QUAY.topY;
+  const xf = S.from + (S.stop - S.from) * trapezoid(t, ...S.drive, 1, S.ramp) - S.backBy * smooth(range(t, ...S.back));
+  const carry = [xf + S.carry[0], Y0 + S.carry[1]];
+  // contêiner (centro em x, base em y): leva baixo, sobe acima da borda falsa, avança sobre o convés e desce em dois tempos
+  const fin = 0.35, by0 = Y0 + S.carry[1];
+  let cx = lerp(S.stop + S.carry[0], B.land[0], trapezoid(t, ...S.reach, 1, 0.5));
+  if (t < S.reach[0]) cx = xf + S.carry[0];
+  const by = t < S.lower[0] ? lerp(by0, S.transit, smooth(range(t, ...S.raise)))
+    : S.transit - (S.transit - B.land[1] - fin) * smooth(range(t, S.lower[0], S.lower[0] + 0.75)) - fin * smooth(range(t, S.lower[0] + 0.6, S.lower[1]));
+  const onDeck = t >= S.lower[1];
+  const box = onDeck ? { holder: 'deck', x: B.land[0], y: B.land[1], z: B.land[2], ry: HALF_PI } : { holder: 'stacker', x: cx, y: by, z: S.z, ry: HALF_PI };
+  // spreader: preso ao topo do contêiner até soltar; depois sobe 0,3 m e volta à posição de transporte (vazio)
+  const top = [box.x, box.y + B.size[1]];
+  const lift = 0.3 * smooth(range(t, ...S.release)), k = smooth(range(t, ...S.stow));
+  const spr = onDeck ? [lerp(top[0], carry[0], k), lerp(top[1] + lift, carry[1] + B.size[1], k)] : top;
+  const head = [spr[0], spr[1] + S.hang], piv = [xf + S.pivot[0], Y0 + S.pivot[1]];
+  const dx = head[0] - piv[0], dy = head[1] - piv[1];
+  return { x: xf, z: S.z, ry: 0, boom: { angle: Math.atan2(dy, dx), len: Math.hypot(dx, dy) }, spreader: [spr[0], spr[1], S.z], twist: onDeck ? 1 - smooth(range(t, S.release[0], S.release[0] + 0.15)) : 1, box };
+}
+// 4.4 empilhadeira: sai do galpão (portão leste abre antes), atravessa o cais e deixa o palete de sobressalentes no costado
+export const FORKLIFT = { fork: 1.85, travelLift: 0.35, path: arcPath([[-60, 6], [-24, 6], [-13, 2], [SPOTS.forkliftDrop[0] - 1.85, SPOTS.forkliftDrop[2]]], [0, 14, 14, 0]), drive: [85.6, 98.0], door: [84.6, 85.4], lower: [98.0, 98.7], back: [98.9, 99.8] };
+const forkClock = timedPath(FORKLIFT.path, ...FORKLIFT.drive, 1.8, 3, 1.2);   // empilhadeira: curvas pouco mais lentas que as retas (~5 m/s nas retas)
+export function forkliftAt(t) {
+  const F = FORKLIFT, P = F.path;
+  let d = forkClock(t), back = 1.2 * smooth(range(t, ...F.back));
+  const pose = poseOn(P, d, 0.75), ry = yawOf(pose.dx, pose.dz), c = Math.cos(ry), sn = Math.sin(ry);
+  const x = pose.x - c * back, z = pose.z + sn * back;
+  const lift = t < F.lower[0] ? F.travelLift * smooth(range(t, F.drive[0] - 0.8, F.drive[0])) : F.travelLift * (1 - smooth(range(t, ...F.lower)));
+  const onFork = t < F.lower[1];
+  const fx = pose.x + c * F.fork, fz = pose.z - sn * F.fork;   // garfos quando o palete foi deixado (sem o recuo)
+  const forks = [x + c * F.fork, QUAY.topY + lift, z - sn * F.fork];
+  return { x, z, ry, lift, forks, door: smooth(range(t, ...F.door)), pallet: onFork ? { on: 'fork', x: forks[0], y: forks[1], z: forks[2], ry } : { on: 'ground', x: fx, y: QUAY.topY, z: fz, ry } };
+}
+
 // ---------- 2.2 inspeção subaquática (underwater.js): bote de apoio, mergulhador, ROV e varreduras ----------
 // Coordenadas locais do navio no berço (x = proa, y = cima, z = boreste), exceto o bote (mundo). O mergulhador fica com
 // as mãos na ponta de uma pá da hélice de boreste (posição tirada da geometria da hélice). O ROV troca da proa para a
@@ -263,12 +377,13 @@ const CAM = [
   [87.6, [-8, 14, 78], [-4, 10, 34], 42],
   [89.6, [-44, 26, 64], [-6, 14, 30], 42],         // 4.1 içamento com área isolada
   [90.6, [6, 24, 58], [8, 4, 36], 40],             // 4.2 instalação com guias (do alto, por ré)
-  [92.6, [12, 22, 50], [6, 4, 34], 40],
-  [93.6, [14, 20, 14], [-6, 4, 26], 42],           // 4.3 skid do cais para o convés (visto de bordo, sobre a lança)
-  [95.6, [10, 18, 10], [-10, 4, 22], 42],
-  [96.6, [-14, 10, -12], [-40, 3, 4], 42],         // 4.4 empilhadeira sai do galpão
-  [98.8, [-2, 8, -16], [-10, 3, 2], 42],
-  [100.4, [-30, 30, -40], [6, 2, 4], 42],          // clímax: sobe e se afasta pelo noroeste
+  [92.8, [12, 21.5, 49.5], [6.5, 4, 34], 40],     // segura o verde do pouso
+  [93.8, [9, 15, 39], [1.5, 5.5, 23], 40],         // 4.3 desce por ré e vira para o cais: reach stacker e módulo sobre a borda falsa
+  [95.2, [12, 10, 31], [0, 5.5, 20], 40],
+  [96.3, [11.5, 8.6, 28], [5, 4.2, 20.5], 40],     // pouso do módulo no convés
+  [97.2, [-0.2, 11, 16], [-7, 2.5, 2], 42],        // 4.4 empilhadeira chega ao costado com o palete (sobre a beira do cais, por cima da lança)
+  [98.8, [-1.2, 7.5, 8.5], [-6.5, 2.4, 2], 40],
+  [100.4, [-24, 30, 46], [4, 2, 10], 42],          // clímax: sobe e recua pelo sudoeste, olhando cais e navio
   [104.0, [-100, 80, -100], [8, 0, 4], 40],
   [108.0, [-150, 120, -150], [10, 0, 0], 38],
   // Ato 5 · corte por forma (esfera → ponto do ensaio) em 1:48
@@ -385,12 +500,14 @@ export function stateAt(t) {
     if (RISKY.includes(b.code)) safety[b.code] = Math.max(safetyLevel(t, b), climaxSafety(t, b.code));
   }
   safety['3.1'] = Math.max(safety['3.1'], win(t, 19.6, 20.2, 36.6, 37.2));   // contenção e kit de emergência enquanto o diesel flui
+  safety['4.1'] = Math.max(safety['4.1'], win(t, 83.6, 84.2, 92.4, 93.0));    // área isolada enquanto o guincho está suspenso
+  safety['4.3'] = Math.max(safety['4.3'], win(t, 91.8, 92.4, 96.8, 97.4));    // área de operação da reach stacker
   const thrusters = win(t, 15.4, 16, 19.6, 20.2) + smooth(range(t, 123.6, 124.2));
   const moving = 1 - ship.moored;
   return {
     t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 5,
     cam,
-    ship, tug, crane: { ...CRANE.parked },
+    ship, tug, crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
     bob: { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) },
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)
