@@ -514,6 +514,6 @@ export function interior(tex = {}, opts = {}) {
     fn.riserG.children.forEach((o, i) => add(`prumada${i}`, o)); fn.deck.children.forEach((o, i) => add(`hidrante${i}`, o));
     return out;
   };
-  return { group, root, update, set, status: () => ({ ...last, obstacles: obstacles() }), slots: tk.slots, anchors: {
+  return { group, root, update, set, status: () => ({ ...last, obstacles: obstacles() }), slots: tk.slots, tank: tk.group, placeholders: [tech, watch], det: tk.det, anchors: {
     '1.2': SPOTS.engine, '1.3': SPOTS.panel, '1.4': SPOTS.hpu, '6.1': SPOTS.firePump, '6.2': SPOTS.tank, '6.3': SPOTS.hvac, '6.4': SPOTS.bridge } };
 }

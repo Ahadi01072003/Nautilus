@@ -670,6 +670,108 @@ function parcelHull() {
   });
 }
 
+// ---------- camada do costado (2.3 e 2.1): ferrugem → primer → pintura nova, acima da linha d'água, nos dois bordos ----------
+// Cascas finas sobre o costado (deslocadas em z), cortadas por planos próprios em x local do navio — não usa K.setSweep,
+// que é global. s.hullCoat = { treat, paint }: ferrugem onde x > treat; primer onde paint < x < treat; casco azul onde x < paint.
+// Os planos ficam no espaço do mundo e são refeitos a cada quadro pela pose do navio (s.ship, s.bob), como em world.placeShip.
+const wrapX = (w, cx, fn) => [cx - w, cx, cx + w].forEach(fn);   // desenha três vezes: textura contínua em u
+const rustTex = () => cTex('rust-coat', 1024, 512, (x, w, h) => {
+  const r = K.rng(4041), rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+  const DARK = [86, 42, 20], MID = [128, 62, 26], ORANGE = [164, 84, 36], CHALK = [168, 180, 184];
+  const blob = (cx, cy, rx, ry, c, a) => wrapX(w, cx, X => { const g = x.createRadialGradient(X, cy, 0, X, cy, Math.max(rx, ry)); g.addColorStop(0, rgba(c, a)); g.addColorStop(0.6, rgba(c, a * 0.55)); g.addColorStop(1, rgba(c, 0)); x.save(); x.translate(X, cy); x.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry)); x.translate(-X, -cy); x.fillStyle = g; x.fillRect(X - Math.max(rx, ry), cy - Math.max(rx, ry), 2 * Math.max(rx, ry), 2 * Math.max(rx, ry)); x.restore(); });
+  const streak = (cx, y0, len, wd, c, a) => wrapX(w, cx, X => { const g = x.createLinearGradient(0, y0, 0, y0 + len); g.addColorStop(0, rgba(c, a)); g.addColorStop(0.35, rgba(c, a * 0.6)); g.addColorStop(1, rgba(c, 0)); x.fillStyle = g; x.fillRect(X - wd / 2, y0, wd, len); });
+  x.clearRect(0, 0, w, h);
+  for (let i = 0; i < 240; i++) blob(r() * w, r() * h, 40 + r() * 110, 25 + r() * 60, CHALK, 0.05 + 0.07 * r());          // tinta velha, calcária
+  for (let i = 0; i < 34; i++) {                                                                                       // escorridos a partir do convés (topo)
+    const cx = r() * w, c = r() < 0.5 ? MID : ORANGE; blob(cx, 4 + r() * 8, 5 + r() * 8, 3 + r() * 4, DARK, 0.75);
+    const n = 3 + Math.floor(r() * 6); for (let k = 0; k < n; k++) streak(cx + (r() - 0.5) * 14, 4, 60 + r() * 290, 1 + r() * 3.5, c, 0.35 + 0.35 * r());
+  }
+  for (let i = 0; i < 18; i++) {                                                                                       // pontos de corrosão em acessórios
+    const cx = r() * w, cy = h * (0.15 + 0.55 * r()); blob(cx, cy, 6 + r() * 10, 5 + r() * 8, MID, 0.7); blob(cx, cy, 2 + r() * 3, 2 + r() * 3, DARK, 0.9);
+    for (let k = 0; k < 3; k++) streak(cx + (r() - 0.5) * 8, cy, 40 + r() * 140, 1 + r() * 2.5, MID, 0.3 + 0.3 * r());
+  }
+  for (let i = 0; i < 130; i++) blob(r() * w, h * (0.84 + 0.16 * r()), 6 + r() * 36, 3 + r() * 12, r() < 0.5 ? MID : DARK, 0.3 + 0.4 * r());   // faixa junto da linha d'água
+  for (let i = 0; i < 46; i++) { const y = h * (0.8 + 0.15 * r()), x0 = r() * w, len = 40 + r() * 200; wrapX(w, x0, X => { x.fillStyle = rgba([196, 192, 180], 0.12 + 0.12 * r()); x.fillRect(X, y, len, 1 + r() * 2); }); }   // riscos das defensas
+  for (let i = 0; i < 700; i++) { const px = r() * w, py = r() * h; x.fillStyle = rgba(DARK, 0.35 + 0.4 * r()); x.fillRect(px, py, 1 + r() * 1.6, 1 + r() * 1.6); if (r() < 0.25) streak(px + 0.8, py, 6 + r() * 26, 1, MID, 0.35); }
+}, true);
+const primerTex = () => cTex('primer-coat', 256, 256, (x, w, h) => {
+  const r = K.rng(515); x.fillStyle = 'rgb(240,240,240)'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { const v = r() < 0.5 ? 200 + r() * 30 : 250; x.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},${(0.15 + 0.25 * r()).toFixed(2)})`; x.beginPath(); x.arc(r() * w, r() * h, 0.6 + r() * 2.2, 0, 6.283); x.fill(); }
+}, true);
+const frontTex = () => cTex('coat-front', 128, 4, (x, w, h) => {   // linha da frente: rastro suave e núcleo brilhante na borda (u = 1)
+  const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(255,255,255,0.18)'); g.addColorStop(0.9, 'rgba(255,255,255,0.55)'); g.addColorStop(0.95, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0.2)');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+});
+// trechos do costado (os degraus em −12 e 1,2 mudam a altura do topo); topo abaixo do arredondamento da borda
+const COAT_RUNS = [[-49.0, -12.03], [-11.97, 1.17], [1.23, 44.0]];
+const coatTop = (H, x) => H.top(x) - H.edgeR(x) - 0.05;
+function coatGeometry(H, off) {
+  const list = [];
+  for (const side of [-1, 1]) for (const [x0, x1] of COAT_RUNS) {
+    const nx = Math.ceil((x1 - x0) / 0.8), ny = 10, pos = [], uv = [], idx = [];
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const x = side > 0 ? lerp(x0, x1, i / nx) : lerp(x1, x0, i / nx), yt = coatTop(H, x), y = lerp(H.boot, yt, j / ny);
+      pos.push(x, y, side * (H.zs(x, y) + off)); uv.push(x / 14, (y - H.boot) / (yt - H.boot));
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); list.push(g);
+  }
+  return mergeGeometries(list, false);
+}
+function hullCoat(ship, H) {
+  const L = { rust: new THREE.Plane(), lo: new THREE.Plane(), hi: new THREE.Plane() };
+  const layer = (mat, off, order) => { const m = new THREE.Mesh(coatGeometry(H, off), mat); m.receiveShadow = true; m.renderOrder = order; Object.assign(m.userData, { noEdges: true, noXrayTwin: true }); ship.add(m); return m; };
+  const primerM = K.realize(new THREE.MeshStandardMaterial({ color: 0x8f979a, map: primerTex(), roughness: 0.8, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  primerM.map.repeat.set(7, 3); primerM.clippingPlanes = [K.PLANES.real, L.lo, L.hi];
+  const rustM = K.realize(new THREE.MeshStandardMaterial({ map: rustTex(), transparent: true, depthWrite: false, roughness: 0.92, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }));
+  rustM.clippingPlanes = [K.PLANES.real, L.rust];
+  const primer = layer(primerM, 0.008, 1), rust = layer(rustM, 0.012, 1);
+  // escorridos do casco (decalques) somem com a ferrugem: cópia do material só no Parcel
+  let streaks = null;
+  ship.traverse(o => { if (!streaks && o.isMesh && o.material && o.material.map === streakTex()) streaks = o; });
+  if (streaks) { streaks.material = streaks.material.clone(); streaks.material.clippingPlanes = [...(streaks.material.clippingPlanes || []), L.rust]; }
+  // linhas das frentes (neon da marca): faixa estreita refeita no lugar a cada quadro, nos dois bordos
+  const NCOL = 3, NROW = 12, COLS = [-0.6, -0.22, 0.03];
+  const frontLine = () => {
+    const n = 2 * NCOL * (NROW + 1), pos = new Float32Array(n * 3), uv = [], idx = [];
+    for (let sd = 0; sd < 2; sd++) for (let j = 0; j <= NROW; j++) for (let i = 0; i < NCOL; i++) { uv.push((COLS[i] - COLS[0]) / (COLS[NCOL - 1] - COLS[0]), j / NROW); }
+    for (let sd = 0; sd < 2; sd++) for (let j = 0; j < NROW; j++) for (let i = 0; i < NCOL - 1; i++) { const o = sd * NCOL * (NROW + 1), a = o + j * NCOL + i, b = a + 1, c = a + NCOL, d = c + 1; idx.push(a, b, d, a, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: frontTex(), color: new THREE.Color(K.BRAND.neon).multiplyScalar(2.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
+    m.renderOrder = 4; m.frustumCulled = false; m.visible = false; m.userData.noEdges = true; ship.add(m);
+    let key = null;
+    m.userData.place = (f) => {
+      if (f === key) return; key = f; const a = g.attributes.position.array; let k = 0;
+      for (const side of [-1, 1]) for (let j = 0; j <= NROW; j++) for (let i = 0; i < NCOL; i++) {
+        const x = THREE.MathUtils.clamp(f + COLS[i], -49.0, 44.0), y = lerp(H.boot, coatTop(H, x), j / NROW);
+        a[k++] = x; a[k++] = y; a[k++] = side * (H.zs(x, y) + 0.02);
+      }
+      g.attributes.position.needsUpdate = true; g.computeBoundingSphere();
+    };
+    return m;
+  };
+  const tLine = frontLine(), pLine = frontLine();
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Pv = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+  const NX = new THREE.Vector3(1, 0, 0), NXN = new THREE.Vector3(-1, 0, 0);
+  const setLocal = (pl, n, c) => { pl.normal.copy(n); pl.constant = c; pl.applyMatrix4(M4); };
+  const inHull = (f) => f > -49 && f < 44;
+  let last = {};
+  const minY = (() => { const a = rust.geometry.attributes.position.array; let m = Infinity; for (let i = 1; i < a.length; i += 3) m = Math.min(m, a[i]); return Math.round(m * 1000) / 1000; })();
+  function update(s) {
+    const sh = s.ship || { x: 12, z: 0, ry: Math.PI / 2 }, k = s.bob || { roll: 0, pitch: 0, heave: 0 };
+    E.set(k.roll, sh.ry, k.pitch, 'YXZ'); Q.setFromEuler(E); Pv.set(sh.x, k.heave, sh.z); M4.compose(Pv, Q, ONE);
+    const { treat = -1e4, paint = -1e4 } = s.hullCoat || {};
+    setLocal(L.rust, NX, -treat); setLocal(L.lo, NX, -paint); setLocal(L.hi, NXN, treat);
+    rust.visible = treat < 44; primer.visible = Math.max(paint, -49) < Math.min(treat, 44);
+    tLine.visible = inHull(treat); if (tLine.visible) tLine.userData.place(treat);
+    pLine.visible = inHull(paint); if (pLine.visible) pLine.userData.place(paint);
+    last = { treat, paint, rust: rust.visible, primer: primer.visible, treatLine: tLine.visible, paintLine: pLine.visible, sides: 2, minY,
+      streaksClipped: !!streaks && streaks.material.clippingPlanes.includes(L.rust) };
+  }
+  update({});
+  return { update, status: () => last, planes: L, layers: { rust, primer, tLine, pLine } };
+}
+
 export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   const ship = new THREE.Group(), P = new Parts(), D = new Decals(), M = pal(), H = parcelHull();
   const hullM = K.mat(0x0f4b6c, { tri: 'painted', triScale: 16, aS: 0.13, nS: 0.04, rS: 0.3, rough: 0.46, metal: 0.25, side: THREE.DoubleSide }), bootM = K.mat(0x9c2a23, { tri: 'painted', triScale: 8, aS: 0.25, nS: 0.06, rough: 0.6, metal: 0.15, side: THREE.DoubleSide });
@@ -824,6 +926,8 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   seams(D, H, [[xa0 + 0.1, -12.05, 0.72, 3.4], [-11.95, 1.15, 0.72, 8.45], [1.25, 45.5, 0.72, x => H.top(x) - H.edge(x) - 0.05]]);
   { const tt = textTex(name, { weight: 600, spacing: 0.1 }), w = 8.4; wallDecal(D, tt, new THREE.Matrix4().makeRotationY(-HP).setPosition(hm.xOf(2.45) - 0.03, 2.45, 0), w, w / aspectOf(tt), 0); }
   P.build(ship); D.build(ship);
+  ship.userData.coat = hullCoat(ship, H);   // ferrugem, primer e frentes do costado (2.3, 2.1)
+  ship.userData.hull = { zs: (x, y) => H.zs(x, y), top: (x) => H.top(x), boot: H.boot };   // forma do casco (people.js apoia peças no costado)
   return ship;
 }
 // nicho da âncora: moldura, fundo escuro, âncora tipo Hall alojada e escorrido

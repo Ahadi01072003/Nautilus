@@ -319,6 +319,22 @@ function flowsAt(t) {
   return { diesel: off(20.2), water: Math.max(off(24.2), clx), power: Math.max(off(27.2), clx), waste: Math.max(off(31.2), clx) };
 }
 
+// ---------- costado (2.3 e 2.1): frentes em x local do navio (popa −49 → proa +44) ----------
+// ferrugem onde x > treat; primer onde paint < x < treat; pintura nova onde x < paint. Cada frente cruza o navio rápido fora do
+// enquadramento e anda devagar (no passo do pintor na plataforma) no trecho que a câmera mostra.
+const easeOut = u => 1 - (1 - clamp01(u)) ** 2, easeIn = u => clamp01(u) ** 2;
+export const COAT = { treat: { fast0: [68.5, 69.0], slow: [69.0, 70.6], fast1: [70.6, 71.0], x: [12, 15] },
+                      paint: { fast0: [71.0, 71.6], slow: [71.6, 73.6], fast1: [73.6, 74.0], x: [15.5, 19.5] }, hull: [-50, 50] };
+function frontAt(t, F) {
+  const [h0, h1] = COAT.hull;
+  if (t < F.fast0[0]) return -1e4;
+  if (t < F.fast0[1]) return lerp(h0, F.x[0], easeOut(range(t, ...F.fast0)));
+  if (t < F.slow[1]) return lerp(F.x[0], F.x[1], range(t, ...F.slow));
+  if (t < F.fast1[1]) return lerp(F.x[1], h1, easeIn(range(t, ...F.fast1)));
+  return 1e4;
+}
+export const hullCoatAt = (t) => ({ treat: frontAt(t, COAT.treat), paint: frontAt(t, COAT.paint) });
+
 export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
   const cam = camAt(t), ship = shipAt(t), tug = tugAt(t, ship), flows = flowsAt(t);
@@ -343,6 +359,7 @@ export function stateAt(t) {
     // reaparece da proa para a popa, e fora do raio-X o corte fica longe (o navio pode sair do berço sem ser cortado)
     hullCut: t < 36.2 ? -1e4 : t <= 39.8 ? sweepX : xray > 0.0005 ? lerp(-70, 70, xray) : -1e4,
     dusk: smoother(range(t, 119, 129)), dawn: 1 - smooth(range(t, 24, 40)),
+    hullCoat: hullCoatAt(t),
     flows, svc, safety, thrusters,
     climax: win(t, 99, 100.2, 107.4, 108.4), seals: win(t, 119, 119.6, 123.6, 124.4), sign: smooth(range(t, 130, 131)),
   };

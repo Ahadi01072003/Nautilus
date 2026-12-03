@@ -13,6 +13,7 @@ import { yard } from './yard.js';
 import { quayside } from './quayside.js';
 import { interior } from './interior.js';
 import { xray } from './xray.js';
+import { people } from './people.js';
 import { SHIP, shipToWorld } from './director.js';
 
 const C = (h) => new THREE.Color(h);
@@ -129,6 +130,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const tugG = tugModel(); scene.add(tugG);
   const Q = register(quayside(tex, { ship: parcel }));   // serviços de cais 3.1–3.4 (acessórios do costado e fumaça no navio)
   const I = register(interior(tex, { ship: parcel }));   // sistemas internos em corte (1.2–1.4, 6.1–6.4), no grupo do navio
+  const P = register(people(tex, { ship: parcel, interior: I }));   // pessoas e manutenção externa (1.1, 2.1, 2.3, 2.4; equipe do tanque 6.2) — antes do raio-X
   const X = register(xray(parcel, { interior: I }));     // raio-X: corte só do navio, gêmeos translúcidos, faixa neon, interior pelo lado raio-X
   navMats = navMats.map(X.cloneOf);                       // o navio passou a usar cópias dos materiais
   const wakeTex = wakeTexture(), foamTex = foamTexture();
@@ -177,6 +179,7 @@ export async function createWorld(renderer, { width, height, quality }) {
     camera.near = THREE.MathUtils.clamp(dist * 0.05, 0.15, 2.0); camera.fov = s.cam.fov; camera.updateProjectionMatrix();
     // navio, rebocador, esteiras, espuma dos propulsores, cabos
     placeShip(parcel, s.ship, s.bob);
+    parcel.userData.coat.update(s);   // ferrugem → primer → pintura no costado (planos do navio refeitos pela pose)
     tugG.visible = s.tug.active > 0.001;
     tugG.position.set(s.tug.x, 0.05 + 0.06 * Math.sin(0.9 * t + 0.4), s.tug.z); tugG.rotation.set(0.012 * Math.sin(1.1 * t), s.tug.ry, 0.008 * Math.sin(0.8 * t + 1), 'YXZ');
     wakeS.material.opacity = 0.85 * Math.min(1, s.ship.v);
@@ -219,9 +222,9 @@ export async function createWorld(renderer, { width, height, quality }) {
 
   const pv = new THREE.Vector3();
   const project = (x, y, z) => { pv.set(x, y, z).project(camera); return { x: (pv.x * 0.5 + 0.5) * width, y: (-pv.y * 0.5 + 0.5) * height, visible: pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 }; };
-  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors } };
+  const hudExtra = { anchors: { ...Y.anchors, ...Q.anchors, ...I.anchors, ...P.anchors } };
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
   const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.12 * s.under + 0.12 * s.climax;
   const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon;
-  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, xray: X, tex };
+  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, tex };
 }

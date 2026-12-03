@@ -54,16 +54,20 @@ export function xray(ship, { interior: inner = null } = {}) {
 
   // ---- navio: cópias com shipReal + gêmeos raio-X ----
   const map = new Map(), shipMeshes = [], twins = [];
-  const meshes = [];
+  const meshes = [], skipped = [];
+  // subárvores com userData.xraySkip (ex.: a cena de solda, sempre real) ficam fora do corte e sem gêmeo
+  const skipOf = (o) => { for (let p = o; p && p !== ship; p = p.parent) if (p.userData.xraySkip) return true; return false; };
   ship.traverse(o => {
     if (innerRoot && (o === innerRoot)) return;
     let p = o.parent; while (p && p !== ship) { if (p === innerRoot) return; p = p.parent; }
+    if (skipOf(o)) { if (o.isMesh) skipped.push(o); return; }
     const list = Array.isArray(o.material) ? o.material : [o.material];
-    if (o.isMesh && o.visible && !o.userData.xrayTwin && list.length && list.every(m => m && m.isMeshStandardMaterial)) meshes.push(o);
+    if (o.isMesh && (o.visible || o.userData.noXrayTwin) && !o.userData.xrayTwin && list.length && list.every(m => m && m.isMeshStandardMaterial)) meshes.push(o);
   });
   const cl = (src) => { if (!map.has(src)) map.set(src, cloneMat(src, [...(src.clippingPlanes || []), shipReal])); return map.get(src); };
   for (const o of meshes) {
     o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); shipMeshes.push(o);
+    if (o.userData.noXrayTwin) continue;   // camadas finas sobre o casco (ferrugem, primer): o gêmeo do casco já desenha a forma
     const tw = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, XM, o.count) : new THREE.Mesh(o.geometry, XM);
     if (o.isInstancedMesh) { tw.instanceMatrix = o.instanceMatrix; tw.computeBoundingSphere(); }
     tw.castShadow = tw.receiveShadow = false; tw.renderOrder = 3; tw.frustumCulled = o.frustumCulled; tw.userData.noEdges = true; tw.userData.xrayTwin = true;
@@ -108,7 +112,10 @@ export function xray(ship, { interior: inner = null } = {}) {
       instTwins: twins.filter(t => t.isInstancedMesh && t.instanceMatrix === t.parent.instanceMatrix).length,
       interiorDrawables: innerDraw.length,
       interiorWithXray: innerDraw.filter(o => (o.material.clippingPlanes || []).includes(shipXray) && (!o.material.isShaderMaterial || o.material.clipping)).length,
-      nightClones: clones.filter(m => m.userData.night).length };
+      nightClones: clones.filter(m => m.userData.night).length,
+      noTwin: shipMeshes.filter(o => o.userData.noXrayTwin).length, skipMeshes: skipped.length,
+      skipWithPlane: skipped.filter(o => mats(o).some(m => (m.clippingPlanes || []).includes(shipReal))).length,
+      skipTwins: skipped.filter(o => o.children.some(c => c.userData.xrayTwin)).length };
   }
   update(stateAt(0));
   return {
@@ -127,6 +134,7 @@ export function xrayDemo(tex = {}) {
   const inner = interior(tex, { ship });
   let hullMat = null; ship.traverse(o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!hullMat && o.isMesh && o.visible && K.allMats().includes(m)) hullMat = m; });
   const foreign = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), hullMat); foreign.position.set(-20, 3, 0); group.add(foreign);
+  const keep = new THREE.Group(); keep.userData.xraySkip = true; keep.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), K.mat(0xff6a1a, { rough: 0.5 }))); keep.position.set(-40, 4, -8); ship.add(keep);
   const sun = new THREE.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.position.set(60, 80, 40); group.add(sun, sun.target);
   const X = xray(ship, { interior: inner }); group.add(X.group);
   const navMesh = []; ship.traverse(o => { if (o.isMesh && navMats.some(m => X.cloneOf(m) === o.material)) navMesh.push(o); });

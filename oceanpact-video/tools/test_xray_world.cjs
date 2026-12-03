@@ -19,7 +19,8 @@ ok(a.shipMeshes > 5 && a.shipWithPlane === a.shipMeshes, `todo material do navio
 ok(a.multiMat >= 1 && a.multiMatWithPlane === a.multiMat, `malhas com vários materiais (casco: costado + bota) também cortadas (${a.multiMatWithPlane}/${a.multiMat})`);
 ok(a.edgeSegments > 1000 && a.edgesClipped === true, `arestas "desenho técnico" do navio em neon, só no lado raio-X (${a.edgeSegments} segmentos)`);
 ok(a.foreignHasPlane === false && a.sharedOutside === 0, 'o corte é só do navio: objeto de fora com o mesmo material de kit não é cortado');
-ok(a.twins === a.shipMeshes && a.instanced > 0 && a.instTwins === a.instanced, `um gêmeo raio-X por malha do navio, instanciadas inclusive (${a.twins}/${a.shipMeshes}; ${a.instTwins}/${a.instanced})`);
+ok(a.noTwin >= 2 && a.twins === a.shipMeshes - a.noTwin && a.instanced > 0 && a.instTwins === a.instanced, `um gêmeo raio-X por malha do navio, instanciadas inclusive; camadas do costado sem gêmeo (${a.twins}/${a.shipMeshes} − ${a.noTwin}; ${a.instTwins}/${a.instanced})`);
+ok(a.skipMeshes >= 1 && a.skipWithPlane === 0 && a.skipTwins === 0, `subárvore marcada xraySkip fica sempre real: sem plano e sem gêmeo (${a.skipWithPlane}/${a.skipMeshes}, ${a.skipTwins})`);
 ok(a.interiorDrawables > 50 && a.interiorWithXray === a.interiorDrawables, `interior inteiro cortado pelo lado raio-X, efeitos de luz inclusive (${a.interiorWithXray}/${a.interiorDrawables})`);
 ok(a.nightClones >= 1 && a.navMapped === true, 'materiais noturnos e luzes de navegação do navio continuam acessíveis (cópias mapeadas)');
 ok([30, 36.1, 69.5, 75].every(t => g(t).twinsVisible === false) && [38, 50, 66, 68.2].every(t => g(t).twinsVisible === true), 'gêmeos raio-X só enquanto a frente passa ou o casco está em raio-X');
