@@ -588,10 +588,14 @@ export function spmt() {
 }
 
 // =====================================================================================================
-// Carreta: cavalo mecânico 6x4 de cabine avançada + semirreboque prancha de 3 eixos (≈18,2 m × 2,55 m)
+// Carreta (v2 Task 8): cavalo mecânico 6x4 de cabine avançada + chassi de semirreboque de 3 eixos (≈18,2 m × 2,55 m),
+// feita só de peças fechadas e de quina arredondada (RoundedBox, cilindros, toros e lathes com pontas no eixo), unidas por
+// material numa malha cada — passa no portão de integridade (openEdges === 0) e não tem caixa de quina viva. O semirreboque
+// é o chassi (longarinas, travessas, pés de apoio, proteção lateral, para-choque e rodado); quem usa monta a carga em cima
+// (o caminhão-tanque do cais põe o tanque sobre berços a y ≈ 1,43). Convenção: +x = frente, rodas no chão (y = 0).
 // =====================================================================================================
 export function truck(color = 0xf8fafc) {
-  const g = new THREE.Group(), B = new Batch();
+  const g = new THREE.Group(); g.name = 'carreta';
   const T = {
     cab: K.mat(color, { rough: 0.3, metal: 0.4 }),
     black: K.mat(0x15171a, { rough: 0.7, metal: 0.3 }),
@@ -604,67 +608,84 @@ export function truck(color = 0xf8fafc) {
     amber: K.mat(0xd98a0b, { emissive: 0xffa000, ei: 0, night: 2, rough: 0.3 }),
     tyre: K.mat(0x141518, { rough: 0.92 }),
     rim: K.mat(0xc9ccd0, { rough: 0.35, metal: 0.7 }),
-    deck: K.mat(0x4a4038, { tri: 'hull', rough: 0.85, aS: 0.6 }),
     trl: K.mat(0x3f4650, { tri: 'painted', rough: 0.55, metal: 0.4, aS: 0.3 }),
   };
-  // ---- cabine avançada ----
-  const cabP = [[6.7, 1.15], [8.92, 1.15], [9.0, 1.6], [8.96, 2.5], [8.78, 3.3], [8.45, 3.82], [6.7, 3.82]];
-  g.add(extrudeXY(cabP, 2.48, T.cab, { bevel: 0.1, bseg: 3 }));
-  g.add(extrudeXY([[6.75, 3.8], [8.15, 3.8], [7.35, 4.1], [6.75, 4.12]], 2.3, T.cab, { bevel: 0.06, edges: false }));
-  segBox(B, T.glass, [8.96, 2.5], [8.78, 3.3], 0, 2.25, 0.02, { off: 0.012, trim: 0.05 });
-  B.box(T.black, 8.86, 3.4, 0, 0.3, 0.06, 2.35, 0, 0, -0.3);
+  // coletor por material: cada peça é uma geometria fechada posta no lugar; no fim, uma malha por material
+  const bins = new Map();
+  const put = (m, geo, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
+    if (!bins.has(m)) bins.set(m, []); bins.get(m).push(geo);
+  };
+  const rb = (m, x, y, z, w, h, d, r = 0.03, rx = 0, ry = 0, rz = 0) => put(m, new RoundedBoxGeometry(w, h, d, 2, Math.max(1e-3, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3))), x, y, z, rx, ry, rz);
+  const cx = (m, x, y, z, r, len, seg = 16) => put(m, new THREE.CylinderGeometry(r, r, len, seg), x, y, z, 0, 0, Math.PI / 2);   // eixo x
+  const cy = (m, x, y, z, r, len, seg = 16) => put(m, new THREE.CylinderGeometry(r, r, len, seg), x, y, z);                        // eixo y
+  const cz = (m, x, y, z, r, len, seg = 16) => put(m, new THREE.CylinderGeometry(r, r, len, seg), x, y, z, Math.PI / 2);          // eixo z
+  const rod = (m, a, b, r, seg = 10) => {   // barra cilíndrica fechada de a até b
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), geo = new THREE.CylinderGeometry(r, r, d.length(), seg);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); geo.translate(...A.clone().add(B).multiplyScalar(0.5).toArray());
+    if (!bins.has(m)) bins.set(m, []); bins.get(m).push(geo);
+  };
+
+  // ---- cabine avançada (frente em x ≈ 9,0) ----
+  rb(T.cab, 7.86, 2.47, 0, 2.26, 2.64, 2.48, 0.16);                                   // caixa da cabine
+  rb(T.cab, 7.42, 3.98, 0, 1.5, 0.36, 2.3, 0.12, 0, 0, 0.1);                          // defletor de teto
+  rb(T.glass, 8.97, 3.05, 0, 0.06, 0.95, 2.22, 0.03, 0, 0, 0.06);                     // para-brisa
+  rb(T.black, 8.99, 3.6, 0, 0.12, 0.08, 2.3, 0.03);                                   // pala de sol
+  rb(T.black, 8.98, 2.0, 0, 0.06, 0.82, 1.62, 0.03);                                  // grade
+  for (let k = 0; k < 5; k++) rb(T.chrome, 9.015, 1.72 + k * 0.14, 0, 0.03, 0.04, 1.56, 0.012);
+  rb(T.dark, 9.03, 1.05, 0, 0.3, 0.44, 2.46, 0.08);                                   // para-choque
+  rb(T.cab, 8.62, 1.0, 0, 0.56, 0.36, 2.46, 0.06);                                    // saia frontal entre o para-choque e a roda
   [-1, 1].forEach(s => {
-    g.add(extrudeXY([[7.75, 2.45], [8.84, 2.45], [8.7, 3.2], [7.75, 3.2]], 0.012, T.glass, { edges: false, z: s * 1.246 }));
-    B.box(T.black, 7.65, 2.25, s * 1.248, 0.02, 1.9, 0.01); B.box(T.black, 8.6, 2.25, s * 1.248, 0.02, 1.0, 0.01);
-    B.box(T.chrome, 7.85, 2.3, s * 1.26, 0.18, 0.04, 0.03);
-    B.tube(T.black, V(8.82, 3.12, s * 1.2), V(8.95, 3.02, s * 1.33), 0.022); B.tube(T.black, V(8.82, 2.5, s * 1.2), V(8.95, 2.62, s * 1.33), 0.022);
-    place(g, rbox(0.08, 0.5, 0.17, 0.03, T.black, { seg: 1, edges: false }), 8.97, 2.8, s * 1.37);
-    B.box(T.dark, 8.15, 0.98, s * 1.15, 0.55, 0.05, 0.28); B.box(T.dark, 8.15, 0.62, s * 1.15, 0.55, 0.05, 0.28);
-    B.box(T.lamp, 9.005, 1.42, s * 0.93, 0.04, 0.2, 0.42); B.box(T.amber, 8.99, 1.42, s * 1.2, 0.04, 0.18, 0.1);
-    B.box(T.amber, 8.6, 3.86, s * 0.7, 0.08, 0.06, 0.12);
+    rb(T.glass, 8.3, 3.0, s * 1.245, 1.05, 0.72, 0.03, 0.02);                         // janela lateral
+    rb(T.black, 7.62, 2.3, s * 1.245, 0.03, 1.9, 0.02, 0.008);                        // vão da porta
+    rb(T.chrome, 7.86, 2.32, s * 1.255, 0.2, 0.05, 0.04, 0.015);                      // maçaneta
+    rod(T.black, [8.82, 3.12, s * 1.2], [8.95, 3.02, s * 1.34], 0.022); rod(T.black, [8.82, 2.5, s * 1.2], [8.95, 2.62, s * 1.34], 0.022);
+    rb(T.black, 8.97, 2.82, s * 1.38, 0.08, 0.52, 0.18, 0.03);                        // retrovisor
+    rb(T.dark, 6.98, 0.98, s * 1.12, 0.46, 0.05, 0.3, 0.02); rb(T.dark, 6.98, 0.62, s * 1.12, 0.46, 0.05, 0.3, 0.02);   // degraus, atrás da roda dianteira
+    rb(T.dark, 6.98, 0.8, s * 1.255, 0.5, 0.5, 0.03, 0.012);                          // espelho dos degraus
+    rb(T.lamp, 9.05, 1.42, s * 0.92, 0.05, 0.2, 0.42, 0.02); rb(T.amber, 9.04, 1.42, s * 1.2, 0.05, 0.18, 0.1, 0.02);
+    rb(T.amber, 8.6, 4.16, s * 0.7, 0.08, 0.06, 0.12, 0.02);
+    rb(T.black, 7.75, 1.13, s * 1.06, 1.25, 0.08, 0.42, 0.03);                        // para-lama dianteiro
   });
-  const arch = [...arcPts(7.75, 0.52, 0.7, 0, PI, 10), ...arcPts(7.75, 0.52, 0.6, PI, 0, 10)];
-  [-1, 1].forEach(s => { g.add(extrudeXY(arch, 0.36, T.black, { z: s * 1.03, edges: false })); place(g, rbox(0.62, 0.5, 0.06, 0.02, T.cab, { seg: 1, edges: false }), 8.66, 0.95, s * 1.215); });
-  B.box(T.black, 9.0, 2.02, 0, 0.03, 0.75, 1.6); for (let k = 0; k < 5; k++) B.box(T.chrome, 9.02, 1.75 + k * 0.14, 0, 0.03, 0.04, 1.55);
-  B.box(T.dark, 9.03, 1.05, 0, 0.28, 0.42, 2.46);
-  // atrás da cabine: escapamento vertical, tomada de ar, longarinas, tanque, bateria, quinta roda, para-lamas
-  B.tube(T.chrome, V(6.58, 1.25, 0.95), V(6.58, 4.0, 0.95), 0.075, 10); B.box(T.dark, 6.62, 3.05, -0.92, 0.16, 1.4, 0.3);
-  [-0.45, 0.45].forEach(z => B.box(T.black, 5.2, 1.0, z, 7.4, 0.3, 0.1));
-  B.cylX(T.alu, 5.55, 0.95, -1.0, 0.33, 1.5, 18); [5.05, 6.05].forEach(x => B.cylX(T.black, x, 0.95, -1.0, 0.345, 0.05, 18));
-  place(g, rbox(1.0, 0.55, 0.45, 0.04, T.dark, { seg: 1, edges: false }), 5.5, 0.95, 1.0);
-  B.box(T.dark, 3.5, 1.24, 0, 1.3, 0.16, 1.9); B.box(T.black, 3.5, 1.12, 0, 2.6, 0.12, 0.9);
-  [-1, 1].forEach(s => { B.box(T.black, 3.5, 1.12, s * 0.95, 2.7, 0.05, 0.66); B.box(T.black, 2.12, 0.72, s * 0.95, 0.03, 0.6, 0.62); });
-  B.tube(T.black, V(6.6, 2.2, 0.3), V(4.6, 1.5, 0.3), 0.025); B.tube(T.amber, V(6.6, 2.1, 0.0), V(4.6, 1.45, 0.0), 0.025);
-  // ---- semirreboque prancha ----
-  B.box(T.deck, -1.9, 1.47, 0, 14.2, 0.08, 2.5, 0, 0, 0, false);
-  [-1, 1].forEach(s => { B.box(T.trl, -1.9, 1.38, s * 1.22, 14.2, 0.22, 0.07); for (let x = -8.6; x < 5.0; x += 0.7) B.box(T.dark, x, 1.3, s * 1.265, 0.12, 0.14, 0.04); });
-  const beam = [[-8.8, 1.0], [1.2, 0.95], [2.3, 1.32], [5.2, 1.32], [5.2, 1.43], [-8.8, 1.43]];
-  [-0.5, 0.5].forEach(z => g.add(extrudeXY(beam, 0.12, T.trl, { z, edges: false })));
-  for (let x = -8.5; x < 5.0; x += 0.6) B.box(T.trl, x, 1.36, 0, 0.08, 0.12, 2.36);
-  for (let x = -8.2; x < 4.0; x += 1.2) [-1, 1].forEach(s => B.cylX(T.dark, x, 1.18, s * 1.16, 0.07, 0.2, 8));
-  g.add(proxyBox(14.2, 0.55, 2.5, -1.9, 1.24, 0));
-  // cabeceira (protetor de carga) e pé de apoio
-  [-1.15, 1.15].forEach(z => B.box(T.trl, 5.15, 2.05, z, 0.12, 1.2, 0.12));
-  B.box(T.trl, 5.15, 2.62, 0, 0.12, 0.1, 2.42); for (let z = -0.9; z <= 0.91; z += 0.3) B.box(T.trl, 5.15, 2.05, z, 0.05, 1.1, 0.05);
-  g.add(proxyBox(0.12, 1.2, 2.42, 5.15, 2.05, 0));
-  [-1, 1].forEach(s => { B.box(T.dark, 2.0, 0.85, s * 0.85, 0.14, 0.95, 0.14); B.box(T.dark, 2.0, 0.33, s * 0.85, 0.3, 0.06, 0.3); });
-  B.tube(T.dark, V(2.0, 0.65, -0.85), V(2.0, 0.65, 0.85), 0.04); B.tube(T.dark, V(2.0, 1.1, 0.95), V(1.9, 1.1, 1.2), 0.02);
-  // proteção lateral, caixa de ferramentas, para-choque traseiro, lanternas
-  [-1, 1].forEach(s => { [0.55, 0.92].forEach(y => B.box(T.alu, -1.0, y, s * 1.2, 5.2, 0.1, 0.04)); [-3.5, -1.0, 1.5].forEach(x => B.box(T.dark, x, 0.95, s * 1.15, 0.06, 0.8, 0.06)); });
-  place(g, rbox(1.1, 0.5, 0.5, 0.03, T.dark, { seg: 1, edges: false }), -2.4, 1.08, 0.0);
-  B.box(T.dark, -8.95, 0.55, 0, 0.12, 0.16, 2.3); [-0.8, 0.8].forEach(z => B.box(T.dark, -8.9, 0.95, z, 0.1, 0.7, 0.1));
-  [-1, 1].forEach(s => { B.box(T.tail, -9.02, 1.25, s * 1.0, 0.03, 0.12, 0.3); B.box(T.black, -8.15, 0.68, s * 0.92, 0.02, 0.55, 0.6); });
-  const hz = hazardPlate(2.3, 0.1); hz.position.set(-9.025, 0.55, 0); hz.rotation.y = -HALF; g.add(hz);
-  // eixos: dianteiro (simples), tandem de tração e 3 do semirreboque (rodado duplo)
-  const R = 0.52, W = 0.31, tG = tyreG(R, W, 16), rG = rimG(0.3, 0.29, 14);
-  const wheel = (x, z, rim) => { B.at(tG, T.tyre, x, R, z); if (rim) B.at(rG, T.rim, x, R, z, 1, 1, 1, 0, z > 0 ? 0 : PI, 0); };
-  [-1, 1].forEach(s => wheel(7.75, s * 1.03, true));
-  [4.15, 2.85, -4.9, -6.2, -7.5].forEach(x => { [-1, 1].forEach(s => { wheel(x, s * 0.72, false); wheel(x, s * 1.06, true); }); B.tube(T.black, V(x, R, -0.9), V(x, R, 0.9), 0.07, 8); });
-  [4.15, 2.85].forEach(x => B.cylX(T.black, x, R, 0, 0.22, 0.42, 12));
-  B.tube(T.black, V(7.75, R, -0.85), V(7.75, R, 0.85), 0.07, 8);
-  [-4.9, -6.2, -7.5].forEach(x => [-1, 1].forEach(s => { B.box(T.black, x, 0.98, s * 0.6, 0.12, 0.3, 0.1); B.cylY(T.black, x - 0.42, 1.02, s * 0.6, 0.15, 0.24, 10); }));
-  [-1, 1].forEach(s => B.box(T.black, -6.2, 1.12, s * 0.95, 4.0, 0.03, 0.66));
-  B.build(g); flatten(g);
+  // ---- chassi do cavalo: longarinas, tanque, bateria, escape, tomada de ar, quinta roda, para-lamas traseiros ----
+  [-0.45, 0.45].forEach(z => rb(T.black, 5.2, 1.0, z, 7.4, 0.3, 0.1, 0.03));
+  cx(T.alu, 5.55, 0.95, -1.0, 0.33, 1.5, 24); [5.05, 6.05].forEach(x => cx(T.black, x, 0.95, -1.0, 0.345, 0.05, 24));
+  rb(T.dark, 5.5, 0.95, 1.0, 1.0, 0.55, 0.45, 0.05);
+  cy(T.chrome, 6.58, 2.62, 0.95, 0.075, 2.75, 14); rb(T.chrome, 6.66, 2.95, 0.95, 0.06, 1.0, 0.2, 0.03);
+  rb(T.dark, 6.62, 3.05, -0.92, 0.16, 1.4, 0.3, 0.05);
+  rb(T.dark, 3.5, 1.24, 0, 1.3, 0.16, 1.9, 0.05); cy(T.black, 3.5, 1.33, 0, 0.62, 0.04, 28);
+  [-1, 1].forEach(s => { rb(T.black, 3.5, 1.12, s * 0.95, 2.7, 0.05, 0.66, 0.02); rb(T.black, 2.12, 0.72, s * 0.95, 0.03, 0.6, 0.62, 0.01); });
+  rod(T.black, [6.6, 2.2, 0.3], [4.6, 1.5, 0.3], 0.025); rod(T.amber, [6.6, 2.1, 0.0], [4.6, 1.45, 0.0], 0.025);
+  // ---- semirreboque: longarinas, travessas, pino-rei, pés de apoio, proteções, para-choque, lanternas ----
+  [-0.5, 0.5].forEach(z => rb(T.trl, -1.9, 1.2, z, 14.0, 0.46, 0.14, 0.04));
+  [-1, 1].forEach(s => rb(T.trl, -1.9, 1.36, s * 1.2, 14.2, 0.2, 0.08, 0.03));
+  for (let x = -8.4; x < 5.0; x += 1.2) rb(T.trl, x, 1.3, 0, 0.1, 0.12, 2.36, 0.03);
+  cy(T.dark, 3.5, 1.4, 0, 0.5, 0.06, 24);
+  [-1, 1].forEach(s => { rb(T.dark, 2.0, 0.86, s * 0.85, 0.14, 0.92, 0.14, 0.03); rb(T.dark, 2.0, 0.33, s * 0.85, 0.3, 0.06, 0.3, 0.02); });
+  rod(T.dark, [2.0, 0.65, -0.85], [2.0, 0.65, 0.85], 0.04); rod(T.dark, [2.0, 1.1, 0.95], [1.9, 1.1, 1.2], 0.02);
+  [-1, 1].forEach(s => { [0.55, 0.92].forEach(y => rb(T.alu, -1.0, y, s * 1.2, 5.2, 0.1, 0.04, 0.015)); [-3.5, -1.0, 1.5].forEach(x => rb(T.dark, x, 0.95, s * 1.15, 0.06, 0.8, 0.06, 0.02)); });
+  [-4.0, -5.4].forEach(x => cx(T.dark, x, 0.98, 0, 0.17, 0.9, 16));                  // reservatórios de ar
+  rb(T.dark, -8.95, 0.55, 0, 0.12, 0.16, 2.3, 0.04); [-0.8, 0.8].forEach(z => rb(T.dark, -8.9, 0.95, z, 0.1, 0.7, 0.1, 0.03));
+  [-1, 1].forEach(s => { rb(T.tail, -9.03, 1.25, s * 1.0, 0.04, 0.12, 0.3, 0.015); rb(T.black, -8.15, 0.68, s * 0.92, 0.02, 0.55, 0.6, 0.008); });
+  // ---- rodado: pneu em lathe fechado (pontas no eixo), aro e cubo; eixo dianteiro simples, tandem e 3 do reboque duplos ----
+  const R = 0.52, W = 0.31;
+  const tyreProf = [[0, -W / 2], [0.3, -W / 2], [0.47, -W / 2 + 0.02], [R, -W / 2 + 0.08], [R, W / 2 - 0.08], [0.47, W / 2 - 0.02], [0.3, W / 2], [0, W / 2]].map(([r, y]) => new THREE.Vector2(r, y));
+  const tyre = (x, z) => put(T.tyre, new THREE.LatheGeometry(tyreProf, 28), x, R, z, Math.PI / 2);
+  const rim = (x, z, s) => { cz(T.rim, x, R, z + s * (W / 2 + 0.004), 0.3, 0.012, 24); cz(T.rim, x, R, z + s * (W / 2 + 0.03), 0.12, 0.06, 16);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; cz(T.chrome, x + Math.cos(a) * 0.17, R + Math.sin(a) * 0.17, z + s * (W / 2 + 0.018), 0.018, 0.03, 6); } };
+  [-1, 1].forEach(s => { tyre(7.75, s * 1.03); rim(7.75, s * 1.03, s); });
+  [4.15, 2.85, -4.9, -6.2, -7.5].forEach(x => { [-1, 1].forEach(s => { tyre(x, s * 0.72); tyre(x, s * 1.06); rim(x, s * 1.06, s); }); cz(T.black, x, R, 0, 0.07, 1.8, 10); });
+  [4.15, 2.85].forEach(x => cx(T.black, x, R, 0, 0.22, 0.42, 14));
+  cz(T.black, 7.75, R, 0, 0.07, 1.7, 10);
+  [-4.9, -6.2, -7.5].forEach(x => [-1, 1].forEach(s => { rb(T.black, x, 0.98, s * 0.6, 0.12, 0.3, 0.1, 0.03); cy(T.black, x - 0.42, 1.02, s * 0.6, 0.15, 0.24, 12); }));
+  [-1, 1].forEach(s => rb(T.black, -6.2, 1.12, s * 0.95, 4.0, 0.03, 0.66, 0.012));
+  // uma malha por material
+  for (const [m, geos] of bins) {
+    const mesh = new THREE.Mesh(mergeGeometries(geos.map(q => q.index ? q.toNonIndexed() : q), false), m);   // RoundedBox é não indexada: tudo não indexado
+    mesh.name = 'carreta'; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.noEdges = true; mesh.userData.solid = true; g.add(mesh);
+  }
+  // placa de segurança traseira (decalque)
+  const hz = hazardPlate(2.3, 0.1); hz.position.set(-9.03, 0.55, 0); hz.rotation.y = -HALF; hz.userData.open = true; g.add(hz);
   return g;
 }
 

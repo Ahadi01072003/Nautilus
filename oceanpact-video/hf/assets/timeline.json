@@ -1875,9 +1875,18 @@
       "ref": "3.3"
     },
     {
-      "t": 45.08,
+      "t": 44.96,
       "kind": "whoosh",
-      "gain": 0.338,
+      "gain": 0.299,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
+    },
+    {
+      "t": 48.6,
+      "kind": "whoosh",
+      "gain": 0.219,
       "dur": 0.8,
       "variant": "cam",
       "src": "3d",
@@ -1915,6 +1924,15 @@
       "variant": "word",
       "src": "motion",
       "ref": "word:section-1"
+    },
+    {
+      "t": 50.76,
+      "kind": "whoosh",
+      "gain": 0.168,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
     },
     {
       "t": 51.405,

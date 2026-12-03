@@ -1,14 +1,20 @@
-// quayside.js — serviços de cais (spec §6, 0:20–0:36; reaparecem no clímax):
+// quayside.js — serviços de cais (spec v2 §6, 0:32–0:50; reaparecem no clímax):
 //   3.1 combustível: caminhão-tanque, mangote com linha âmbar, bandejas de contenção, kit de emergência, cones e perímetro;
-//   3.2 água potável: ponto de água com totalizador (número gráfico rolando, sem valor real) e mangote azul;
-//   3.4 energia de terra: quadro de conexão com 3 cabos amarelos; as chaminés param de soltar fumaça com a energia;
-//   3.3 resíduos: 4 caçambas segregadas por cor (CONAMA 275) e linhas verde-acinzentadas do navio até cada uma.
-// Cores de função só nas linhas luminosas (spec §5). Os acessórios do costado e a fumaça vão no grupo do navio
-// (opts.ship); sem navio (model_shot), num grupo no berço com a mesma pose.
+//   3.2 água potável: hidrômetro com mostrador girando (ponteiro e totalizador gráficos, sem valor real) e mangote azul;
+//   3.4 energia de terra: quadro com tela de quatro checks (tensão, frequência, aterramento, conexão) que acendem um a um,
+//       3 cabos amarelos; as chaminés param no quarto check;
+//   3.3 resíduos: estação de coleta seletiva com as 10 lixeiras da CONAMA 275 (bins.js) e a linha verde-acinzentada do navio.
+// v2 Task 8: tudo de peças fechadas e arredondadas (parts.js, lathes e cilindros fechados; carreta de equipment.js), sem
+// BoxGeometry de quina viva; placas e mostradores são decalques (userData.open). Cores de função só nas linhas luminosas
+// (spec §5). Os acessórios do costado e a fumaça vão no grupo do navio (opts.ship); sem navio (model_shot), num grupo no
+// berço com a mesma pose.
 import * as THREE from 'three';
 import * as K from './kit.js';
 import * as fx from './fx.js';
+import { lib } from './materials.js';
+import { roundedBox, hoseAlong } from './parts.js';
 import { truck } from './equipment.js';
+import { wheelieBin, wasteBins } from './bins.js';
 import { SPOTS, BERTH, QUAY, stateAt } from './director.js';
 import { rel } from './timeline.js';
 
@@ -17,8 +23,9 @@ export const FLOW_COLORS = { diesel: 0xffa630, water: 0x8fdcff, power: 0xffd84a,
 // berço → local do navio (x = proa, z = boreste): x_l = −z, z_l = x − BERTH.x
 const toLocal = ([x, y, z]) => [-(z - BERTH.z), y, x - BERTH.x];
 
-// primeiro instante em que a energia de terra passa de 0,9: a partir dele os motores param (sem estado por quadro)
-const POWER_ON = (() => { for (let t = rel('s3.4', -2); t < rel('section'); t += 1 / 60) if (stateAt(t).flows.power > 0.9) return t; return rel('s3.4', 1); })();
+// energia de terra: os quatro checks acendem um a um depois que o cabo conecta; os motores param no quarto
+export const POWER_CHECKS = Object.freeze([['TENSÃO', 0.35], ['FREQUÊNCIA', 0.75], ['ATERRAMENTO', 1.15], ['CONEXÃO', 1.55]].map(([label, d]) => Object.freeze({ label, t: rel('s3.4', d) })));
+const POWER_ON = POWER_CHECKS[3].t;
 const engineOn = (te) => te < POWER_ON || te > 121.6;
 
 // conexões: mangote cresce do cais até o navio e é recolhido no fim
@@ -27,12 +34,14 @@ const CONNECT = { diesel: [rel('s3.1', -0.4), rel('s3.1', 0.15), rel('section', 
                   power: [rel('s3.4', -0.47), rel('s3.4', 0.15), rel('dossier', 2.38), rel('dossier', 2.8)] };
 const linkAt = (t, [a, b, c, d]) => K.smooth(K.range(t, a, b)) * (1 - K.smooth(K.range(t, c, d)));
 
-function mats() {
+function mats(tex) {
+  const L = lib(tex);
   return {
+    L,
     hose: K.mat(0x17191b, { rough: 0.8, metal: 0.05 }),
     waterHose: K.mat(0x1d4f9c, { rough: 0.55, metal: 0.05 }),
     cable: K.mat(0xd9a90e, { rough: 0.6 }),
-    steel: K.mat(0x9aa4ae, { rough: 0.35, metal: 0.8 }),
+    steel: L.galv(), inox: L.inox(), rubber: L.rubber(), concrete: L.concrete(),
     tank: K.mat(0xc9cdd0, { tri: 'sheet', triScale: 6, rough: 0.35, metal: 0.75, aS: 0.2, nS: 0.25 }),
     dark: K.mat(0x2a2f35, { tri: 'painted', rough: 0.65, metal: 0.4, aS: 0.35 }),
     tray: K.mat(0xd2a01a, { tri: 'painted', rough: 0.6, metal: 0.4, aS: 0.4, nS: 0.5 }),
@@ -41,123 +50,206 @@ function mats() {
     white: K.mat(0xe9ecee, { rough: 0.6 }),
     cabinet: K.mat(0x8e979e, { tri: 'painted', rough: 0.5, metal: 0.45, aS: 0.3, nS: 0.4 }),
     blue: K.mat(0x1f5aa6, { tri: 'painted', rough: 0.55, metal: 0.3, aS: 0.3 }),
-    panel: K.mat(0x0d1418, { rough: 0.3, metal: 0.2 }),
     brass: K.mat(0xb08d3a, { rough: 0.35, metal: 0.85 }),
-    rubber: K.mat(0x121314, { rough: 0.9 }),
   };
 }
+const shade = (m) => { m.castShadow = m.receiveShadow = true; m.userData.noEdges = true; return m; };
 const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
-const tubeAlong = (pts, r, m, seg = 64) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'); const mesh = new THREE.Mesh(new THREE.TubeGeometry(c, seg, r, 10, false), m); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.noEdges = true; return mesh; };
-// revela um tubo do início ao fim (cresce ao longo do caminho)
-const reveal = (mesh, k) => { const n = mesh.geometry.index.count, c = Math.floor(n * K.clamp01(k) / 6) * 6; mesh.geometry.setDrawRange(0, c); mesh.visible = c > 0; };
+const named = (o, n) => { o.name = n; return o; };
+const rb = (w, h, d, r, m) => { const o = roundedBox(w, h, d, r, m); o.userData.noEdges = true; return o; };
+const cylY = (r, h, m, seg = 16) => shade(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m));
+const cylX = (r, h, m, seg = 16) => shade(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg).rotateZ(Math.PI / 2), m));
+const cylZ = (r, h, m, seg = 16) => shade(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2), m));
+const torus = (R, r, m, seg = 32) => shade(new THREE.Mesh(new THREE.TorusGeometry(R, r, 8, seg), m));
+const hose = (pts, r, m, name) => { const h = hoseAlong(pts, r, m); h.name = name; h.userData.noEdges = true; return h; };
+// revela um tubo do início ao fim (cresce ao longo do caminho; as tampas são os últimos índices)
+const reveal = (mesh, k) => { const n = mesh.geometry.index.count, c = k >= 0.999 ? n : Math.floor(n * K.clamp01(k) / 6) * 6; mesh.geometry.setDrawRange(0, c); mesh.visible = c > 0; };
+// placa impressa (decalque): fundo, moldura e texto
 function placard(text, w, h, bg, fg) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * h / w); const x = cv.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, cv.width, cv.height); x.strokeStyle = fg; x.lineWidth = 8; x.strokeRect(4, 4, cv.width - 8, cv.height - 8);
-  x.fillStyle = fg; x.font = `700 ${Math.round(cv.height * 0.42)}px Inter, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  text.split('\n').forEach((l, i, a) => x.fillText(l, cv.width / 2, cv.height * (i + 0.5) / a.length + 2));
+  const lines = text.split('\n'), font = (px) => `700 ${px}px Montserrat, Inter, sans-serif`;
+  let px = Math.round(cv.height * 0.42 / Math.max(1, lines.length * 0.62)); x.font = font(px);
+  while (px > 10 && Math.max(...lines.map(l => x.measureText(l).width)) > cv.width - 28) x.font = font(--px);   // cabe na largura
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  lines.forEach((l, i, a) => x.fillText(l, cv.width / 2, cv.height * (i + 0.5) / a.length + 2));
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), K.realize(new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 })));
-  m.userData.noEdges = true; return m;
+  m.userData.noEdges = true; m.userData.open = true; m.name = 'placa'; return m;
+}
+// losango de risco classe 3 (líquido inflamável): fundo vermelho, chama e algarismo brancos
+function diamond(s) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+  x.translate(128, 128); x.rotate(Math.PI / 4); x.fillStyle = '#c8201b'; x.fillRect(-88, -88, 176, 176); x.strokeStyle = '#ffffff'; x.lineWidth = 7; x.strokeRect(-80, -80, 160, 160); x.setTransform(1, 0, 0, 1, 0, 0);
+  x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(128, 46); x.bezierCurveTo(160, 86, 168, 110, 150, 134); x.bezierCurveTo(146, 116, 138, 108, 132, 104); x.bezierCurveTo(136, 124, 126, 138, 114, 140); x.bezierCurveTo(98, 126, 98, 96, 128, 46); x.fill();
+  x.fillRect(92, 146, 72, 6); x.font = '800 52px Montserrat, Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('3', 128, 192);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), K.realize(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 })));
+  m.userData.noEdges = true; m.userData.open = true; m.name = 'placa-risco'; return m;
 }
 
-// ---------- 3.1: caminhão-tanque (carreta do kit + tanque elíptico, passarela, válvulas e placas de risco) ----------
+// ---------- 3.1: caminhão-tanque (carreta de equipment.js + tanque elíptico em lathe fechado, passarela, válvulas) ----------
 function tanker(M) {
-  const g = truck(0xeef0f1);
-  const tank = K.cyl(1.18, 1.18, 12.6, M.tank, 28); tank.rotation.z = Math.PI / 2; tank.scale.set(1, 1, 0.92); tank.position.set(-1.9, 2.75, 0); g.add(tank);
-  [-8.2, 4.4].forEach(x => { const cap = new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 12), M.tank); cap.scale.set(0.28, 1, 0.92); cap.position.set(x, 2.75, 0); cap.castShadow = true; g.add(cap); });
-  for (let x = -7.6; x <= 3.8; x += 2.85) { const ring = K.cyl(1.2, 1.2, 0.08, M.steel, 28); ring.rotation.z = Math.PI / 2; ring.scale.set(1, 1, 0.93); ring.position.set(x, 2.75, 0); g.add(ring); }
-  [-7, -1.9, 3.2].forEach(x => g.add(at(K.box(0.5, 0.3, 2.0, M.dark), x, 1.62, 0)));                // berços sobre a prancha
-  g.add(at(K.box(10.5, 0.05, 0.6, M.dark), -1.9, 3.98, 0));                                  // passarela no topo
-  [-6, -3, 0, 2.6].forEach(x => g.add(at(K.cyl(0.28, 0.28, 0.18, M.steel, 14), x, 3.98, 0))); // bocas de visita
-  [-1, 1].forEach(s => { for (let x = -7.2; x <= 3.4; x += 2.6) g.add(at(K.box(0.04, 0.55, 0.04, M.steel), x, 4.25, s * 0.3)); g.add(at(K.box(10.6, 0.04, 0.04, M.steel), -1.9, 4.5, s * 0.3)); });
-  g.add(at(K.box(1.4, 0.9, 2.5, M.dark), -8.9 + 0.3, 1.25, 0));                              // armário de válvulas traseiro
-  [-0.6, 0, 0.6].forEach(z => g.add(at(K.cyl(0.07, 0.07, 0.35, M.brass, 10), -9.45, 1.1, z)));
-  // placas: painel laranja ONU 30/1202 (diesel) e "INFLAMÁVEL" nas laterais e na traseira
-  [-1, 1].forEach(s => { const p = placard('30\n1202', 0.42, 0.32, '#ff7a1a', '#111'); p.position.set(-1.9, 2.4, s * 1.1); p.rotation.y = s > 0 ? 0 : Math.PI; g.add(p);
-    const f = placard('INFLAMÁVEL', 1.6, 0.34, '#ffffff', '#b3201b'); f.position.set(2.5, 2.9, s * 1.1); f.rotation.y = s > 0 ? 0 : Math.PI; g.add(f); });
-  const rp = placard('30\n1202', 0.42, 0.32, '#ff7a1a', '#111'); rp.position.set(-9.315, 1.5, 0); rp.rotation.y = -Math.PI / 2; g.add(rp);
-  g.traverse(o => { if (o.isMesh) o.userData.noEdges = true; });
+  const g = truck(0xeef0f1); g.name = 'caminhao-tanque';
+  // tanque: perfil com tampos abaulados, pontas no eixo (sólido fechado), girado para o eixo x e achatado em z
+  const prof = [[0, -6.63], [0.6, -6.58], [0.95, -6.47], [1.12, -6.36], [1.18, -6.25], [1.18, 6.25], [1.12, 6.36], [0.95, 6.47], [0.6, 6.58], [0, 6.63]].map(([r, y]) => new THREE.Vector2(r, y));
+  g.add(at(named(shade(new THREE.Mesh(new THREE.LatheGeometry(prof, 40).rotateZ(-Math.PI / 2).scale(1, 1, 0.92), M.tank)), 'tanque'), -1.9, 2.75, 0));
+  for (let x = -7.6; x <= 3.8; x += 2.85) g.add(at(named(shade(new THREE.Mesh(new THREE.TorusGeometry(1.19, 0.035, 8, 48).rotateY(Math.PI / 2).scale(1, 1, 0.925), M.steel)), 'tanque-anel'), x, 2.75, 0));
+  [-7, -1.9, 3.2].forEach(x => g.add(at(rb(0.5, 0.32, 2.0, 0.05, M.dark), x, 1.6, 0)));                    // berços sobre o chassi
+  g.add(at(rb(10.5, 0.05, 0.6, 0.02, M.steel), -1.9, 3.97, 0));                                             // passarela no topo
+  [-6, -3, 0, 2.6].forEach(x => { g.add(at(cylY(0.28, 0.16, M.steel, 20), x, 4.0, 0)); g.add(at(cylY(0.3, 0.04, M.steel, 20), x, 4.09, 0)); });   // bocas de visita
+  [-1, 1].forEach(s => {
+    for (let x = -7.2; x <= 3.4; x += 2.6) g.add(at(cylY(0.022, 0.55, M.steel, 8), x, 4.25, s * 0.3));
+    g.add(at(cylX(0.024, 10.6, M.steel, 8), -1.9, 4.52, s * 0.3)); g.add(at(cylX(0.02, 10.6, M.steel, 8), -1.9, 4.26, s * 0.3));
+  });
+  // armário de válvulas traseiro, três válvulas com volante, escada
+  g.add(at(rb(1.4, 0.9, 2.5, 0.06, M.dark), -8.6, 1.25, 0));
+  [-0.6, 0, 0.6].forEach(z => { g.add(at(cylX(0.07, 0.3, M.brass, 12), -9.42, 1.1, z)); g.add(at(named(shade(new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 6, 20).rotateY(Math.PI / 2), M.red)), 'valvula'), -9.58, 1.1, z)); });
+  [-0.22, 0.22].forEach(z => g.add(at(cylY(0.022, 2.5, M.steel, 8), -8.78, 2.95, z)));
+  for (let y = 1.95; y < 4.2; y += 0.3) g.add(at(cylZ(0.016, 0.44, M.steel, 8), -8.78, y, 0));
+  // placas: painel laranja ONU 30/1202 (diesel), losango classe 3 e "INFLAMÁVEL" nas laterais; painel e losango atrás
+  [-1, 1].forEach(s => {
+    const p = placard('30\n1202', 0.42, 0.32, '#ff7a1a', '#111'); p.position.set(-1.9, 2.4, s * 1.1); p.rotation.y = s > 0 ? 0 : Math.PI; g.add(p);
+    const f = placard('INFLAMÁVEL', 1.6, 0.34, '#ffffff', '#b3201b'); f.position.set(2.5, 2.9, s * 1.1); f.rotation.y = s > 0 ? 0 : Math.PI; g.add(f);
+    const dm = diamond(0.42); dm.position.set(-0.9, 2.45, s * 1.1); dm.rotation.y = s > 0 ? 0 : Math.PI; g.add(dm);
+  });
+  const rp = placard('30\n1202', 0.42, 0.32, '#ff7a1a', '#111'); rp.position.set(-9.31, 1.45, -0.85); rp.rotation.y = -Math.PI / 2; g.add(rp);
+  const rd = diamond(0.36); rd.position.set(-9.31, 1.45, 0.88); rd.rotation.y = -Math.PI / 2; g.add(rd);
   return g;
 }
 function cone(M) {
-  const g = new THREE.Group();
-  g.add(at(K.box(0.42, 0.04, 0.42, M.rubber), 0, 0.02, 0));
-  const c = K.cyl(0.03, 0.16, 0.7, M.orange, 16); c.position.y = 0.39; g.add(c);
-  const b = K.cyl(0.075, 0.105, 0.14, M.white, 16); b.position.y = 0.44; g.add(b);
+  const g = new THREE.Group(); g.name = 'cone';
+  g.add(at(rb(0.42, 0.04, 0.42, 0.015, M.rubber), 0, 0.02, 0));
+  g.add(at(shade(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.16, 0.7, 16), M.orange)), 0, 0.39, 0));
+  g.add(at(shade(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 0.14, 16), M.white)), 0, 0.44, 0));
   return g;
 }
-function spillKit(M) {   // contentor amarelo de 240 L com rodas + extintor de pó ao lado
-  const g = new THREE.Group();
-  g.add(at(K.box(0.72, 1.0, 0.58, M.tray), 0, 0.55, 0), at(K.box(0.78, 0.06, 0.64, M.tray), 0, 1.08, 0));
-  [-0.25, 0.25].forEach(z => { const w = K.cyl(0.1, 0.1, 0.06, M.rubber, 12); w.rotation.x = Math.PI / 2; w.position.set(-0.3, 0.1, z); g.add(w); });
-  const p = placard('KIT DE\nEMERGÊNCIA', 0.6, 0.36, '#ffd21a', '#111'); p.position.set(0.37, 0.7, 0); p.rotation.y = Math.PI / 2; g.add(p);
-  const ext = K.cyl(0.09, 0.09, 0.62, M.red, 14); ext.position.set(0.15, 0.31, 0.62); g.add(ext);
-  g.add(at(K.cyl(0.035, 0.035, 0.1, M.dark, 8), 0.15, 0.67, 0.62));
+// bandeja de contenção: fundo e quatro bordas arredondadas
+function tray(w, d, M) {
+  const g = new THREE.Group(); g.name = 'bandeja-contencao';
+  g.add(at(rb(w, 0.04, d, 0.015, M.tray), 0, 0.02, 0));
+  [-1, 1].forEach(s => { g.add(at(rb(w, 0.14, 0.04, 0.015, M.tray), 0, 0.07, s * (d / 2 - 0.02))); g.add(at(rb(0.04, 0.14, d - 0.08, 0.015, M.tray), s * (w / 2 - 0.02), 0.07, 0)); });
+  return g;
+}
+// kit de emergência: contentor amarelo de 240 L (o mesmo das lixeiras) e extintor de pó ao lado
+function spillKit(M, tex) {
+  const g = new THREE.Group(); g.name = 'kit-emergencia';
+  const bin = wheelieBin({ id: 'kit', label: 'KIT DE\nEMERGÊNCIA', color: 0xf2c418 }, tex); bin.group.rotation.y = Math.PI / 2; g.add(bin.group);
+  const prof = [[0, 0], [0.085, 0], [0.09, 0.02], [0.09, 0.5], [0.075, 0.56], [0.03, 0.6], [0, 0.6]].map(([r, y]) => new THREE.Vector2(r, y));
+  const ext = new THREE.Group(); ext.name = 'extintor'; ext.position.set(0.15, 0, 0.62); g.add(ext);
+  ext.add(shade(new THREE.Mesh(new THREE.LatheGeometry(prof, 20), M.red)));
+  ext.add(at(cylY(0.03, 0.08, M.dark, 10), 0, 0.64, 0), at(rb(0.16, 0.025, 0.035, 0.01, M.dark), 0.04, 0.69, 0));
+  ext.add(hose([[0.02, 0.63, 0.02], [0.1, 0.55, 0.06], [0.1, 0.25, 0.08], [0.06, 0.12, 0.09]], 0.012, M.rubber, 'extintor-mangueira'));
   return g;
 }
 
-// ---------- 3.2: ponto de água: coluna com registro e totalizador com visor digital ----------
+// ---------- 3.2: hidrômetro em linha (registro, flanges, corpo de latão, mostrador com ponteiro girando) ----------
+// mostrador voltado para +z local; a saída do mangote fica em +x local (outlet)
 function waterPoint(M) {
-  const g = new THREE.Group();
-  g.add(at(K.box(1.2, 0.08, 0.9, M.cabinet), 0, 0.04, 0));
-  const col = K.cyl(0.12, 0.12, 0.95, M.blue, 14); col.position.set(-0.3, 0.55, 0); g.add(col);
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 16), M.red); wheel.position.set(-0.3, 1.08, 0); wheel.rotation.x = Math.PI / 2; g.add(wheel);
-  g.add(at(K.box(0.62, 1.15, 0.36, M.cabinet), 0.32, 0.65, 0));                            // gabinete do medidor
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.175), K.realize(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })));
-  screen.position.set(0.32, 0.98, 0.185); screen.userData.noEdges = true; g.add(screen);
-  const lbl = placard('ÁGUA POTÁVEL', 0.5, 0.1, '#1f5aa6', '#ffffff'); lbl.position.set(0.32, 0.78, 0.185); g.add(lbl);
+  const g = new THREE.Group(); g.name = 'hidrometro';
+  const Y = 0.95;
+  g.add(at(rb(1.5, 0.1, 0.9, 0.03, M.concrete), 0, 0.05, 0));
+  g.add(at(cylY(0.065, 0.85, M.blue, 16), -0.55, 0.525, 0), at(shade(new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 10), M.blue)), -0.55, Y, 0));
+  g.add(at(cylX(0.065, 1.15, M.blue, 16), 0.025, Y, 0));
+  // registro de gaveta no tubo de subida: corpo, haste e volante vermelho com raios
+  g.add(at(rb(0.2, 0.24, 0.2, 0.05, M.blue), -0.55, 0.45, 0), at(cylZ(0.022, 0.22, M.inox, 10), -0.55, 0.45, 0.2));
+  g.add(at(torus(0.12, 0.018, M.red, 28), -0.55, 0.45, 0.31));
+  for (let k = 0; k < 3; k++) { const s = shade(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.24, 6), M.red)); s.position.set(-0.55, 0.45, 0.31); s.rotation.z = k * Math.PI / 3; g.add(s); }
+  // flanges com parafusos
+  [-0.3, 0.42].forEach(x => { g.add(at(cylX(0.12, 0.035, M.blue, 24), x, Y, 0));
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g.add(at(cylX(0.012, 0.06, M.inox, 6), x, Y + Math.cos(a) * 0.09, Math.sin(a) * 0.09)); } });
+  // corpo do hidrômetro (latão), bocais, aro cromado, mostrador e visor
+  const body = new THREE.Group(); body.name = 'hidrometro-corpo'; body.position.set(0.06, Y, 0); g.add(body);
+  body.add(cylZ(0.24, 0.2, M.brass, 32), at(cylX(0.09, 0.62, M.brass, 18), 0, 0, 0));
+  body.add(at(torus(0.235, 0.022, M.inox, 40), 0, 0, 0.1));
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const dial = new THREE.Mesh(new THREE.CircleGeometry(0.222, 48), K.realize(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 })));
+  dial.position.z = 0.101; dial.userData.open = true; dial.userData.noEdges = true; dial.name = 'hidrometro-mostrador'; body.add(dial);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.226, 0.226, 0.014, 40).rotateX(Math.PI / 2), K.realize(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, clearcoat: 1 })));
+  glass.position.z = 0.112; glass.name = 'hidrometro-visor'; body.add(glass);
+  g.add(at(cylY(0.04, 0.62, M.steel, 10), 0.06, 0.41, 0));                                  // suporte do corpo
+  // engate rápido na saída e placa "ÁGUA POTÁVEL" em dois postes atrás
+  g.add(at(cylX(0.085, 0.12, M.inox, 18), 0.66, Y, 0), at(rb(0.03, 0.14, 0.04, 0.01, M.inox), 0.66, Y + 0.12, 0.05));
+  [-0.4, 0.4].forEach(x => g.add(at(cylY(0.025, 1.45, M.steel, 8), x, 0.8, -0.32)));
+  g.add(at(rb(0.92, 0.26, 0.03, 0.01, M.blue), 0, 1.42, -0.32));
+  const lbl = placard('ÁGUA POTÁVEL', 0.86, 0.2, '#1f5aa6', '#ffffff'); lbl.position.set(0, 1.42, -0.303); g.add(lbl);
   let shown = null;
-  const draw = (v) => {   // totalizador: 6 dígitos; o último rola verticalmente (número gráfico, sem valor real)
+  const draw = (v) => {   // mostrador: totalizador de 6 dígitos (o último rola), ponteiro e estrela de vazão girando
     const key = v.toFixed(2); if (key === shown) return; shown = key;
-    const x = cv.getContext('2d'); x.fillStyle = '#04141a'; x.fillRect(0, 0, 512, 160);
-    x.font = '700 104px Inter, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#7fe3ff';
+    const x = cv.getContext('2d'), C = 256;
+    x.fillStyle = '#f3efe4'; x.fillRect(0, 0, 512, 512);
+    x.strokeStyle = '#1b1d20'; x.lineCap = 'round';
+    for (let i = 0; i < 50; i++) { const a = i / 50 * Math.PI * 2, r0 = i % 5 ? 214 : 198; x.lineWidth = i % 5 ? 3 : 6; x.beginPath(); x.moveTo(C + Math.sin(a) * r0, C - Math.cos(a) * r0); x.lineTo(C + Math.sin(a) * 230, C - Math.cos(a) * 230); x.stroke(); }
+    x.fillStyle = '#1b1d20'; x.font = '700 30px Montserrat, Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; x.fillText(String(i), C + Math.sin(a) * 172, C - Math.cos(a) * 172); }
+    x.font = '800 34px Montserrat, Inter, sans-serif'; x.fillText('m³', C, 330);
+    // totalizador
+    x.fillStyle = '#121416'; x.fillRect(C - 132, 150, 264, 62);
     const n = Math.floor(v), f = v - n, ds = String(n).padStart(6, '0').slice(-6);
-    for (let i = 0; i < 5; i++) x.fillText(ds[i], 46 + i * 70, 84);
-    x.save(); x.beginPath(); x.rect(400, 14, 78, 136); x.clip(); x.fillStyle = '#ffffff';
-    x.fillText(ds[5], 46 + 5 * 70, 84 - f * 120); x.fillText(String((+ds[5] + 1) % 10), 46 + 5 * 70, 84 + 120 - f * 120); x.restore();
-    x.fillStyle = 'rgba(127,227,255,0.5)'; x.font = '600 26px Inter, sans-serif'; x.fillText('m³ × 0,01', 440, 150 - 8);
+    x.font = '700 46px Inter, monospace';
+    for (let i = 0; i < 6; i++) {
+      const cx = C - 110 + i * 44; x.save(); x.beginPath(); x.rect(cx - 20, 154, 40, 54); x.clip();
+      x.fillStyle = i < 5 ? '#ffffff' : '#ff4b3a';
+      if (i < 5) x.fillText(ds[i], cx, 183); else { x.fillText(ds[5], cx, 183 - f * 54); x.fillText(String((+ds[5] + 1) % 10), cx, 183 + 54 - f * 54); }
+      x.restore();
+    }
+    // estrela de vazão (pequena, gira rápido) e ponteiro vermelho
+    const sa = v / 6 * Math.PI * 2; x.save(); x.translate(C, 390); x.rotate(sa); x.fillStyle = '#c8201b';
+    for (let k = 0; k < 6; k++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(-7, -26); x.lineTo(7, -26); x.closePath(); x.fill(); } x.restore();
+    const pa = (v / 50) * Math.PI * 2; x.save(); x.translate(C, C); x.rotate(pa); x.fillStyle = '#d4231d';
+    x.beginPath(); x.moveTo(-9, 30); x.lineTo(0, -200); x.lineTo(9, 30); x.closePath(); x.fill(); x.restore();
+    x.fillStyle = '#1b1d20'; x.beginPath(); x.arc(C, C, 16, 0, Math.PI * 2); x.fill();
     tex.needsUpdate = true;
   };
-  return { group: g, draw };
+  return { group: g, draw, outlet: [0.72, Y, 0] };
 }
 
-// ---------- 3.4: quadro de conexão de energia de terra (gabinete, tomadas e placa de alta tensão) ----------
+// ---------- 3.4: quadro de energia de terra (gabinete, tela de checks, tomadas na lateral +x, placa de alta tensão) ----------
 function shoreBox(M) {
-  const g = new THREE.Group();
-  g.add(at(K.box(2.6, 0.12, 1.2, M.cabinet), 0, 0.06, 0));
-  g.add(at(K.box(2.4, 2.0, 0.9, M.cabinet), 0, 1.12, 0), at(K.box(2.5, 0.08, 1.0, M.dark), 0, 2.16, 0));
-  [-0.6, 0.6].forEach(x => g.add(at(K.box(1.08, 1.8, 0.02, M.cabinet), x, 1.12, 0.46)));
-  [-0.5, 0, 0.5].forEach(x => { const s = K.cyl(0.13, 0.13, 0.22, M.dark, 14); s.rotation.x = Math.PI / 2; s.position.set(x, 0.6, 0.55); g.add(s); });
-  const hv = placard('PERIGO\nALTA TENSÃO', 0.55, 0.4, '#ffd21a', '#111'); hv.position.set(0.6, 1.6, 0.475); g.add(hv);
-  const id = placard('ENERGIA DE TERRA', 0.9, 0.16, '#01435d', '#ffffff'); id.position.set(-0.6, 1.8, 0.475); g.add(id);
-  return g;
-}
-
-// ---------- 3.3: caçamba (perfil trapezoidal, reforços e olhais) ----------
-function skip(M, color, label) {
-  const g = new THREE.Group(), m = K.mat(color, { tri: 'painted', rough: 0.6, metal: 0.35, aS: 0.45, nS: 0.6 });
-  const prof = new THREE.Shape([new THREE.Vector2(-1.8, 0), new THREE.Vector2(1.8, 0), new THREE.Vector2(2.2, 1.35), new THREE.Vector2(-2.2, 1.35)]);
-  const geo = new THREE.ExtrudeGeometry(prof, { depth: 1.9, bevelEnabled: false }).translate(0, 0, -0.95);
-  const body = new THREE.Mesh(geo, m); body.position.y = 0.12; body.castShadow = body.receiveShadow = true; g.add(body);
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.05, 1.7), K.mat(0x2b2722, { rough: 0.95 })); inner.position.y = 1.2; g.add(inner);
-  [-1.2, 0, 1.2].forEach(x => g.add(at(K.box(0.12, 1.3, 1.96, m), x, 0.78, 0)));
-  [-1, 1].forEach(s => g.add(at(K.box(0.5, 0.12, 2.0, M.dark), s * 1.2, 0.06, 0)));
-  const p = placard(label, 1.3, 0.34, '#ffffff', '#15191c'); p.position.set(0, 0.85, 0.98); g.add(p);
-  return g;
+  const g = new THREE.Group(); g.name = 'quadro-terra';
+  g.add(at(rb(2.6, 0.14, 1.2, 0.04, M.concrete), 0, 0.07, 0));
+  g.add(at(rb(2.4, 2.0, 0.9, 0.05, M.cabinet), 0, 1.14, 0), at(rb(2.58, 0.08, 1.08, 0.03, M.dark), 0, 2.18, 0));
+  [-0.6, 0.6].forEach(x => { g.add(at(rb(1.12, 1.82, 0.03, 0.012, M.cabinet), x, 1.14, 0.46)); g.add(at(rb(0.04, 0.22, 0.04, 0.012, M.inox), x + (x < 0 ? 0.5 : -0.5), 1.1, 0.49)); });
+  for (let k = 0; k < 5; k++) g.add(at(rb(0.03, 0.05, 0.6, 0.012, M.dark), -1.215, 1.5 + k * 0.1, 0));   // venezianas na lateral −x
+  // tomadas na lateral +x (os cabos saem daqui)
+  const sockets = [-0.25, 0, 0.25].map(z => { g.add(at(cylX(0.11, 0.18, M.dark, 18), 1.29, 0.6, z)); g.add(at(cylX(0.12, 0.03, M.brass, 18), 1.39, 0.6, z)); return [1.42, 0.6, z]; });
+  // tela de checks na porta esquerda: moldura e tela (decalque emissivo redesenhado quando muda)
+  g.add(at(rb(0.98, 0.8, 0.03, 0.012, M.dark), -0.6, 1.42, 0.485));
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 416;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.748), K.realize(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })));
+  screen.position.set(-0.6, 1.42, 0.502); screen.userData.open = true; screen.userData.noEdges = true; screen.name = 'quadro-terra-tela'; g.add(screen);
+  const hv = placard('PERIGO\nALTA TENSÃO', 0.55, 0.4, '#ffd21a', '#111'); hv.position.set(0.6, 1.6, 0.478); g.add(hv);
+  let shown = -1;
+  const setChecks = (n) => {
+    if (n === shown) return; shown = n;
+    const x = cv.getContext('2d'); x.fillStyle = '#071116'; x.fillRect(0, 0, 512, 416);
+    x.fillStyle = '#3fd0e0'; x.font = '800 34px Montserrat, Inter, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText('ENERGIA DE TERRA', 30, 42);
+    x.fillStyle = 'rgba(63,208,224,0.35)'; x.fillRect(30, 70, 452, 3);
+    POWER_CHECKS.forEach((c, i) => {
+      const y = 122 + i * 80, on = i < n;
+      x.beginPath(); x.arc(64, y, 26, 0, Math.PI * 2); x.fillStyle = on ? '#8fc347' : '#1d2a30'; x.fill();
+      x.lineWidth = 4; x.strokeStyle = on ? '#cdeba8' : '#33434a'; x.stroke();
+      if (on) { x.strokeStyle = '#0b1a07'; x.lineWidth = 7; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(51, y + 1); x.lineTo(61, y + 11); x.lineTo(79, y - 10); x.stroke(); }
+      x.fillStyle = on ? '#e9f6dc' : '#5d6e75'; x.font = '700 36px Montserrat, Inter, sans-serif'; x.fillText(c.label, 112, y + 2);
+    });
+    tex.needsUpdate = true;
+  };
+  setChecks(0);
+  return { group: g, setChecks, sockets };
 }
 
 export function quayside(tex = {}, opts = {}) {
-  const M = mats(), group = new THREE.Group(); group.name = 'servicosCais';
+  const M = mats(tex), group = new THREE.Group(); group.name = 'servicosCais';
   // grupo do navio: acessórios do costado e fumaça acompanham o casco
   let shipG = opts.ship;
   if (!shipG) { shipG = new THREE.Group(); shipG.position.set(BERTH.x, 0, BERTH.z); shipG.rotation.y = BERTH.ry; group.add(shipG); }
   const onShip = new THREE.Group(); onShip.name = 'servicosCais:costado'; shipG.add(onShip);
-  const fitting = (p, w, h) => { const [lx, ly, lz] = toLocal(p); const b = K.box(w, h, 0.35, M.dark); b.position.set(lx, ly, lz - 0.05); b.userData.noEdges = true; onShip.add(b);
-    const f = K.cyl(0.14, 0.14, 0.12, M.steel, 12); f.rotation.x = Math.PI / 2; f.position.set(lx, ly, lz - 0.28); onShip.add(f); };
+  const fitting = (p, w, h) => { const [lx, ly, lz] = toLocal(p); onShip.add(at(rb(w, h, 0.35, 0.04, M.dark), lx, ly, lz - 0.05));
+    const f = cylZ(0.14, 0.12, M.steel, 14); f.position.set(lx, ly, lz - 0.28); onShip.add(f); };
   fitting(SPOTS.manifold, 0.7, 0.45); fitting(SPOTS.waterInlet, 0.5, 0.4); fitting(SPOTS.wasteOutlet, 0.6, 0.45);
-  { const [lx, ly, lz] = toLocal(SPOTS.shoreInlet); const b = K.box(1.1, 1.0, 0.3, M.cabinet); b.position.set(lx, ly, lz - 0.05); b.userData.noEdges = true; onShip.add(b);
+  { const [lx, ly, lz] = toLocal(SPOTS.shoreInlet); onShip.add(at(rb(1.1, 1.0, 0.3, 0.04, M.cabinet), lx, ly, lz - 0.05));
     const hv = placard('SHORE\nPOWER', 0.5, 0.36, '#ffd21a', '#111'); hv.position.set(lx, ly + 0.2, lz - 0.21); hv.rotation.y = Math.PI; onShip.add(hv); }
 
   // ---- 3.1 combustível ----
@@ -168,10 +260,10 @@ export function quayside(tex = {}, opts = {}) {
   const p2 = [tx + 2.6, Y0 + 0.08, rz - 2.6 * sg];
   const dieselPath = [[tx, Y0 + 1.1, rz], [tx + 0.9, Y0 + 0.22, rz - 1.0 * sg], p2,
     [-2.4, Y0 + 0.08, K.lerp(p2[2], mz, 0.62)], [-0.9, Y0 + 0.12, mz + 1.3 * sg], [-0.2, Y0 + 0.5, mz + 0.55 * sg], [0.7, Y0 + 1.3, mz + 0.2 * sg], [mx - 0.15, my, mz]];
-  const dieselHose = tubeAlong(dieselPath, 0.06, M.hose, 96); group.add(dieselHose);
+  const dieselHose = hose(dieselPath, 0.06, M.hose, 'mangote-diesel'); group.add(dieselHose);
   const dieselFlow = fx.flowLine(dieselPath, FLOW_COLORS.diesel, { width: 0.068, pulses: 5 }); group.add(dieselFlow.group);
-  group.add(at(K.box(1.4, 0.14, 1.1, M.tray), tx + 0.9, Y0 + 0.07, rz - 1.0 * sg), at(K.box(1.2, 0.14, 1.0, M.tray), -0.9, Y0 + 0.07, mz + 1.3 * sg));   // bandejas de contenção
-  const kit = spillKit(M); kit.position.set(tx + 3.6, Y0, rz + 1.6 * sg); kit.rotation.y = -0.4; group.add(kit);
+  group.add(at(tray(1.4, 1.1, M), tx + 0.9, Y0, rz - 1.0 * sg), at(tray(1.2, 1.0, M), -0.9, Y0, mz + 1.3 * sg));   // bandejas de contenção
+  const kit = spillKit(M, tex); kit.position.set(tx + 3.6, Y0, rz + 1.6 * sg); kit.rotation.y = -0.4; group.add(kit);
   [[tx - 2.4, rz - 1.1 * sg], [tx + 2.4, rz - 1.1 * sg + 0.6], [tx - 2.4, front + 1.1 * d], [tx + 2.4, front + 1.1 * d], [-0.9, mz + 3.4 * sg], [-0.9, mz - 1.2 * sg]].forEach(([x, z]) => { const c = cone(M); c.position.set(x, Y0, z); group.add(c); });
   const zA = Math.min(mz - 1.8 * sg, front + 1.8 * d), zB = Math.max(mz - 1.8 * sg, front + 1.8 * d);
   const zone = fx.perimeter([[tx - 2.9, zA], [-0.4, zA], [-0.4, zB], [tx - 2.9, zB]], 0xff6a1a, { y: Y0 + 0.03, width: 0.14 }); group.add(zone.group);
@@ -179,30 +271,31 @@ export function quayside(tex = {}, opts = {}) {
   // ---- 3.2 água potável ----
   const [wx, , wz] = SPOTS.waterPoint;
   const wp = waterPoint(M); wp.group.position.set(wx + 0.6, Y0, wz + 1.2); wp.group.rotation.y = -Math.PI / 4; group.add(wp.group);
-  const waterPath = [[wx + 0.2, Y0 + 0.5, wz + 1.0], [wx + 1.2, Y0 + 0.05, wz + 1.3], [-1.4, Y0 + 0.06, wz + 1.4], [-0.4, Y0 + 0.3, wz + 1.6], [0.7, Y0 + 1.2, wz + 1.85], [SPOTS.waterInlet[0] - 0.15, SPOTS.waterInlet[1], SPOTS.waterInlet[2]]];
-  const waterHose = tubeAlong(waterPath, 0.045, M.waterHose); group.add(waterHose);
+  wp.group.updateMatrix(); const wo = new THREE.Vector3(...wp.outlet).applyMatrix4(wp.group.matrix);
+  const waterPath = [wo.toArray(), [wo.x + 0.35, Y0 + 0.4, wo.z + 0.35], [wo.x + 0.9, Y0 + 0.05, wo.z + 0.7], [-1.4, Y0 + 0.06, wz + 1.4], [-0.4, Y0 + 0.3, wz + 1.6], [0.7, Y0 + 1.2, wz + 1.85], [SPOTS.waterInlet[0] - 0.15, SPOTS.waterInlet[1], SPOTS.waterInlet[2]]];
+  const waterHose = hose(waterPath, 0.045, M.waterHose, 'mangote-agua'); group.add(waterHose);
   const waterFlow = fx.flowLine(waterPath, FLOW_COLORS.water, { width: 0.052, pulses: 4, glow: 2.0 }); group.add(waterFlow.group);
 
   // ---- 3.4 energia de terra ----
+  // quadro com a frente (tela de checks) voltada para a câmera do 3.4, a noroeste; tomadas na lateral que olha o cais
   const [px, , pz] = SPOTS.shoreBox;
-  const box = shoreBox(M); box.position.set(px, Y0, pz); box.rotation.y = Math.PI / 2; group.add(box);   // frente voltada para o cais (+x)
-  const cables = [-0.5, 0, 0.5].map((o, i) => {
-    const path = [[px + 0.55, Y0 + 0.6, pz - o], [px + 1.6, Y0 + 0.07, pz - o * 1.2 + 0.2], [K.lerp(px + 1.6, -2.0, 0.5), Y0 + 0.07, pz + 0.55 - o * 0.9], [-2.0, Y0 + 0.07, pz + 0.9 - o * 0.6], [-0.4, Y0 + 0.35, pz + 1.4 - o * 0.4], [0.7, Y0 + 1.8, pz + 1.8 - o * 0.3], [SPOTS.shoreInlet[0] - 0.2, SPOTS.shoreInlet[1] - 0.25, SPOTS.shoreInlet[2] - o * 0.3]];
-    const m = tubeAlong(path, 0.055, M.cable); group.add(m); return { m, path, i };
+  const box = shoreBox(M); box.group.position.set(px, Y0, pz); box.group.rotation.y = -0.75; group.add(box.group); box.group.updateMatrix();
+  const out = new THREE.Vector3(Math.cos(-0.75), 0, -Math.sin(-0.75));   // lateral +x do quadro no mundo
+  const cables = box.sockets.map(([sx0, sy0, sz0], i) => {
+    const s0 = new THREE.Vector3(sx0, sy0, sz0).applyMatrix4(box.group.matrix), o = (i - 1) * 0.5;
+    const path = [s0.toArray(), [s0.x + out.x * 0.5, Y0 + 0.3, s0.z + out.z * 0.5], [s0.x + out.x * 1.1, Y0 + 0.07, s0.z + out.z * 1.1], [K.lerp(s0.x + out.x * 1.1, -2.0, 0.5), Y0 + 0.07, pz + 0.55 - o * 0.9], [-2.0, Y0 + 0.07, pz + 0.9 - o * 0.6], [-0.4, Y0 + 0.35, pz + 1.4 - o * 0.4], [0.7, Y0 + 1.8, pz + 1.8 - o * 0.3], [SPOTS.shoreInlet[0] - 0.2, SPOTS.shoreInlet[1] - 0.25, SPOTS.shoreInlet[2] - o * 0.3]];
+    const m = hose(path, 0.055, M.cable, 'cabo-energia'); group.add(m); return { m, path, i };
   });
   const powerFlow = fx.flowLine(cables[1].path, FLOW_COLORS.power, { width: 0.064, pulses: 6 }); group.add(powerFlow.group);
   // fumaça das três descargas da chaminé (coordenadas locais do navio; o vento leva para ré e para boreste)
   const smoke = fx.smoke({ seed: 11, origins: [-1.15, 0, 1.15].map((z, i) => [6.75, 23.55 + i * 0.25 - Math.abs(z) * 0.1, z]), dir: [-1, 0.35, 0], drift: [-1.6, 0, 0.7], emit: engineOn });
   onShip.add(smoke.group);
 
-  // ---- 3.3 resíduos segregados ----
+  // ---- 3.3 resíduos: estação de coleta seletiva com as 10 lixeiras (frentes para o lado de terra, fila ao longo do cais) ----
   const [sx, , sz] = SPOTS.skips;
-  const SKIPS = [[0x1f5aa6, 'PAPEL'], [0xb3201b, 'PLÁSTICO'], [0xd8a417, 'METAL'], [0xe2621b, 'PERIGOSOS']];
-  const wasteFlows = SKIPS.map(([c, l], i) => {
-    const z = sz - 6 + i * 4, s = skip(M, c, l); s.position.set(sx, Y0, z); s.rotation.y = Math.PI / 2; group.add(s);   // placas voltadas para o cais
-    const o = SPOTS.wasteOutlet, path = [[o[0] - 0.2, o[1], o[2]], [o[0] - 2.6, o[1] + 3.2, o[2] + 4.5 + i * 0.8], [sx + 4, Y0 + 5.6, z], [sx + 0.4, Y0 + 1.9, z]];   // arco alto, a norte da traseira do caminhão
-    const f = fx.flowLine(path, FLOW_COLORS.waste, { width: 0.05, pulses: 3, speed: 0.7, glow: 1.5 }); group.add(f.group); return f;
-  });
+  const station = wasteBins(tex); station.group.position.set(sx, Y0, sz); station.group.rotation.y = -Math.PI / 2; group.add(station.group);
+  const o = SPOTS.wasteOutlet, wastePath = [[o[0] - 0.2, o[1], o[2]], [o[0] - 2.6, o[1] + 3.2, o[2] + 4.5], [sx + 4, Y0 + 5.6, sz - 1.5], [sx + 0.3, Y0 + 3.0, sz], [sx - 0.25, Y0 + 1.5, sz]];   // arco alto, a norte da traseira do caminhão
+  const wasteFlow = fx.flowLine(wastePath, FLOW_COLORS.waste, { width: 0.06, pulses: 4, speed: 0.7, glow: 1.6 }); group.add(wasteFlow.group);
 
   // medidor: conta enquanto a água corre (3.2 → corte de seção; clímax → corte da Maré), 41,7 L/s
   const WATER = [[rel('s3.2', 0.2), rel('section', 0.45)], [rel('climax', 0.38), rel('tide', 0.55)]];
@@ -213,18 +306,23 @@ export function quayside(tex = {}, opts = {}) {
     const links = { diesel: linkAt(t, CONNECT.diesel), water: linkAt(t, CONNECT.water), power: linkAt(t, CONNECT.power) };
     reveal(dieselHose, links.diesel); reveal(waterHose, links.water); cables.forEach(c => reveal(c.m, K.clamp01(links.power * 1.15 - c.i * 0.07)));
     dieselFlow.update(Math.min(f.diesel, links.diesel), t); waterFlow.update(Math.min(f.water, links.water), t); powerFlow.update(Math.min(f.power, links.power), t);
-    wasteFlows.forEach((w, i) => w.update(K.clamp01(f.waste * 1.3 - i * 0.1), t));
+    wasteFlow.update(K.clamp01(f.waste * 1.3), t);
     zone.update(s.safety['3.1'], t);
     smoke.update(1, t);
+    const checks = links.power > 0.5 ? POWER_CHECKS.filter(c => t >= c.t).length : 0; box.setChecks(checks);
+    station.update(s);
     const m = meterAt(t); wp.draw(m);
-    last = { t, links, m };
+    last = { t, links, m, checks };
   }
   update(stateAt(0));
   const status = () => ({
-    flows: { diesel: dieselFlow.group.visible, water: waterFlow.group.visible, power: powerFlow.group.visible, waste: wasteFlows.some(w => w.group.visible) },
+    flows: { diesel: dieselFlow.group.visible, water: waterFlow.group.visible, power: powerFlow.group.visible, waste: wasteFlow.group.visible },
     hoses: { ...last.links }, containment: zone.group.visible && stateAt(last.t).safety['3.1'] > 0.5, meter: +last.m.toFixed(3), smoke: engineOn(last.t),
+    checks: last.checks, bins: station.status().bins.length, deposit: station.status().bag,
   });
-  const anchors = { '3.1': [dieselPath[3][0], Y0 + 1.2, dieselPath[3][2]], '3.2': [wx + 0.9, Y0 + 1.1, wz + 1.2], '3.4': SPOTS.shoreInlet, '3.3': [sx, Y0 + 1.6, sz] };
+  // 3.3: âncora na lixeira do depósito (o cartão do HUD fica à esquerda dela, fora da placa "Coleta seletiva")
+  station.group.updateMatrix(); const dep = new THREE.Vector3(...station.anchors.deposit).applyMatrix4(station.group.matrix).toArray();
+  const anchors = { '3.1': [dieselPath[3][0], Y0 + 1.2, dieselPath[3][2]], '3.2': [wx + 0.9, Y0 + 1.1, wz + 1.2], '3.4': SPOTS.shoreInlet, '3.3': dep };
   const set = ({ t = rel('s3.3', 3.6) } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, smoke: smoke.group };
 }

@@ -154,9 +154,9 @@ export const QUAY_GEAR = (() => {
   const za = tz + d * TRUCK.len[0], zb = tz + d * TRUCK.len[1];
   return [
     { id: 'caminhao', box: [[tx - TRUCK.halfW, Y, Math.min(za, zb)], [tx + TRUCK.halfW, Y + TRUCK.h, Math.max(za, zb)]] },
-    { id: 'cacambas', box: [[sx - 1.05, Y, sz - 8.3], [sx + 1.05, Y + 1.5, sz + 8.3]] },
-    { id: 'pontoAgua', box: [[wx - 0.3, Y, wz + 0.3], [wx + 1.5, Y + 1.3, wz + 2.1]] },
-    { id: 'quadroEnergia', box: [[px - 0.6, Y, pz - 1.3], [px + 0.6, Y + 2.3, pz + 1.3]] },
+    { id: 'cacambas', box: [[sx - 1.0, Y, sz - 4.9], [sx + 1.0, Y + 2.5, sz + 4.9]] },   // v2: estação das 10 lixeiras (bins.js) com a placa
+    { id: 'pontoAgua', box: [[wx - 0.3, Y, wz + 0.3], [wx + 1.5, Y + 1.6, wz + 2.1]] },   // hidrômetro com a placa
+    { id: 'quadroEnergia', box: [[px - 1.4, Y, pz - 1.35], [px + 1.5, Y + 2.3, pz + 1.45]] },   // quadro girado −0,75 rad (tela para a câmera do 3.4)
   ];
 })();
 // zonas do clímax (z ao longo do navio; o cais é x < 0)
@@ -369,10 +369,11 @@ const CAM = [
   [rel('s3.1', 4.275), [-22, 7, 46], [0, 4, 29], 42],
   [rel('s3.2', 1.633), [-16, 5.2, 24], [0, 3.6, 12], 40],        // 3.2 água com medição
   [rel('s3.2', 3.267), [-14, 4.8, 19], [0, 3.6, 11], 40],
-  [rel('s3.4', 1.4), [-22, 9, 6], [4, 9, -10], 42],            // 3.4 energia de terra; as chaminés param
-  [rel('s3.4', 3.6), [-20, 12, -2], [6, 13, -12], 42],
+  [rel('s3.4', 1.4), [-30, 10, 8], [0, 10, -10], 44],           // 3.4 energia de terra: tela dos 4 checks no quadro e as chaminés no mesmo quadro
+  [rel('s3.4', 3.6), [-28, 13, 0], [2, 12, -12], 44],
   [rel('s3.3', 0.6), [-17, 11, 31], [-2, 6, 26], 42],          // passa a leste do guindaste, sob a lança
-  [rel('s3.3', 1.68), [-34, 10, 88], [-10, 3, 70], 42],         // 3.3 resíduos segregados
+  [rel('s3.3', 1.5), [-22, 6.5, 74], [-13, 3.2, 70], 40],         // 3.3 estação das 10 lixeiras: chega perto para o depósito do saco
+  [rel('s3.3', 3.4), [-19, 4.6, 71.5], [-13, 3.3, 69.5], 38],     //     (tampa abre 1,5–2,3, saco cai 2,6, fecha 3,1–3,9)
   [rel('s3.3', 5.76), [-75, 52, 78], [0, 2, 20], 40],           // recua: os 4 fluxos como rede
   // Ato 3 · raio-X
   [rel('section', 1.5), [-60, 34, 40], [10, 6, 0], 40],           // a varredura atravessa o navio

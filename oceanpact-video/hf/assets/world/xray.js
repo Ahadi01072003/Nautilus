@@ -70,7 +70,7 @@ export function xray(ship, { interior: inner = null } = {}) {
     if (o.userData.noXrayTwin) continue;   // camadas finas sobre o casco (ferrugem, primer): o gêmeo do casco já desenha a forma
     const tw = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, XM, o.count) : new THREE.Mesh(o.geometry, XM);
     if (o.isInstancedMesh) { tw.instanceMatrix = o.instanceMatrix; tw.computeBoundingSphere(); }
-    tw.castShadow = tw.receiveShadow = false; tw.renderOrder = 3; tw.frustumCulled = o.frustumCulled; tw.userData.noEdges = true; tw.userData.xrayTwin = true;
+    tw.castShadow = tw.receiveShadow = false; tw.renderOrder = 3; tw.frustumCulled = o.frustumCulled; tw.userData.noEdges = true; tw.userData.xrayTwin = true; if (o.userData.open) tw.userData.open = true;   /* gêmeo de decalque também é decalque */
     o.add(tw); twins.push(tw);
   }
   const clones = [...map.values()];

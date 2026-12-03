@@ -218,7 +218,7 @@ export function flowLine(points, color, { width = 0.07, speed = 0.9, pulses = 4,
   const mk = (r, a, k) => {
     const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: hot(color, k) }, uFill: { value: 0 }, uT: { value: 0 }, uPulses: { value: pulses * L / 20 }, uAlpha: { value: a } },
       vertexShader: FLOW_VS, fragmentShader: FLOW_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, clipping: true });
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 8, false), m); mesh.renderOrder = 4; mesh.frustumCulled = false; group.add(mesh); return m;
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 8, false), m); mesh.renderOrder = 4; mesh.frustumCulled = false; mesh.userData.open = true; group.add(mesh); return m;   // tubo de luz aditiva (pontas abertas): efeito, não sólido
   };
   const core = mk(width, 1, glow), halo = mk(width * 3.2, 0.22, glow * 0.6);
   const update = (u, t) => {
@@ -252,11 +252,11 @@ export function perimeter(shape, color = 0xff6a1a, { width = 0.16, y = 0.03, fil
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: hot(color, 2.6) }, uReveal: { value: 0 }, uT: { value: 0 }, uAlpha: { value: 1 }, uDash: { value: Math.round(acc / 0.9) } },
     vertexShader: FLOW_VS, fragmentShader: PER_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide, clipping: true });
-  const line = new THREE.Mesh(g, m); line.renderOrder = 3;
+  const line = new THREE.Mesh(g, m); line.renderOrder = 3; line.userData.open = true;   // faixa de luz no piso: decalque
   // preenchimento muito leve (a área inteira acende de leve)
   const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
   const fm = new THREE.MeshBasicMaterial({ color: hot(color, 1.2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
-  const area = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), fm); area.position.y = y - 0.005; area.renderOrder = 2;
+  const area = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), fm); area.position.y = y - 0.005; area.renderOrder = 2; area.userData.open = true;   // preenchimento plano da zona: decalque, não sólido
   const group = new THREE.Group(); group.add(area, line);
   const update = (u, t) => {
     m.uniforms.uReveal.value = K.smooth(K.range(u, 0, 0.7)) * 1.001; m.uniforms.uT.value = t * 0.8; m.uniforms.uAlpha.value = K.smooth(K.range(u, 0, 0.3));
