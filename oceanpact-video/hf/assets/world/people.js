@@ -362,7 +362,7 @@ function weldScene(ship, hull) {
   // etiqueta de PT num cavalete virado para fora (câmera do lado do cais) e zona de trabalho a quente
   const tagM = K.realize(new THREE.MeshStandardMaterial({ map: ptCard(), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.7 }));
   tagM.emissiveMap = tagM.map;
-  const tag = new THREE.Group(); tag.position.set(wx + 0.75, DECK, zIn + 0.28); tag.rotation.y = Math.atan2(-6.1, -5.1); team.add(tag);
+  const tag = new THREE.Group(); tag.position.set(wx + 0.75, DECK, zIn + 0.28); { const c = toShipLocal(BERTH, stateAt(42).cam.pos); tag.rotation.y = Math.atan2(c[0] - tag.position.x, c[2] - tag.position.z); }   // de frente para a câmera do 1.1 team.add(tag);
   tag.add(mesh(new THREE.PlaneGeometry(0.42, 0.315).translate(0, 0.92, 0.012), tagM, 'etiqueta-pt', false));
   tag.add(mesh(merge([new THREE.BoxGeometry(0.46, 0.355, 0.02).translate(0, 0.92, 0), cylAt(0.015, V(-0.18, 0, -0.12), V(-0.18, 0.8, 0)), cylAt(0.015, V(0.18, 0, -0.12), V(0.18, 0.8, 0)), cylAt(0.015, V(0, 0, 0.14), V(0, 0.8, 0))]), MAT.accent(), 'etiqueta-pt'));
   const zone = fx.perimeter([[wx - 1.75, zIn + 0.15], [wx + 1.75, zIn + 0.15], [wx + 1.75, zIn + 2.45], [wx - 1.75, zIn + 2.45]], ACCENT, { width: 0.07, y: 0, fill: 0.05 });

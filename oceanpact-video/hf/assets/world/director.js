@@ -130,7 +130,7 @@ export const SPOTS = {
   weld: [3.6, SHIP.deckY, 40.5],                                      // 1.1 convés de ré, bombordo
   engine: [12, 1.4, 28], panel: [10, 1.5, 14], hpu: [10, 1, 9],       // 1.2, 1.3, 1.4 (interior, raio-X; piso de corte em y local 0,4)
   firePump: [12, 1.0, 3], tank: [10, 1.8, -8], hvac: [10, 12, -22], bridge: [10, 20, -38],   // 6.1–6.4
-  coat: [1.44, 2.4, -8], paint: [1.44, 3.2, -16],                     // 2.3, 2.1 costado de bombordo, acima da linha d'água
+  coat: [1.44, 4.5, -13], paint: [1.44, 7.0, -17.5],                  // 2.3, 2.1 costado de bombordo, trecho enquadrado das frentes (COAT)
   deckRepair: [10, SHIP.deckY, 34],                                   // 2.4
   bowThruster: [12, -2.5, -42], seaChest: [22.5, -3.5, 0], propeller: [12, -2.5, 47],   // 2.2
   ndt: [3.8, 3.5, 34.2], loadTest: [18, 8, 40], gauge: [2.9, 4.6, 28], davit: [2, 12, -12],   // 5.1–5.4
@@ -186,8 +186,8 @@ const CAM = [
   [35.8, [-75, 52, 78], [0, 2, 20], 40],           // recua: os 4 fluxos como rede
   // Ato 3 · raio-X
   [38.0, [-60, 34, 40], [10, 6, 0], 40],           // a varredura atravessa o navio
-  [40.2, [-1.5, 6.4, 45], [3.6, 4.4, 40.5], 34],   // 1.1 soldagem (macro)
-  [43.6, [-1, 6.0, 43], [3.8, 4.4, 40], 34],
+  [40.2, [-1.2, 6.6, 36.2], [3.0, 4.3, 40.4], 34], // 1.1 soldagem (macro, por vante: o través de popa fica atrás da cena)
+  [43.6, [-0.8, 6.3, 37.4], [3.0, 4.3, 40.2], 34],
   // no raio-X a câmera entra no casco (xray > 0,5): planos fechados de cada sistema, por dentro da rede de incêndio (x 5)
   [44.4, [6.2, 5.4, 33.2], [11.8, 1.3, 28.6], 40], // 1.2 praça de máquinas em corte (vista explodida)
   [47.6, [6.0, 4.4, 24.5], [11.8, 1.3, 27.5], 40],
@@ -203,13 +203,13 @@ const CAM = [
   [64.6, [3.2, 14.4, -21.0], [10, 12.9, -23.0], 40],
   [65.4, [4.5, 21.2, -35.0], [10, 20.2, -38.2], 40], // 6.4 automação: da tela de supervisão…
   [67.6, [-22, 34, -16], [10, 8, -12], 42],        // …à rede inteira de sensores
-  [68.6, [-12, 5.4, 4], [1.4, 2.4, -6], 40],       // 2.3 anticorrosivo no costado
-  [70.6, [-10, 5.2, -1], [1.4, 2.4, -9], 40],
-  [71.6, [-4.5, 4.8, -12], [1.5, 3.2, -15], 34],   // 2.1 pintura (macro da névoa)
-  [73.6, [-4, 5.0, -16], [1.5, 3.2, -18], 34],
-  [74.4, [-6, 22, 48], [10, 3.4, 38], 40],         // 2.4 convés: três planos rápidos
-  [75.2, [0, 19, 38], [14, 3.4, 32], 40],
-  [76.0, [-1, 18, 30], [12, 5, 24], 40],
+  [68.6, [-12, 6.0, -2], [1.4, 4.6, -12], 40],     // 2.3 anticorrosivo no costado (plataforma e frente do tratamento)
+  [70.6, [-10, 6.0, -6], [1.4, 4.8, -14.5], 40],
+  [71.6, [-2.6, 7.9, -13.0], [1.4, 7.0, -16.5], 34], // 2.1 pintura (macro da névoa, por cima do ombro do pintor)
+  [73.6, [-2.2, 8.1, -17.0], [1.4, 7.0, -20.2], 34],
+  [74.4, [1, 10, 42], [10, 3.4, 36], 40],          // 2.4 convés: piso → base → escada e defensa (desliza para vante)
+  [75.2, [4, 10, 38], [14, 3.6, 32], 40],
+  [76.0, [1, 13, 31], [13, 4.5, 23], 40],
   [77.0, [34, 7, 20], [20, 0, 4], 42],             // contorna por ré até boreste
   [77.7, [33.6, 0.6, 2], [26, -1, -24], 44],       // mergulha devagar pela linha d'água
   [78.5, [33, -0.6, -14], [26, -3, -32], 44],
