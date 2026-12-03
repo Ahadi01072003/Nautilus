@@ -83,9 +83,8 @@ const yawOf = (dx, dz) => Math.atan2(-dz, dx);   // eixo local x do veículo/nav
 
 // ---------- geometria fixa do mundo ----------
 export const SHIP = { length: 98.63, beam: 21.12, keelY: -4.5, deckY: 3.41 };   // medidas do modelo (tools/colliders/parcel.json)
-export const BERTH = { x: 12.0, z: 0, ry: Math.PI / 2 };                       // bombordo a 1,44 m da borda do cais (defensas)
+export const BERTH = { x: 12.0, z: 0, ry: Math.PI / 2 };                       // costado (faixa das defensas, meia-boca 9,5 m) a 2,5 m da borda do cais
 export const QUAY = { edgeX: 0, topY: 2.5 };                                    // cais: terra em x < 0, piso a 2,5 m da água
-export const TUG_BOX = { halfL: 13, halfB: 5.5, y0: -3.5, y1: 9 };              // envelope do rebocador (coordenadas locais)
 // guindaste de esteiras no cais, ao lado do convés de ré (lança e pé como no kit: equipment.js › crawlerCrane)
 export const CRANE = { pos: [-30, QUAY.topY, 30], boomL: 52, footX: 2.2, footY: 6.0, parked: { slew: 0, luff: 1.08 } };
 
@@ -478,34 +477,60 @@ function camAt(t) {
   return { pos: herm(1), target: herm(2), fov: herm(3) };
 }
 
-// ---------- navio: chega pelo sul rumo norte, para no través do cais, desliza de lado; sai ao entardecer ----------
-const LANE_X = 42, ARRIVE = [rel('sonar', 0.75), rel('surface', 3.33)], SLIDE = [rel('surface', 3.33), rel('boom')], UNMOOR = [rel('undock'), rel('depart', 2.02)];
-function shipAt(t) {
-  let x = BERTH.x, z = BERTH.z, v = 0;
-  if (t < SLIDE[0]) {
-    const u = range(t, ARRIVE[0], ARRIVE[1]);
-    z = 150 * (1 - u) ** 2; x = LANE_X; v = 2 * (1 - u);              // desacelera até parar no través do berço
-  } else if (t < UNMOOR[0]) {
-    x = lerp(LANE_X, BERTH.x, smoother(range(t, SLIDE[0], SLIDE[1])));
-  } else {
-    x = lerp(BERTH.x, LANE_X - 2, smoother(range(t, UNMOOR[0], UNMOOR[1])));
-    const d = Math.max(0, t - (UNMOOR[1] - 0.5)); z = -0.6 * d * d; v = Math.min(1, d / 6);
-  }
-  const moored = smooth(range(t, rel('dock', 6.67), rel('boom'))) * (1 - smooth(range(t, rel('dossier', 3.08), rel('undock'))));
-  return { x, z, ry: BERTH.ry, moored, v };
+// ---------- navio: atraca e desatraca só com os próprios propulsores ----------
+// Sequência real (spec §8): avanço paralelo ao cais → deslocamento lateral com os azimutais e o thruster de proa até as
+// defensas → retinidas e cabos (proa, popa e espringues). Tempo comprimido (spec §6.5): o deslocamento lateral corre
+// acelerado no plano geral; do contato com as defensas em diante tudo anda em velocidade natural (0,2 m/s, freando até parar).
+// defensas: deflexão no berço e nominal (m); meia-boca do casco na faixa das defensas (y 0,1–2,4) medida no modelo por x
+// local (hb0 no trecho reto, de −40 a +12; fora da tabela o casco não chega ao cais); face livre = costado no contato
+const HB_BAND = [[-48, 8.87], [-46, 9.14], [-44, 9.34], [-42, 9.46], [-40, 9.5], [12, 9.5], [14, 9.49], [16, 9.4], [18, 9.25], [20, 9.04], [22, 8.79], [24, 8.48]];
+export const FENDER = { berth: 0.28, rated: 0.6, hb0: 9.5, face: BERTH.x - 9.5 + 0.28 };
+const hbAt = (lx) => { const B = HB_BAND; if (lx < B[0][0] || lx > B[B.length - 1][0]) return -Infinity; let i = 0; while (lx > B[i + 1][0]) i++; return lerp(B[i][1], B[i + 1][1], (lx - B[i][0]) / (B[i + 1][0] - B[i][0])); };
+// deflexão (m) da defensa que está no x local lx do navio: a do trecho reto menos o quanto o casco ali é mais estreito
+export const fenderDeflection = (compress, lx) => Math.max(0, compress * FENDER.rated - (FENDER.hb0 - hbAt(lx)));
+export const LINE_IDS = ['lancante-proa', 'traves-proa', 'espringue-vante', 'espringue-re', 'traves-popa', 'lancante-popa'];
+const LANE_X = 42, CONTACT_V = 0.2;
+export const DOCK = {
+  approach: [rel('sonar', 0.75), rel('surface', 3.33)],   // avanço paralelo ao cais na raia x = 42, freando até parar no través do berço
+  slide: [rel('surface', 1.5), rel('dock', 5.4)],          // deslocamento lateral (começa enquanto o avanço termina; o rumo não muda)
+  contact: rel('dock', 5.4),                                 // costado nas defensas, a 0,2 m/s
+  settle: rel('dock', 5.4) + 2 * FENDER.berth / CONTACT_V,   // defensas comprimidas, navio parado no berço
+  heave: rel('dock', 4.9),                                   // retinidas lançadas de proa e de popa
+  lines: [rel('dock', 5.6), rel('dock', 8.15)],              // primeira alça sai de bordo → último cabo tenso
+};
+const UNMOOR = [rel('undock'), rel('depart', 2.02)];
+// x: raia → contato (Hermite: parte do repouso e chega às defensas a CONTACT_V) → berço (frenagem uniforme sobre as defensas)
+function shipX(t) {
+  const xc = BERTH.x + FENDER.berth, D = LANE_X - xc, T = DOCK.slide[1] - DOCK.slide[0], m1 = CONTACT_V * T / D;
+  if (t < DOCK.contact) { const u = range(t, ...DOCK.slide), u2 = u * u, u3 = u2 * u; return LANE_X - D * (3 * u2 - 2 * u3 + (u3 - u2) * m1); }
+  if (t < UNMOOR[0]) { const k = 1 - range(t, DOCK.contact, DOCK.settle); return BERTH.x + FENDER.berth * k * k; }
+  return lerp(BERTH.x, LANE_X - 2, smoother(range(t, UNMOOR[0], UNMOOR[1])));
 }
-// rebocador: encosta a boreste e empurra o navio para o cais; na saída, puxa por boreste
-function tugAt(t, ship) {
-  const active = win(t, rel('under-open', 5.83), rel('surface', 0.83), rel('boom', 1), rel('boom', 3)) + win(t, rel('dossier', 1.4), rel('dossier', 2.45), rel('sign'), rel('sign', 1.76));
-  if (t < rel('section')) {
-    const k = smoother(range(t, rel('under-open', 5.83), rel('surface', 2)));                              // chega do sudeste e encosta a 2/3 da popa
-    const x = ship.x + SHIP.beam / 2 + 12.6 + lerp(26, 0, k), z = ship.z + lerp(70, 18, k);
-    const back = smoother(range(t, rel('boom', 0.2), rel('boom', 2.6)));
-    return { x: x + back * 30, z: z + back * 20, ry: Math.PI, active };   // proa para o casco (oeste)
-  }
-  const k = smoother(range(t, rel('dossier', 1.4), rel('dossier', 3.22)));
-  return { x: ship.x + SHIP.beam / 2 + lerp(60, 26, k), z: ship.z + 20, ry: 0, active };   // à frente, puxando para leste
+// cabos: a alça sai de bordo puxada pela retinida e chega ao cabeço (out), o guincho de bordo tensiona (tension); na
+// desatracação o guincho folga, a alça sai do cabeço e o cabo sobe a bordo
+function linesAt(t) {
+  return LINE_IDS.map((id, i) => {
+    const o0 = DOCK.lines[0] + 0.18 * i, t0 = DOCK.lines[0] + 0.8 + 0.15 * i, r0 = rel('dossier', 2.4 + 0.1 * i);
+    return { id, out: clamp01(smoother(range(t, o0, o0 + 0.8)) * (1 - smoother(range(t, r0 + 0.5, r0 + 1.1)))), tension: clamp01(smoother(range(t, t0, t0 + 1)) * (1 - smoother(range(t, r0, r0 + 0.5)))) };   // clamp: smoother passa de 1 por erro de arredondamento
+  });
 }
+// propulsores (0–1): ligam antes de o navio andar de lado, seguram o costado nas defensas enquanto os cabos passam e
+// desligam com os cabos tensos; na saída, proa e popa empurram de lado e a popa segue empurrando para o mar
+function thrustAt(t) {
+  const dock = smooth(range(t, DOCK.slide[0] - 0.8, DOCK.slide[0])) * lerp(1, 0.4, smooth(range(t, DOCK.contact - 0.6, DOCK.contact + 0.4))) * (1 - smooth(range(t, DOCK.lines[1] - 0.3, DOCK.lines[1] + 0.5)));
+  const out = smooth(range(t, rel('dossier', 3.22), rel('undock', 0.29)));
+  return { bow: Math.max(dock, out * (1 - smooth(range(t, UNMOOR[1] - 1.2, UNMOOR[1] + 0.3)))), stern: Math.max(dock, out) };
+}
+function shipAt(t, lines = linesAt(t)) {
+  const x = shipX(t);
+  let z = BERTH.z, v = 0;
+  if (t < DOCK.approach[1]) { const u = range(t, ...DOCK.approach); z = 150 * (1 - u) ** 2; v = 2 * (1 - u); }   // desacelera até parar no través do berço
+  else if (t >= UNMOOR[0]) { const d = Math.max(0, t - (UNMOOR[1] - 0.5)); z = -0.6 * d * d; v = Math.min(1, d / 6); }
+  const moored = lines.reduce((a, l) => a + l.tension, 0) / lines.length;
+  return { x, z, ry: BERTH.ry, moored, v, thrust: thrustAt(t) };
+}
+// defensas: deflexão do costado sobre a face livre (0 antes do contato; 0,28/0,6 ≈ 0,47 com o navio no berço)
+const fendersAt = (ship) => ({ compress: Math.min(1, Math.max(0, BERTH.x + FENDER.berth - ship.x) / FENDER.rated) });
 
 // ---------- atividade dos serviços (svc), controles de segurança e fluxos ----------
 const RAMP = 0.2;
@@ -566,7 +591,7 @@ export function inspectAt(t) {
 
 export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
-  const ship = shipAt(t), tug = tugAt(t, ship), flows = flowsAt(t), moving = 1 - ship.moored;
+  const lines = linesAt(t), ship = shipAt(t, lines), flows = flowsAt(t), moving = 1 - ship.moored;
   const bob = { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) };
   const cam = camAt(t), R = INSPECT.ride, ride = t >= R[0] && t < R[2] ? 1 - smooth(range(t, R[1], R[2])) : 0, light = lightAt(t);
   if (ride > 0) for (const k of ['pos', 'target']) { const q = rideShip(cam[k], ship, bob); cam[k] = cam[k].map((v, i) => lerp(v, q[i], ride)); }
@@ -581,11 +606,11 @@ export function stateAt(t) {
   safety['3.1'] = Math.max(safety['3.1'], win(t, rel('s3.1', -0.4), rel('s3.1', 0.2), rel('section', 0.45), rel('section', 0.9)));   // contenção e kit de emergência enquanto o diesel flui
   safety['4.1'] = Math.max(safety['4.1'], win(t, rel('s2.2', 3.67), rel('s2.2', 4), rel('s4.2', 2.4), rel('s4.3')));    // área isolada enquanto o guincho está suspenso
   safety['4.3'] = Math.max(safety['4.3'], win(t, rel('s4.2', 1.8), rel('s4.2', 2.4), rel('s4.4', 0.8), rel('s4.4', 1.4)));    // área de operação da reach stacker
-  const thrusters = win(t, rel('surface', 2.33), rel('surface', 3.33), rel('dock', 7.11), rel('boom', 0.2)) + smooth(range(t, rel('dossier', 3.22), rel('undock', 0.29)));
+  const thrusters = Math.max(ship.thrust.bow, ship.thrust.stern);   // algum propulsor ligado (SIMOPS: nada de mergulho; áudio: ronco das máquinas)
   return {
     t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 8,
     cam,
-    ship, tug, crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
+    ship, fenders: fendersAt(ship), lines, crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
     bob,
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)

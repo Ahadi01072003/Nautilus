@@ -59,6 +59,14 @@ span(DOCK.contact + 0.02, rel('dossier', 2), 1 / 30, (t) => { const c = (at(t).f
 ok(fBefore === null, `defensas sem compressão antes do contato${fBefore ? ` (${fBefore})` : ''}`);
 ok(fAfter === null, `defensas comprimidas (0 < c ≤ 1) do contato ao dossiê${fAfter ? ` (${fAfter})` : ''}`);
 
+// 5b) cada defensa comprime conforme o costado na sua altura: a face livre fica onde o costado (meia-boca hb0 na faixa das
+// defensas) toca no contato; no trecho reto a deflexão é compress × rated, na proa afilada nada encosta
+const F = D.FENDER || {}, defl = D.fenderDeflection || (() => NaN), xc = at(DOCK.contact).ship.x;
+ok(Math.abs(F.face - (xc - F.hb0)) < 1e-9, `face livre das defensas (x ${F.face}) = costado no contato (${(xc - F.hb0).toFixed(3)})`);
+ok(Math.abs(defl(0.5, 0) - 0.5 * F.rated) < 1e-9 && Math.abs(defl(0.5, -20) - 0.5 * F.rated) < 1e-9, `trecho reto: deflexão = compress × rated (${defl(0.5, 0)})`);
+ok(defl(0.5, 30) === 0 && defl(0.5, 60) === 0 && defl(0.5, -60) === 0 && defl(0, 0) === 0, 'proa afilada, fora do navio e sem compressão: deflexão 0');
+ok(defl(0.47, -44) > 0 && defl(0.47, -44) < defl(0.47, 0), `popa arredondada encosta menos (${defl(0.47, -44).toFixed(3)} < ${defl(0.47, 0).toFixed(3)})`);
+
 // 6) os 6 cabos: frouxos (0) antes de DOCK.lines[0], tensos (≥ 0,9) em rel('dock', 8)
 const IDS = ['lancante-proa', 'traves-proa', 'espringue-vante', 'espringue-re', 'traves-popa', 'lancante-popa'];
 const lines = (t) => at(t).lines || [], L8 = lines(rel('dock', 8));

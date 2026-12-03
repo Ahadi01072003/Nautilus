@@ -489,7 +489,7 @@ function floodlight(P, M, x, y, z, ry = 0, tilt = 0.5) {
 // cabeço duplo de amarração
 const BITT = (() => { const a = gCyl(0.2, 0.2, 0.75, 10, -0.35, 0.45, 0), b = gCyl(0.2, 0.2, 0.75, 10, 0.35, 0.45, 0), c = gCyl(0.28, 0.28, 0.06, 10, -0.35, 0.83, 0), d = gCyl(0.28, 0.28, 0.06, 10, 0.35, 0.83, 0), e = gBox(1.3, 0.1, 0.55, 0, 0.05, 0); return mergeGeometries([a, b, c, d, e].map(cleanGeo)); })();
 function bitt(P, mat, x, y, z, ry = 0) { P.inst('bitt', BITT, mat, T4(x, y, z, ry)); }
-// guincho de tambor (amarração/rebocador)
+// guincho de tambor (amarração)
 function winch(P, M, x, y, z, ry = 0, L = 2.2, r = 0.55, col = null) {
   const T = T4(x, y, z, ry), add = (m, g) => P.add(m, g.applyMatrix4(T));
   add(col || M.steel, gBox(L + 1.2, 0.35, 1.6, 0, 0.175, 0));
@@ -1155,79 +1155,6 @@ function latticeTower(P, M, x, y, z, h, mat) {
   c.forEach(([a, b]) => P.add(mat, gRod([x + a, y, z + b], [x + a * 0.7, y + h, z + b * 0.7], 0.07, 6)));
   for (let t = 0; t < 1; t += 0.25) for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4], k0 = lerp(1, 0.7, t), k1 = lerp(1, 0.7, t + 0.25); P.add(mat, gRod([x + a[0] * k0, y + t * h, z + a[1] * k0], [x + b[0] * k1, y + (t + 0.25) * h, z + b[1] * k1], 0.04, 4), NS); }
   P.add(mat, gBox(1.2, 0.3, 1.2, x, y + h + 0.15, z), E); P.add(M.rubber, gBox(0.9, 0.12, 0.9, x, y + h + 0.36, z), NS);
-}
-
-// =====================================================================================================
-// Rebocador portuário ASD (escolta do 3º navio), ~30 × 10,4 m
-// =====================================================================================================
-function tugHull() {
-  const xf = 14.6, ym = 4.4;
-  return hullDef({
-    B2: 4.95, xa: -14.4, xf, ym, y0: -2.8, ytop: 4.8,
-    stem: y => y < ym ? xf - 0.166 * (ym - y) ** 2 : xf - 2 * (y - ym) ** 2,
-    entry: y => { const u = clamp((y + 2.8) / 7, 0, 1); return [lerp(-1, 2.5, u), lerp(1.6, 2.1, u), lerp(1.1, 1.9, u)]; },
-    aft: (x, y) => { const s = clamp((-9.5 - x) / 4.9, 0, 1); return Math.sqrt(Math.max(0, 1 - Math.pow(s, 2.4) * lerp(0.6, 0.32, clamp((y + 1) / 4, 0, 1)))); },
-    keel: x => x > -4 ? -2.8 : -2.8 + 2.2 * Math.pow(clamp((-4 - x) / 10.4, 0, 1), 1.5),
-    bilge: x => x > 6 ? lerp(1.2, 0.3, clamp((x - 6) / 6, 0, 1)) : 1.2,
-    sheer: x => 3.2 + 1.2 * Math.pow(clamp((x + 2) / 16.6, 0, 1), 1.8), edgeR: () => 0.08,
-    boot: 1.0, levels: levels(-2.8, 5.0, 0.35, [1.0]),
-    spacing: x => x < -10 ? 0.45 : x < 6 ? 1.2 : x < 12 ? 0.5 : 0.2,
-    breaks: [], rake: 0,
-  });
-}
-export function tug() {
-  const g = new THREE.Group(), P = new Parts(), M = pal(), H = tugHull();
-  const hull = K.mat(0x163a5c, { tri: 'painted', triScale: 10, aS: 0.15, nS: 0.04, rough: 0.5, metal: 0.2, side: THREE.DoubleSide }), red = K.mat(0xa8281f, { tri: 'painted', triScale: 6, aS: 0.25, nS: 0.06, rough: 0.6, side: THREE.DoubleSide });
-  const white = K.mat(0xe9ecef, { tri: 'painted', triScale: 4.5, rough: 0.6, aS: 0.1, nS: 0.08 }), white2 = K.mat(0xdfe3e6, { tri: 'painted', triScale: 4, rough: 0.6, aS: 0.16, nS: 0.12 }), lining = K.mat(0x8b949b, { tri: 'painted', rough: 0.7, aS: 0.4 });
-  const orange = K.mat(0xe2621b, { tri: 'painted', rough: 0.55, aS: 0.3 });
-  const hm = hullMesh(H, hull, red); g.add(hm.mesh); P.add(hull, hm.transomTop, E); P.add(red, hm.transomBot);
-  const dY = x => H.top(x) - 0.9;
-  P.add(M.deck, gDeck(H, hm.xOf(dY(-14.4)) + 0.05, H.deckEnd - 0.3, dY, x => H.zs(x, dY(x)) - 0.03, 0.06), E);
-  [-1, 1].forEach(s => P.add(lining, hullPatch(H, -14.2, H.deckEnd - 0.4, dY, x => H.top(x) - 0.1, s, -0.03, 30, 1, true), NS));
-  // defensas: verdugo de borracha (perfil D) em todo o contorno, defensa cilíndrica de proa, pneus
-  [-1, 1].forEach(s => {
-    const pts = []; for (let x = -14.2; x <= 13.6; x += 0.8) pts.push(x);
-    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], ya = H.top(a) - 0.35, yb = H.top(b) - 0.35; P.add(M.rubber, gBeam([a, ya, s * (H.zs(a, ya) + 0.12)], [b, yb, s * (H.zs(b, yb) + 0.12)], 0.32, 0.38), NS); }
-    for (let x = -11; x < 9; x += 2.2) P.inst('tyre', new THREE.TorusGeometry(0.45, 0.2, 8, 14), M.rubber, hullFrame(H, x, 1.95, s, 0.3));
-    const cap = []; for (let x = -14.2; x <= H.deckEnd - 0.3; x += 1.2) cap.push(x);
-    for (let i = 0; i < cap.length - 1; i++) { const a = cap[i], b = cap[i + 1]; P.add(M.dark, gBeam([a, H.top(a) + 0.04, s * (H.zs(a, H.top(a)) - 0.05)], [b, H.top(b) + 0.04, s * (H.zs(b, H.top(b)) - 0.05)], 0.18, 0.07), NS); }
-  });
-  { // defensa cilíndrica de proa contornando o bico (segue o costado logo abaixo do tosado) e defensa de popa
-    const yb = x => H.top(x) - 0.45, ring = [];
-    for (let x = 10.0; x < H.deckEnd - 0.05; x += 0.6) ring.push([x, yb(x), H.zs(x, yb(x)) + 0.4]);
-    const xn = H.stem(yb(H.deckEnd)) + 0.32; ring.push([xn, yb(H.deckEnd), 0]);
-    const full = [...ring.slice(0, -1).map(([x, y, z]) => [x, y, -z]), ring[ring.length - 1], ...ring.slice(0, -1).reverse()];
-    P.add(M.rubber, gTube(full, 0.55, 10, 40)); P.line(full.map(([x, y, z]) => [x, y + 0.55, z]));
-    const ys = H.top(-14.2) - 0.45, ws = H.zs(-14.2, ys);
-    P.add(M.rubber, gTube([[-13.2, ys, -ws - 0.2], [-14.4, ys, -ws * 0.6], [-14.7, ys, 0], [-14.4, ys, ws * 0.6], [-13.2, ys, ws + 0.2]], 0.42, 8, 16), NS);
-    // almofadas de borracha na roda (abaixo da defensa)
-  }
-  [-1, 1].forEach(s => { [11.4, 12.4].forEach(x => P.add(M.rubber, at4(new THREE.BoxGeometry(0.55, 2.1, 0.34), hullFrame(H, x, 2.6, s, 0.17)), NS)); });   // defensas de empurrar (proa)
-  // casaria, timoneira com janelas em 360°, mastro, descargas
-  const dp = rrect(-5.0, 5.4, 3.7, 0.8, 2), T1 = tier(P, white, dp, 2.4, null, 5.1, { lip: 0.22, lipMat: white2 });
-  const wp = rrect(-0.6, 4.6, 3.05, 0.9, 2), w1 = rakeP(wp, 4.6, 2.0, 0.1), w2 = rakeP(offsetPlan(wp, 0.18), 4.78, 2.0, 0.45);
-  tier(P, white, wp, 5.1, w1, 5.9, { top: false });
-  P.add(M.glass, gPrism(w1, 5.9, w2, 7.25, false), NS);
-  const TW = { pb: w1, y0: 5.9, pt: w2, y1: 7.25 };
-  for (let i = 0; i < w1.length; i++) { const e = edgeInfo(TW, i, 6.6), cnt = Math.max(1, Math.round(e.L / 1.0)); for (let k = 0; k < cnt; k++) P.add(M.dark, at4(new THREE.BoxGeometry(0.09, 1.4, 0.07), wallFrame(TW, i, k / cnt, 6.6), 0.03), NS); }
-  tier(P, white, w2, 7.25, w2, 7.6, { lip: 0.35, lipMat: white2 });
-  windowsOn(P, T1, 3.9, M.glass, M.frame, { step: 1.6, w: 0.7, h: 0.6, faces: (nx, nz) => Math.abs(nz) > 0.7 });
-  doorOn(P, T1, 5, 0.5, 2.4, M.steel, M.frame);
-  railTier(P, offsetPlan(dp, 0.1), 5.25, white2, (a, b) => Math.min(a[0], b[0]) > -0.4 && Math.max(a[0], b[0]) < 4.4 && Math.abs(a[1]) < 3.3);
-  railTier(P, w2, 7.75, white2, () => false, { inset: 0.05, h: 0.8 });
-  P.add(M.white, gBeam([2.0, 7.6, -1.4], [2.6, 11.2, 0], 0.18, 0.18), E); P.add(M.white, gBeam([2.0, 7.6, 1.4], [2.6, 11.2, 0], 0.18, 0.18), E);
-  P.add(M.white, gBox(0.2, 0.2, 2.4, 2.45, 10.2, 0), NS); radar(P, M, 2.2, 8.0, 0, 2.2); P.add(M.lamp, gCyl(0.15, 0.15, 0.3, 10, 2.6, 11.4, 0), NS);
-  dome(P, M, 0.6, 7.6, -1.8, 0.35, 0.4); floodlight(P, M, 4.3, 7.8, 1.8, 0, 0.4); floodlight(P, M, 4.3, 7.8, -1.8, 0, 0.4); floodlight(P, M, -0.5, 7.7, 0, PI, 0.5);
-  [-1, 1].forEach(s => { P.add(white2, gPrism(rrect(-3.6, -1.6, 0.6, 0.3, 2).map(([x, z]) => [x, z + s * 1.6]), 5.1, rrect(-3.5, -1.8, 0.5, 0.25, 2).map(([x, z]) => [x, z + s * 1.6]), 8.0, true), E); P.add(M.black, gCyl(0.22, 0.22, 0.6, 10, -2.6, 8.25, s * 1.6), NS); });
-  // guincho de reboque na proa, gato de reboque, cabeços
-  winch(P, M, 7.4, dY(7.4), 0, 0, 2.6, 0.7, orange);
-  P.add(M.steel, gTube([[11.6, dY(11.6), -0.9], [11.9, dY(11.6) + 1.0, 0], [11.6, dY(11.6), 0.9]], 0.16, 6, 8));
-  [-1, 1].forEach(s => { bitt(P, M.dark, 10.0, dY(10), s * 2.6, 0); bitt(P, M.dark, -11.5, dY(-11.5), s * 2.8, 0); });
-  hullLines(P, H, [-8, 0, 8], hm.xOf);
-  wallKit(P, M, T1, 2.4, [['ring', 1, 0.5, 1.5], ['ring', 8, 0.5, 1.5], ['hose', 10, 0.5, 1.2]]);
-  P.add(M.steel, gBox(0.6, 1.2, 0.6, -9.0, dY(-9) + 0.6, 0)); P.add(M.dark, gBeam([-9.0, dY(-9) + 1.1, 0], [-11.0, dY(-9) + 0.9, 0], 0.2, 0.25), NS);
-  P.build(g);
-  return g;
 }
 
 // ---------- bobina de linha flexível (movida do site.js do kit) ----------

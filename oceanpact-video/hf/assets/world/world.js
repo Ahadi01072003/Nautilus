@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import * as K from './kit.js';
 import * as fx from './fx.js';
-import { parcelDosReis, tug as tugModel, navLights } from './vessels.js';
+import { parcelDosReis, navLights } from './vessels.js';
+import { catenary } from './parts.js';
 import { yard } from './yard.js';
 import { quayside } from './quayside.js';
 import { interior } from './interior.js';
@@ -18,7 +19,7 @@ import { underwater } from './underwater.js';
 import { handling } from './handling.js';
 import { ndt } from './ndt.js';
 import { climax } from './climax.js';
-import { SHIP, UNDERWATER, shipToWorld, sunDirAt } from './director.js';
+import { SHIP, UNDERWATER, DOCK, shipToWorld, sunDirAt } from './director.js';
 import { rel } from './timeline.js';
 import { HDRI, loadFonts } from './brand.js';
 
@@ -161,10 +162,9 @@ export async function createWorld(renderer, { width, height, quality }) {
   const register = (mod) => { if (mod.group && !mod.group.parent) scene.add(mod.group); modules.push(mod); return mod; };
   const Y = register(yard(tex));
 
-  // ---- navio-herói e rebocador ----
+  // ---- navio-herói (atraca e desatraca só com os próprios propulsores) ----
   const parcel = parcelDosReis(tex); scene.add(parcel);
   let navMats = navLights(parcel, 33, 19.4, 10.8, [26, 30.2, 0]);
-  const tugG = tugModel(); scene.add(tugG);
   const Q = register(quayside(tex, { ship: parcel }));   // serviços de cais 3.1–3.4 (acessórios do costado e fumaça no navio)
   const I = register(interior(tex, { ship: parcel }));   // sistemas internos em corte (1.2–1.4, 6.1–6.4), no grupo do navio
   const P = register(people(tex, { ship: parcel, interior: I }));   // pessoas e manutenção externa (1.1, 2.1, 2.3, 2.4; equipe do tanque 6.2) — antes do raio-X
@@ -177,39 +177,45 @@ export async function createWorld(renderer, { width, height, quality }) {
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
-  const wakeT = mkWater(wakeTex, 14, 50); wakeT.rotation.y = -Math.PI / 2; wakeT.position.set(-12 - 25, 0.04, 0); tugG.add(wakeT);
+  // espuma do thruster de proa (túnel em x 38,6) e dos azimutais de popa: sai pelo bordo oposto ao movimento lateral
   const foams = [38.6, -44].map(x => { const f = mkWater(foamTex, 16, 16); f.position.set(x, 0.05, 0); parcel.add(f); return f; });
 
-  // ---- cabos de amarração (tubos refeitos por quadro enquanto aparecem ou se movem) ----
-  const ropeM = K.mat(0x4a5a66, { rough: 0.9 });
-  const ropes = MOORING.map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), ropeM); m.castShadow = true; m.visible = false; m.userData.noEdges = true; scene.add(m); return m; });
-  const ropeKey = [];
+  // ---- cabos de amarração: catenária da buzina do navio ao cabeço. A alça sai de bordo e chega ao cabeço (s.lines[i].out);
+  // o guincho tensiona (tension): frouxo, o cabo quase toca a água; tenso, fica quase reto ----
+  const ropeM = K.mat(0x4a5a66, { rough: 0.9 }), BOLLARD_Y = 3.15;
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vE = new THREE.Vector3(), vF = new THREE.Vector3();
+  const sagFor = (a, e, k) => { const L = a.distanceTo(e); return K.lerp(Math.max(0.02, Math.min(0.14 * L + 0.4, (a.y + e.y) / 2 - 0.35)), 0.008 * L, k); };
+  const keyOf = (...v) => v.map(x => x.toFixed(3)).join(',');
+  const ropes = MOORING.map(([, zb]) => { const m = catenary([0, 5, 0], [-0.95, BOLLARD_Y, zb], 1, 0.04, ropeM, 40); m.visible = false; m.userData.noEdges = true; m.userData.key = ''; scene.add(m); return m; });
+  const eyeAt = (i, s, out) => { const [p, zb] = MOORING[i]; vA.set(...shipToWorld(p[0], p[1] + s.bob.heave, p[2], s.ship)); vB.set(-0.95, BOLLARD_Y, zb); return vE.copy(vA).lerp(vB, out); };
   function updateRopes(s) {
-    MOORING.forEach(([p, zb], i) => {
-      const k = K.smooth(K.range(s.t, rel('dock', 4.89 + i * 0.2), rel('dock', 7.11 + i * 0.2))) * (1 - K.smooth(K.range(s.t, rel('dossier', 2.52 + i * 0.12), rel('dossier', 3.01 + i * 0.12))));
-      const r = ropes[i]; r.visible = k > 0.002; if (!r.visible) return;
-      const a = new THREE.Vector3(...shipToWorld(p[0], p[1] + s.bob.heave, p[2], s.ship)), b = new THREE.Vector3(-0.95, 3.15, zb);
-      const end = b.clone().lerp(a, k);   // o cabo sai do cabeço e chega ao navio (e volta ao soltar)
-      const key = `${end.x.toFixed(3)},${end.y.toFixed(3)},${end.z.toFixed(3)}`; if (ropeKey[i] === key) return; ropeKey[i] = key;
-      const mid = b.clone().lerp(end, 0.5); mid.y -= 0.025 * b.distanceTo(end) + 0.3 * (1 - s.ship.moored);
-      r.geometry.dispose(); r.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(b, mid, end), 20, 0.05, 6);
+    s.lines.forEach((l, i) => {
+      const r = ropes[i]; r.visible = l.out > 0.002; if (!r.visible) return;
+      eyeAt(i, s, l.out);
+      const sag = sagFor(vA, vE, l.tension), key = keyOf(vA.x, vA.y, vA.z, vE.x, vE.y, vE.z, sag);
+      if (r.userData.key !== key) { r.userData.key = key; r.setEnds(vA, vE, sag); }
     });
   }
-
-  // cabo de reboque na saída: do gato de reboque na popa do rebocador (x −11) à buzina de boreste do Parcel, lançado
-  // quando o rebocador para (rel('dossier', 3.22)) e esticando quando o navio começa a sair
-  const towM = K.mat(0xd9c9a3, { rough: 0.85 });
-  const tow = new THREE.Mesh(new THREE.BufferGeometry(), towM); tow.castShadow = true; tow.visible = false; tow.userData.noEdges = true; scene.add(tow);
-  let towKey = '';
-  function updateTow(s) {
-    const k = K.smooth(K.range(s.t, rel('dossier', 3.22), rel('undock', 0.43)));
-    tow.visible = k > 0.002 && s.tug.active > 0.001; if (!tow.visible) return;
-    const a = new THREE.Vector3(...shipToWorld(-20, 4.7 + s.bob.heave, SHIP.beam / 2 - 0.1, s.ship));
-    const c = Math.cos(s.tug.ry), sn = Math.sin(s.tug.ry), b = new THREE.Vector3(s.tug.x - 11 * c, 4.55, s.tug.z + 11 * sn);
-    const end = a.clone().lerp(b, k), slack = K.lerp(0.9, 0.12, K.smooth(K.range(s.t, rel('undock'), rel('undock', 1.15))));
-    const key = `${end.x.toFixed(3)},${end.y.toFixed(3)},${end.z.toFixed(3)},${slack.toFixed(3)}`; if (towKey === key) return; towKey = key;
-    const mid = a.clone().lerp(end, 0.5); mid.y -= slack * (0.3 + 0.05 * a.distanceTo(end));
-    tow.geometry.dispose(); tow.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, end), 24, 0.06, 6);
+  // ---- retinidas (proa e popa): a pinha voa num arco da buzina até o cais; o amarrador puxa a linha e com ela a alça do
+  // primeiro cabo do grupo, e a retinida some quando a alça chega ao cabeço ----
+  const HEAVES = [{ cable: 0, to: [-1.8, 2.6, -61.5], dt: 0 }, { cable: 4, to: [-1.8, 2.6, 49.5], dt: 0.3 }];   // cable: índice em s.lines
+  const heaveM = K.mat(0xe2c85a, { rough: 0.8 }), fistM = K.mat(0x23435f, { rough: 0.95 });
+  const heaves = HEAVES.map(h => {
+    const line = catenary([0, 5, 0], [1, 5, 0], 0.2, 0.011, heaveM, 24), fist = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), fistM);
+    line.userData.noEdges = fist.userData.noEdges = true; line.userData.key = ''; line.visible = fist.visible = false; scene.add(line, fist);
+    return { ...h, line, fist };
+  });
+  function updateHeaves(s) {
+    heaves.forEach(h => {
+      const t0 = DOCK.heave + h.dt, out = s.lines[h.cable].out, on = s.t >= t0 && s.t < DOCK.lines[1] && out < 0.999;
+      h.line.visible = h.fist.visible = on; if (!on) return;
+      const k = K.range(s.t, t0, t0 + 0.8);
+      eyeAt(h.cable, s, out);   // vE: a alça (na buzina enquanto a pinha voa)
+      vF.set(...h.to); const fly = vA.clone().lerp(vF, k); fly.y += 5 * k * (1 - k);   // arco de lançamento (sobe ~1,2 m no meio)
+      h.fist.position.copy(k < 1 ? fly : vF);
+      const sag = k < 1 ? 0.05 + 0.15 * k : sagFor(vE, vF, 0.35), key = keyOf(vE.x, vE.y, vE.z, h.fist.position.x, h.fist.position.y, h.fist.position.z, sag);
+      if (h.line.userData.key !== key) { h.line.userData.key = key; h.line.setEnds(vE, h.fist.position, sag); }
+    });
   }
 
   // superfícies brancas não ofuscam: limita o albedo (linear) de todo material iluminado (do kit)
@@ -235,19 +241,19 @@ export async function createWorld(renderer, { width, height, quality }) {
     const dist = Math.hypot(...s.cam.target.map((v, i) => v - s.cam.pos[i]));
     camera.near = THREE.MathUtils.clamp(dist * 0.05, 0.15, 2.0); camera.fov = s.cam.fov; camera.updateProjectionMatrix();
     camera.updateMatrixWorld();   // project() (HUD) roda antes do render: sem isto usaria a câmera do quadro anterior
-    // navio, rebocador, esteiras, espuma dos propulsores, cabos
+    // navio, esteira, espuma dos propulsores, cabos
     placeShip(parcel, s.ship, s.bob);
     parcel.userData.coat.update(s);   // ferrugem → primer → pintura no costado (planos do navio refeitos pela pose)
-    tugG.visible = s.tug.active > 0.001;
-    tugG.position.set(s.tug.x, 0.05 + 0.06 * Math.sin(0.9 * t + 0.4), s.tug.z); tugG.rotation.set(0.012 * Math.sin(1.1 * t), s.tug.ry, 0.008 * Math.sin(0.8 * t + 1), 'YXZ');
     wakeS.material.opacity = 0.85 * Math.min(1, s.ship.v);
-    const tugMoving = K.smooth(K.range(t, rel('under-open', 5.83), rel('surface'))) * (1 - K.smooth(K.range(t, rel('surface', 2), rel('surface', 3.33))))
-      + K.smooth(K.range(t, rel('boom', 0.2), rel('boom', 1))) * (1 - K.smooth(K.range(t, rel('boom', 2.2), rel('boom', 3))))
-      + K.smooth(K.range(t, rel('dossier', 1.4), rel('dossier', 2.1))) * (1 - K.smooth(K.range(t, rel('dossier', 2.94), rel('undock')))) + K.smooth(K.range(t, rel('undock', 2.87), rel('depart', 1.3)));
-    wakeT.material.opacity = 0.7 * Math.min(1, tugMoving) * s.tug.active;
-    const side = t < rel('section') ? 1 : -1;   // na atracação a água sai por boreste; na saída, por bombordo
-    foams.forEach((f, i) => { f.position.z = side * (SHIP.beam / 2 + 6); f.rotation.y = 0.6 * t + i; f.material.opacity = 0.8 * s.thrusters * (0.75 + 0.25 * Math.sin(7.3 * t + i * 2)); });
-    updateRopes(s); updateTow(s);
+    // propulsores: na atracação a água sai por boreste; na saída, por bombordo. Quando só a popa empurra (saída para o mar),
+    // a espuma dos azimutais passa do través para trás do espelho de popa
+    const side = t < rel('section') ? 1 : -1, th = s.ship.thrust, lat = th.stern > 0 ? Math.min(1, th.bow / th.stern) : 1;
+    foams.forEach((f, i) => {
+      const k = i === 0 ? th.bow : th.stern, l = i === 0 ? 1 : lat;
+      f.position.set(i === 0 ? 38.6 : -44 - 10 * (1 - l), 0.05, side * (SHIP.beam / 2 + 6) * l);
+      f.rotation.y = 0.6 * t + i; f.material.opacity = 0.8 * k * (0.75 + 0.25 * Math.sin(7.3 * t + i * 2));
+    });
+    updateRopes(s); updateHeaves(s);
     // módulos (estaleiro e serviços)
     modules.forEach(m => m.update(s));
     // luz: amanhecer, dia, hora dourada e entardecer misturados pelos pesos do diretor (HDRI, sol, hemisfério e céu juntos)
@@ -294,5 +300,5 @@ export async function createWorld(renderer, { width, height, quality }) {
   // de dia só o que é HDR (fluxos, faíscas, telas) passa do limiar; ao entardecer as luzes acesas também
   const bloomFor = s => 0.06 + 0.3 * s.dusk + 0.5 * s.neon + 0.15 * s.xray + 0.16 * (s.wet ?? 0) + 0.12 * s.climax;   // debaixo d'água a janela de Snell, os faróis e as varreduras brilham
   const bloomThreshold = s => 1.25 - 0.35 * s.dusk - 0.2 * s.neon - 0.1 * (s.wet ?? 0);
-  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, tug: tugG, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, handling: H, ndt: N, climax: C, tex };
+  return { scene, camera, update, project, hudExtra, bloomFor, bloomThreshold, register, parcel, yard: Y, quayside: Q, interior: I, people: P, xray: X, underwater: U, handling: H, ndt: N, climax: C, tex };
 }

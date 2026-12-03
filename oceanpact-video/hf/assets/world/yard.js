@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import * as K from './kit.js';
 import { mainWarehouse } from './galpoes.js';
 import { crawlerCrane } from './equipment.js';
-import { BUILDINGS, CRANE, QUAY, forkliftAt } from './director.js';
+import { BUILDINGS, CRANE, QUAY, FENDER, BERTH, fenderDeflection, forkliftAt } from './director.js';
 
 // pendência 2 do spec: o nome do estaleiro aparece na fachada da oficina 1 (o cliente confirma; desligar aqui)
 export const SHOW_YARD_NAME = true;
@@ -79,12 +79,16 @@ function quay(M) {
   const bollardG = K.lathe([[0.001, 0], [0.36, 0], [0.36, 0.1], [0.24, 0.16], [0.21, 0.55], [0.36, 0.63], [0.36, 0.74], [0.001, 0.76]], M.bollard, 20).geometry;
   const bollards = []; for (let z = -144; z <= 144; z += 16) bollards.push([-0.95, Y0, z]);
   g.add(instanced(bollardG, M.bollard, bollards));
-  // defensas de célula a cada 12 m: cone de borracha + painel frontal (o costado encosta em x ≈ 1,4)
-  const coneG = new THREE.CylinderGeometry(0.62, 0.78, 0.75, 20).rotateZ(Math.PI / 2).translate(0.375, 0, 0);
-  const panelG = new THREE.BoxGeometry(0.32, 2.3, 2.8).translate(0.91, 0, 0);
-  const padG = new THREE.BoxGeometry(0.06, 2.1, 2.6).translate(1.1, 0, 0);
+  // defensas de célula a cada 12 m: cone de borracha + painel frontal + almofada. Livre, a face (FENDER.face) fica onde o
+  // costado toca no contato; o navio a comprime até o berço (updateFenders)
+  const coneL = FENDER.face - 0.38;
+  const coneG = new THREE.CylinderGeometry(0.72, 0.92, coneL, 24).rotateZ(Math.PI / 2).translate(coneL / 2, 0, 0);
+  const panelG = new THREE.BoxGeometry(0.32, 2.3, 2.8).translate(coneL + 0.16, 0, 0);
+  const padG = new THREE.BoxGeometry(0.06, 2.1, 2.6).translate(coneL + 0.35, 0, 0);
   const fenders = []; for (let z = -138; z <= 138; z += 12) fenders.push([0, 1.25, z]);
-  g.add(instanced(coneG, M.rubber, fenders), instanced(panelG, M.fenderPanel, fenders), instanced(padG, M.rubber, fenders));
+  const cone = instanced(coneG, M.rubber, fenders), panel = instanced(panelG, M.fenderPanel, fenders), pad = instanced(padG, M.rubber, fenders);
+  g.add(cone, panel, pad);
+  g.userData.fenders = { cone, panel, pad, pos: fenders, coneL };
   // escadas de marinheiro embutidas no muro
   const ladders = [-120, -72, -24, 24, 72, 120];
   const railG = new THREE.CylinderGeometry(0.035, 0.035, 5.2, 8), rungG = new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6).rotateX(Math.PI / 2);
@@ -200,7 +204,19 @@ function mast(M, b) {
 
 export function yard(tex = {}) {
   const M = mats(), group = new THREE.Group(); group.name = 'estaleiro';
-  group.add(quay(M), patio(M));
+  const Q = quay(M); group.add(Q, patio(M));
+  // defensas comprimem conforme o costado na altura de cada uma (fenderDeflection): o cone encurta e o painel recua
+  const F = Q.userData.fenders, fm = new THREE.Matrix4(); let fKey = '';
+  function updateFenders(s) {
+    const c = s.fenders?.compress ?? 0, sz = s.ship?.z ?? BERTH.z, key = `${c.toFixed(5)},${sz.toFixed(3)}`;
+    if (key === fKey) return; fKey = key;
+    F.pos.forEach((p, i) => {
+      const di = fenderDeflection(c, sz - p[2]);   // navio de proa ao norte: x local = z do navio − z da defensa
+      F.cone.setMatrixAt(i, fm.makeScale((F.coneL - di) / F.coneL, 1, 1).setPosition(p[0], p[1], p[2]));
+      fm.makeTranslation(p[0] - di, p[1], p[2]); F.panel.setMatrixAt(i, fm); F.pad.setMatrixAt(i, fm);
+    });
+    F.cone.instanceMatrix.needsUpdate = F.panel.instanceMatrix.needsUpdate = F.pad.instanceMatrix.needsUpdate = true;
+  }
   // oficina 1: galpão principal do kit, sem fachada de terceiros e com o interior oculto (portões fechados)
   const W1 = byId('oficina1'), [w1x, , w1z] = center(W1);
   const warehouse = mainWarehouse({ nearSide: 1 });
@@ -222,6 +238,7 @@ export function yard(tex = {}) {
   crane.group.position.set(...CRANE.pos); group.add(crane.group);
 
   function update(s) {
+    updateFenders(s);
     crane.set({ slew: s.crane.slew, boom: s.crane.luff, drop: s.crane.drop ?? 14, sway: s.crane.sway ?? 0 });
     crane.beacon?.userData.blink?.(s.t, 0.37, s.dusk);
     warehouse.setDoors(0, forkliftAt(s.t).door);   // portão leste abre para a empilhadeira do 4.4

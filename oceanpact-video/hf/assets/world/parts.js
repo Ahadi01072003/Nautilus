@@ -3,7 +3,8 @@
 //   roundedBox(w, h, d, r, mat)        caixa de quinas arredondadas, contorno exato w × h × d
 //   bolts(n, r, ringR, mat)            n cabeças sextavadas num anel (InstancedMesh, count === n), no plano XZ
 //   flange(r, thick, boltN, mat)       flange com furação: anel + parafusos, eixo Y
-//   catenary(a, b, sag, r, mat, segs)  cabo pendurado entre a e b, flecha `sag` no meio; setSag(s) muda sem recriar
+//   catenary(a, b, sag, r, mat, segs)  cabo pendurado entre a e b, flecha `sag` no meio; setSag(s) muda sem recriar;
+//                                      setEnds(a, b, sag?) move os extremos (cabo preso a um navio que se move)
 //   hoseAlong(points, r, mat)          mangueira suave passando pelos pontos, com pontas fechadas
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -105,6 +106,10 @@ export function catenary(a, b, sag, r, mat, segs = 48) {
   const mesh = shade(new THREE.Mesh(tubeGeometry(pts(sag), r, 8), mat));
   mesh.userData.sag = sag;
   mesh.setSag = (s) => { if (s !== mesh.userData.sag) { writeTube(mesh.geometry, pts(s), r, 8); mesh.userData.sag = s; } return mesh; };
+  mesh.setEnds = (a2, b2, s = mesh.userData.sag) => {
+    A.set(...(a2.isVector3 ? a2.toArray() : a2)); Bv.set(...(b2.isVector3 ? b2.toArray() : b2));
+    writeTube(mesh.geometry, pts(s), r, 8); mesh.userData.sag = s; return mesh;
+  };
   mesh.pointAt = (u) => pts(mesh.userData.sag)[Math.round(u * segs)];
   return mesh;
 }
