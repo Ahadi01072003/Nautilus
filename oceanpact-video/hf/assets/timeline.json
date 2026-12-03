@@ -369,6 +369,808 @@
     108,
     109.7
   ],
-  "reserved": [],
-  "events": []
+  "reserved": [
+    {
+      "id": "under-open-1",
+      "t0": 8.3,
+      "t1": 10.449,
+      "rect": [
+        708.516,
+        466.0,
+        1211.484,
+        574.0
+      ]
+    },
+    {
+      "id": "under-open-2",
+      "t0": 10.569,
+      "t1": 13.95,
+      "rect": [
+        567.359,
+        466.0,
+        1352.641,
+        574.0
+      ]
+    },
+    {
+      "id": "yard",
+      "t0": 16.75,
+      "t1": 19.92,
+      "rect": [
+        521.555,
+        778.0,
+        1398.445,
+        962.0
+      ]
+    },
+    {
+      "id": "xray-in",
+      "t0": 36.55,
+      "t1": 39.85,
+      "rect": [
+        590.5,
+        851.0,
+        1329.5,
+        959.0
+      ]
+    },
+    {
+      "id": "climax",
+      "t0": 103.1,
+      "t1": 107.25,
+      "rect": [
+        461.797,
+        851.0,
+        1458.203,
+        959.0
+      ]
+    },
+    {
+      "id": "seals",
+      "t0": 118.85,
+      "t1": 124.2,
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    {
+      "id": "depart",
+      "t0": 124.9,
+      "t1": 129.88,
+      "rect": [
+        311.745,
+        160,
+        1608.255,
+        240
+      ]
+    },
+    {
+      "id": "sign",
+      "t0": 129.8,
+      "t1": 135.0,
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    }
+  ],
+  "events": [],
+  "titles": [
+    {
+      "id": "under-open-1",
+      "beat": "under-open",
+      "file": "compositions/t-under.html",
+      "words": [
+        {
+          "w": "Cada",
+          "em": false,
+          "t": 8.3
+        },
+        {
+          "w": "dia",
+          "em": false,
+          "t": 8.39
+        },
+        {
+          "w": "parado",
+          "em": false,
+          "t": 8.48
+        }
+      ],
+      "word_dur": 0.36,
+      "t_in": 8.3,
+      "t_out": 10.449,
+      "rect": [
+        708.516,
+        466.0,
+        1211.484,
+        574.0
+      ]
+    },
+    {
+      "id": "under-open-2",
+      "beat": "under-open",
+      "file": "compositions/t-under.html",
+      "words": [
+        {
+          "w": "é",
+          "em": false,
+          "t": 10.569
+        },
+        {
+          "w": "um",
+          "em": false,
+          "t": 10.659
+        },
+        {
+          "w": "dia",
+          "em": false,
+          "t": 10.749
+        },
+        {
+          "w": "fora",
+          "em": true,
+          "t": 10.839
+        },
+        {
+          "w": "de",
+          "em": false,
+          "t": 10.929
+        },
+        {
+          "w": "operação.",
+          "em": false,
+          "t": 11.019
+        }
+      ],
+      "word_dur": 0.36,
+      "t_in": 10.569,
+      "t_out": 13.95,
+      "rect": [
+        567.359,
+        466.0,
+        1352.641,
+        574.0
+      ]
+    },
+    {
+      "id": "yard",
+      "beat": "yard",
+      "file": "compositions/t-yard.html",
+      "words": [
+        {
+          "w": "Manutenção",
+          "em": false,
+          "t": 16.75
+        },
+        {
+          "w": "completa.",
+          "em": false,
+          "t": 16.84
+        },
+        {
+          "w": "Com",
+          "em": false,
+          "t": 16.93
+        },
+        {
+          "w": "a",
+          "em": false,
+          "t": 17.02
+        },
+        {
+          "w": "embarcação",
+          "em": false,
+          "t": 17.11
+        },
+        {
+          "w": "atracada.",
+          "em": true,
+          "t": 17.2
+        }
+      ],
+      "word_dur": 0.36,
+      "t_in": 16.75,
+      "t_out": 19.92,
+      "rect": [
+        521.555,
+        778.0,
+        1398.445,
+        962.0
+      ]
+    },
+    {
+      "id": "xray-in",
+      "beat": "xray-in",
+      "file": "compositions/t-xray.html",
+      "words": [
+        {
+          "w": "Por",
+          "em": false,
+          "t": 36.55
+        },
+        {
+          "w": "dentro,",
+          "em": false,
+          "t": 36.64
+        },
+        {
+          "w": "cada",
+          "em": false,
+          "t": 36.73
+        },
+        {
+          "w": "sistema.",
+          "em": true,
+          "t": 36.82
+        }
+      ],
+      "word_dur": 0.36,
+      "t_in": 36.55,
+      "t_out": 39.85,
+      "rect": [
+        590.5,
+        851.0,
+        1329.5,
+        959.0
+      ]
+    },
+    {
+      "id": "climax",
+      "beat": "climax",
+      "file": "compositions/t-climax.html",
+      "words": [
+        {
+          "w": "Tudo",
+          "em": false,
+          "t": 103.1
+        },
+        {
+          "w": "em",
+          "em": false,
+          "t": 103.19
+        },
+        {
+          "w": "uma",
+          "em": true,
+          "t": 103.28
+        },
+        {
+          "w": "janela",
+          "em": false,
+          "t": 103.37
+        },
+        {
+          "w": "de",
+          "em": false,
+          "t": 103.46
+        },
+        {
+          "w": "atracação.",
+          "em": false,
+          "t": 103.55
+        }
+      ],
+      "word_dur": 0.36,
+      "t_in": 103.1,
+      "t_out": 107.25,
+      "rect": [
+        461.797,
+        851.0,
+        1458.203,
+        959.0
+      ]
+    },
+    {
+      "id": "seals",
+      "beat": "seals",
+      "file": "compositions/seals.html",
+      "words": [
+        {
+          "w": "Cada",
+          "em": false,
+          "t": 119.5
+        },
+        {
+          "w": "serviço",
+          "em": false,
+          "t": 119.59
+        },
+        {
+          "w": "termina",
+          "em": false,
+          "t": 119.68
+        },
+        {
+          "w": "em",
+          "em": false,
+          "t": 119.77
+        },
+        {
+          "w": "prova.",
+          "em": true,
+          "t": 119.86
+        }
+      ],
+      "word_dur": 0.36,
+      "t_in": 119.5,
+      "t_out": 123.66,
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    {
+      "id": "depart",
+      "beat": "depart",
+      "file": "compositions/pillars.html",
+      "words": [
+        {
+          "w": "Segurança",
+          "em": false,
+          "t": 124.9
+        },
+        {
+          "w": "Agilidade",
+          "em": false,
+          "t": 125.35
+        },
+        {
+          "w": "Equipe",
+          "em": false,
+          "t": 125.8
+        },
+        {
+          "w": "Infraestrutura",
+          "em": false,
+          "t": 126.25
+        }
+      ],
+      "word_dur": 0.45,
+      "t_in": 124.9,
+      "t_out": 129.88,
+      "rect": [
+        311.745,
+        160,
+        1608.255,
+        240
+      ]
+    },
+    {
+      "id": "sign",
+      "beat": "sign",
+      "file": "compositions/endcard.html",
+      "words": [
+        {
+          "w": "Seu",
+          "em": false,
+          "t": 131.45
+        },
+        {
+          "w": "parceiro",
+          "em": false,
+          "t": 131.54
+        },
+        {
+          "w": "estratégico",
+          "em": false,
+          "t": 131.63
+        },
+        {
+          "w": "para",
+          "em": false,
+          "t": 131.72
+        },
+        {
+          "w": "operações",
+          "em": false,
+          "t": 131.81
+        },
+        {
+          "w": "offshore",
+          "em": false,
+          "t": 131.9
+        }
+      ],
+      "word_dur": 0.36,
+      "t_in": 131.45,
+      "t_out": 135.0,
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    }
+  ],
+  "motionEvents": [
+    {
+      "t": 0.45,
+      "kind": "spark",
+      "id": "open"
+    },
+    {
+      "t": 2.95,
+      "kind": "ignite",
+      "id": "open"
+    },
+    {
+      "t": 4.05,
+      "kind": "symbol",
+      "id": "open"
+    },
+    {
+      "t": 6.15,
+      "kind": "stretch",
+      "id": "open"
+    },
+    {
+      "t": 6.55,
+      "kind": "line",
+      "id": "open"
+    },
+    {
+      "t": 7.6,
+      "kind": "reveal",
+      "id": "open"
+    },
+    {
+      "t": 8.3,
+      "kind": "word",
+      "id": "under-open-1"
+    },
+    {
+      "t": 8.39,
+      "kind": "word",
+      "id": "under-open-1"
+    },
+    {
+      "t": 8.48,
+      "kind": "word",
+      "id": "under-open-1"
+    },
+    {
+      "t": 10.149,
+      "kind": "word-out",
+      "id": "under-open-1"
+    },
+    {
+      "t": 10.569,
+      "kind": "word",
+      "id": "under-open-2"
+    },
+    {
+      "t": 10.659,
+      "kind": "word",
+      "id": "under-open-2"
+    },
+    {
+      "t": 10.749,
+      "kind": "word",
+      "id": "under-open-2"
+    },
+    {
+      "t": 10.839,
+      "kind": "word",
+      "id": "under-open-2"
+    },
+    {
+      "t": 10.929,
+      "kind": "word",
+      "id": "under-open-2"
+    },
+    {
+      "t": 11.019,
+      "kind": "word",
+      "id": "under-open-2"
+    },
+    {
+      "t": 13.53,
+      "kind": "word-out",
+      "id": "under-open-2"
+    },
+    {
+      "t": 16.75,
+      "kind": "word",
+      "id": "yard"
+    },
+    {
+      "t": 16.84,
+      "kind": "word",
+      "id": "yard"
+    },
+    {
+      "t": 16.93,
+      "kind": "word",
+      "id": "yard"
+    },
+    {
+      "t": 17.02,
+      "kind": "word",
+      "id": "yard"
+    },
+    {
+      "t": 17.11,
+      "kind": "word",
+      "id": "yard"
+    },
+    {
+      "t": 17.2,
+      "kind": "word",
+      "id": "yard"
+    },
+    {
+      "t": 19.5,
+      "kind": "word-out",
+      "id": "yard"
+    },
+    {
+      "t": 36.55,
+      "kind": "word",
+      "id": "xray-in"
+    },
+    {
+      "t": 36.64,
+      "kind": "word",
+      "id": "xray-in"
+    },
+    {
+      "t": 36.73,
+      "kind": "word",
+      "id": "xray-in"
+    },
+    {
+      "t": 36.82,
+      "kind": "word",
+      "id": "xray-in"
+    },
+    {
+      "t": 39.51,
+      "kind": "word-out",
+      "id": "xray-in"
+    },
+    {
+      "t": 103.1,
+      "kind": "word",
+      "id": "climax"
+    },
+    {
+      "t": 103.19,
+      "kind": "word",
+      "id": "climax"
+    },
+    {
+      "t": 103.28,
+      "kind": "word",
+      "id": "climax"
+    },
+    {
+      "t": 103.37,
+      "kind": "word",
+      "id": "climax"
+    },
+    {
+      "t": 103.46,
+      "kind": "word",
+      "id": "climax"
+    },
+    {
+      "t": 103.55,
+      "kind": "word",
+      "id": "climax"
+    },
+    {
+      "t": 106.83,
+      "kind": "word-out",
+      "id": "climax"
+    },
+    {
+      "t": 107.5,
+      "kind": "sphere",
+      "id": "cut108"
+    },
+    {
+      "t": 108.0,
+      "kind": "iris",
+      "id": "cut108"
+    },
+    {
+      "t": 108.3,
+      "kind": "land",
+      "id": "cut108"
+    },
+    {
+      "t": 118.85,
+      "kind": "world-in",
+      "id": "seals"
+    },
+    {
+      "t": 119.3,
+      "kind": "node",
+      "id": "seals"
+    },
+    {
+      "t": 119.42,
+      "kind": "node",
+      "id": "seals"
+    },
+    {
+      "t": 119.5,
+      "kind": "word",
+      "id": "seals"
+    },
+    {
+      "t": 119.54,
+      "kind": "node",
+      "id": "seals"
+    },
+    {
+      "t": 119.59,
+      "kind": "word",
+      "id": "seals"
+    },
+    {
+      "t": 119.66,
+      "kind": "node",
+      "id": "seals"
+    },
+    {
+      "t": 119.68,
+      "kind": "word",
+      "id": "seals"
+    },
+    {
+      "t": 119.77,
+      "kind": "word",
+      "id": "seals"
+    },
+    {
+      "t": 119.78,
+      "kind": "node",
+      "id": "seals"
+    },
+    {
+      "t": 119.86,
+      "kind": "word",
+      "id": "seals"
+    },
+    {
+      "t": 119.9,
+      "kind": "node",
+      "id": "seals"
+    },
+    {
+      "t": 120.02,
+      "kind": "node",
+      "id": "seals"
+    },
+    {
+      "t": 120.05,
+      "kind": "seal",
+      "id": "relatorio"
+    },
+    {
+      "t": 120.47,
+      "kind": "seal",
+      "id": "certificado"
+    },
+    {
+      "t": 120.89,
+      "kind": "seal",
+      "id": "foto"
+    },
+    {
+      "t": 121.31,
+      "kind": "seal",
+      "id": "teste"
+    },
+    {
+      "t": 121.73,
+      "kind": "seal",
+      "id": "medicao"
+    },
+    {
+      "t": 122.15,
+      "kind": "seal",
+      "id": "aceite"
+    },
+    {
+      "t": 123.68,
+      "kind": "world-out",
+      "id": "seals"
+    },
+    {
+      "t": 124.9,
+      "kind": "pillar",
+      "id": "Segurança"
+    },
+    {
+      "t": 125.35,
+      "kind": "pillar",
+      "id": "Agilidade"
+    },
+    {
+      "t": 125.8,
+      "kind": "pillar",
+      "id": "Equipe"
+    },
+    {
+      "t": 126.25,
+      "kind": "pillar",
+      "id": "Infraestrutura"
+    },
+    {
+      "t": 129.8,
+      "kind": "curtain",
+      "id": "faixa1"
+    },
+    {
+      "t": 129.95,
+      "kind": "curtain",
+      "id": "faixa2"
+    },
+    {
+      "t": 130.1,
+      "kind": "curtain",
+      "id": "faixa3"
+    },
+    {
+      "t": 130.65,
+      "kind": "logo",
+      "id": "endcard"
+    },
+    {
+      "t": 131.45,
+      "kind": "word",
+      "id": "sign"
+    },
+    {
+      "t": 131.54,
+      "kind": "word",
+      "id": "sign"
+    },
+    {
+      "t": 131.63,
+      "kind": "word",
+      "id": "sign"
+    },
+    {
+      "t": 131.72,
+      "kind": "word",
+      "id": "sign"
+    },
+    {
+      "t": 131.81,
+      "kind": "word",
+      "id": "sign"
+    },
+    {
+      "t": 131.9,
+      "kind": "word",
+      "id": "sign"
+    }
+  ],
+  "cut108": {
+    "zone": "zone.mid",
+    "from": [
+      993.1,
+      451.1
+    ],
+    "to": [
+      952,
+      636.3
+    ],
+    "t": [
+      107.5,
+      108.0,
+      108.3
+    ]
+  }
 }

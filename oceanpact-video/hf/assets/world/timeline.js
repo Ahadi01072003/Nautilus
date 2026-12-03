@@ -77,9 +77,8 @@ export const SERVICES = BEATS.filter(b => b.code);
 // 1:49,7 — corte por forma no 5.1: a linha da trinca nas partículas magnéticas vira a linha de base do ultrassom.
 export const CUTS = [8, 108, 109.7];
 
-// Áreas da tela reservadas aos títulos HyperFrames (Task 14): { id, t0, t1, rect: [x0, y0, x1, y1] } em px de 1920×1080.
-// As etiquetas 3D (hud.js) desviam delas; até a Task 14, lista vazia.
-export const RESERVED = [];
+// Áreas da tela reservadas aos títulos HyperFrames ({ id, t0, t1, rect: [x0, y0, x1, y1] } em px de 1920×1080): quem as
+// mede e grava em timeline.json › reserved é tools/make_overlays.py; as etiquetas 3D (hud.js) desviam delas.
 
 // Eventos de áudio (preenchidos na Task 15).
 export const audioEvents = () => [];

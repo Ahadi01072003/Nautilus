@@ -1,0 +1,41 @@
+<template>
+  <style>
+    @font-face { font-family: 'InterVar'; src: url('assets/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+    @font-face { font-family: 'Instrument Serif'; src: url('assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #pl-b { position: absolute; inset: 0; }
+    #pl-sc { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to bottom, rgba(0,18,26,0.66) 0%, rgba(0,18,26,0.4) 22%, rgba(0,18,26,0) 48%); }
+    #pl-row { position: absolute; left: 0; top: 176px; width: 1920px; text-align: center; white-space: nowrap; color: #EEF3F5;
+      font: 400 34px/48px 'InterVar', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; text-shadow: 0 2px 18px rgba(0,18,26,0.4); }
+    .w { display: inline-block; }
+    .pl-dot { display: inline-block; width: 8px; height: 8px; margin: 0 30px; border-radius: 50%; background: #FF6A1A; vertical-align: 9px;
+      box-shadow: 0 0 10px rgba(255,106,26,0.7); }
+  </style>
+  <div id="root" data-composition-id="pillars" data-width="1920" data-height="1080">
+    <div id="pl-b" class="clip" data-start="0" data-duration="5.2" data-track-index="0">
+      <div id="pl-sc"></div>
+      <div id="pl-row"><span id="pl-w0" class="w pl-w">Segurança</span><span id="pl-d1" class="pl-dot"></span><span id="pl-w1" class="w pl-w">Agilidade</span><span id="pl-d2" class="pl-dot"></span><span id="pl-w2" class="w pl-w">Equipe</span><span id="pl-d3" class="pl-dot"></span><span id="pl-w3" class="w pl-w">Infraestrutura</span></div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#pl-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.8, "ease": "power2.out"}, 0.05);
+    tl.fromTo("#pl-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.26, "ease": "power2.in", "immediateRender": false}, 4.87);
+    tl.fromTo("#pl-w0", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 0.15);
+    tl.fromTo("#pl-w0", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.87);
+    tl.fromTo("#pl-d1", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.3, "ease": "back.out(2)"}, 0.52);
+    tl.fromTo("#pl-d1", {"opacity": 1}, {"opacity": 0, "duration": 0.2, "ease": "power2.in", "immediateRender": false}, 4.87);
+    tl.fromTo("#pl-w1", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 0.6);
+    tl.fromTo("#pl-w1", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.9);
+    tl.fromTo("#pl-d2", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.3, "ease": "back.out(2)"}, 0.97);
+    tl.fromTo("#pl-d2", {"opacity": 1}, {"opacity": 0, "duration": 0.2, "ease": "power2.in", "immediateRender": false}, 4.87);
+    tl.fromTo("#pl-w2", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 1.05);
+    tl.fromTo("#pl-w2", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.93);
+    tl.fromTo("#pl-d3", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.3, "ease": "back.out(2)"}, 1.42);
+    tl.fromTo("#pl-d3", {"opacity": 1}, {"opacity": 0, "duration": 0.2, "ease": "power2.in", "immediateRender": false}, 4.87);
+    tl.fromTo("#pl-w3", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 1.5);
+    tl.fromTo("#pl-w3", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.96);
+    window.__timelines["pillars"] = tl;
+  </script>
+</template>

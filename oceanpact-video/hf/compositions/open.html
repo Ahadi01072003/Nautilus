@@ -1,0 +1,111 @@
+<template>
+  <style>
+    @font-face { font-family: 'InterVar'; src: url('assets/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+    @font-face { font-family: 'Instrument Serif'; src: url('assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #op-black { position: absolute; inset: 0; }
+    .op-pan { position: absolute; left: 0; width: 1920px; background: #020a0d; overflow: hidden; }
+    #op-top { top: 0; height: 540px; }
+    #op-bot { top: 540px; height: 540px; }
+    .op-grain { position: absolute; left: -60px; top: -60px; width: 2040px; height: 1200px; opacity: 0.09; }
+    #op-line { position: absolute; left: 0; top: 539px; width: 1920px; height: 2px;
+      background: linear-gradient(90deg, rgba(238,243,245,0) 0%, rgba(238,243,245,0.95) 18%, #EEF3F5 50%, rgba(238,243,245,0.95) 82%, rgba(238,243,245,0) 100%);
+      box-shadow: 0 0 14px rgba(140,220,235,0.85), 0 0 36px rgba(63,208,224,0.45); }
+    #op-spark { position: absolute; inset: 0; }
+    #op-sp { position: absolute; left: 960px; top: 515px; width: 0; height: 0; }
+    #op-trail { position: absolute; left: -1.5px; top: -150px; width: 3px; height: 150px; transform-origin: 50% 100%;
+      background: linear-gradient(to bottom, rgba(255,140,60,0), rgba(255,170,100,0.85)); border-radius: 2px; }
+    #op-core { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #ffe2c4 35%, #FF6A1A 75%);
+      box-shadow: 0 0 10px 3px rgba(255,170,100,0.95), 0 0 34px 10px rgba(255,106,26,0.6); }
+    #op-bloom { position: absolute; left: 510px; top: 65px; width: 900px; height: 900px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,190,140,0.55) 0%, rgba(255,106,26,0.28) 22%, rgba(255,106,26,0.08) 45%, rgba(255,106,26,0) 70%); }
+    .op-e { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: #ffd0a0;
+      box-shadow: 0 0 6px 2px rgba(255,130,50,0.9); }
+    #op-sym { position: absolute; inset: 0; }
+    .op-s { position: absolute; transform-origin: 50% 50%; }
+  </style>
+  <div id="root" data-composition-id="open" data-width="1920" data-height="1080">
+    <div id="op-black" class="clip" data-start="0" data-duration="8.7" data-track-index="0" data-layout-allow-overflow>
+      <div id="op-top" class="op-pan"><svg id="op-grain" class="op-grain" data-layout-ignore viewBox="0 0 2040 1200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><filter id="op-noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.3"/></filter><rect width="2040" height="1200" filter="url(#op-noise)"/></svg></div>
+      <div id="op-bot" class="op-pan"><svg id="op-grain2" class="op-grain" data-layout-ignore viewBox="0 0 2040 1200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><filter id="op-noise2"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.3"/></filter><rect width="2040" height="1200" filter="url(#op-noise2)"/></svg></div>
+      <div id="op-line"></div>
+    </div>
+    <div id="op-spark" class="clip" data-start="0.4" data-duration="4.7" data-track-index="1" data-layout-allow-overflow>
+      <div id="op-bloom"></div>
+      <div id="op-sp">
+        <div id="op-trail"></div>
+        <div id="op-e0" class="op-e"></div>
+        <div id="op-e1" class="op-e"></div>
+        <div id="op-e2" class="op-e"></div>
+        <div id="op-e3" class="op-e"></div>
+        <div id="op-e4" class="op-e"></div>
+        <div id="op-e5" class="op-e"></div>
+        <div id="op-e6" class="op-e"></div>
+        <div id="op-e7" class="op-e"></div>
+        <div id="op-e8" class="op-e"></div>
+        <div id="op-e9" class="op-e"></div>
+        <div id="op-core"></div>
+      </div>
+    </div>
+    <div id="op-sym" class="clip" data-start="4.0" data-duration="3.4" data-track-index="2" data-layout-allow-overflow>
+      <img id="op-s0" class="op-s" src="assets/brand/stripes/s1.png" alt="" style="left:831.0px;top:336.8px;width:117.8px;height:80.0px">
+      <img id="op-s1" class="op-s" src="assets/brand/stripes/s2.png" alt="" style="left:842.2px;top:360.0px;width:119.5px;height:75.7px">
+      <img id="op-s2" class="op-s" src="assets/brand/stripes/s3.png" alt="" style="left:971.2px;top:366.9px;width:160.0px;height:107.5px">
+      <img id="op-s3" class="op-s" src="assets/brand/stripes/s4.png" alt="" style="left:861.1px;top:393.6px;width:116.1px;height:73.1px">
+      <img id="op-s4" class="op-s" src="assets/brand/stripes/s5.png" alt="" style="left:985.8px;top:399.6px;width:162.5px;height:101.5px">
+      <img id="op-s5" class="op-s" src="assets/brand/stripes/s6.png" alt="" style="left:1012.5px;top:445.2px;width:157.4px;height:98.9px">
+      <img id="op-s6" class="op-s" src="assets/brand/stripes/s7.png" alt="" style="left:750.2px;top:479.6px;width:208.1px;height:135.9px">
+      <img id="op-s7" class="op-s" src="assets/brand/stripes/s8.png" alt="" style="left:768.2px;top:519.1px;width:212.4px;height:129.9px">
+      <img id="op-s8" class="op-s" src="assets/brand/stripes/s9.png" alt="" style="left:800.9px;top:575.9px;width:203.0px;height:127.3px">
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#op-s0", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.45);
+    tl.fromTo("#op-s0", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 163.19, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.15);
+    tl.fromTo("#op-s1", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.4);
+    tl.fromTo("#op-s1", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 142.12, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.195);
+    tl.fromTo("#op-s2", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.35);
+    tl.fromTo("#op-s2", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 119.33, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.24);
+    tl.fromTo("#op-s3", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.05);
+    tl.fromTo("#op-s3", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 109.87, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.285);
+    tl.fromTo("#op-s4", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.2);
+    tl.fromTo("#op-s4", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 89.66, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.33);
+    tl.fromTo("#op-s5", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.3);
+    tl.fromTo("#op-s5", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 45.37, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.375);
+    tl.fromTo("#op-s6", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.15);
+    tl.fromTo("#op-s6", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -7.52, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.42);
+    tl.fromTo("#op-s7", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.1);
+    tl.fromTo("#op-s7", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -44.07, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.465);
+    tl.fromTo("#op-s8", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.25);
+    tl.fromTo("#op-s8", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -99.54, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.51);
+    tl.fromTo("#op-sp", {"x": 46, "y": -585}, {"x": 0, "y": 0, "duration": 2.5, "ease": "power2.in"}, 0.45);
+    tl.fromTo("#op-trail", {"opacity": 0, "scaleY": 0.4}, {"opacity": 1, "scaleY": 1.0, "duration": 1.2, "ease": "power1.out"}, 0.45);
+    tl.fromTo("#op-trail", {"opacity": 1, "scaleY": 1.0}, {"opacity": 0, "scaleY": 0.2, "duration": 0.12, "ease": "power2.out", "immediateRender": false}, 2.92);
+    tl.fromTo("#op-core", {"scale": 0.6}, {"scale": 2.6, "duration": 0.12, "ease": "expo.out"}, 2.95);
+    tl.fromTo("#op-core", {"scale": 2.6}, {"scale": 1.25, "duration": 0.7, "ease": "power2.out", "immediateRender": false}, 3.07);
+    tl.fromTo("#op-core", {"scale": 1.25, "opacity": 1}, {"scale": 0, "opacity": 0, "duration": 0.5, "ease": "power2.in", "immediateRender": false}, 4.05);
+    tl.fromTo("#op-bloom", {"opacity": 0, "scale": 0.15}, {"opacity": 1, "scale": 1, "duration": 0.16, "ease": "expo.out"}, 2.95);
+    tl.fromTo("#op-bloom", {"opacity": 1, "scale": 1}, {"opacity": 0.32, "scale": 0.8, "duration": 0.9, "ease": "power2.out", "immediateRender": false}, 3.11);
+    tl.fromTo("#op-bloom", {"opacity": 0.32, "scale": 0.8}, {"opacity": 0, "scale": 1.4, "duration": 0.9, "ease": "power2.out", "immediateRender": false}, 4.05);
+    tl.fromTo("#op-e0", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -129.904, "y": -35.0, "opacity": 0, "scale": 0.3, "duration": 0.9, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e1", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -64.984, "y": -138.542, "opacity": 0, "scale": 0.3, "duration": 1.0, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e2", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 58.143, "y": -119.748, "opacity": 0, "scale": 0.3, "duration": 0.95, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e3", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 103.923, "y": -20.0, "opacity": 0, "scale": 0.3, "duration": 0.8, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e4", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 137.873, "y": 64.311, "opacity": 0, "scale": 0.3, "duration": 0.85, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e5", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 70.707, "y": 124.265, "opacity": 0, "scale": 0.3, "duration": 0.75, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e6", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -7.844, "y": 129.658, "opacity": 0, "scale": 0.3, "duration": 0.7, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e7", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -99.586, "y": 123.562, "opacity": 0, "scale": 0.3, "duration": 0.85, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e8", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -159.391, "y": 53.945, "opacity": 0, "scale": 0.3, "duration": 0.9, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-e9", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 0.0, "y": -170.0, "opacity": 0, "scale": 0.3, "duration": 1.05, "ease": "power2.out"}, 2.97);
+    tl.fromTo("#op-line", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.95, "ease": "power3.inOut"}, 6.55);
+    tl.fromTo("#op-top", {"y": 0}, {"y": -560, "duration": 0.8, "ease": "power3.inOut"}, 7.6);
+    tl.fromTo("#op-bot", {"y": 0}, {"y": 560, "duration": 0.8, "ease": "power3.inOut"}, 7.6);
+    tl.fromTo("#op-line", {"scaleY": 1, "opacity": 1}, {"scaleY": 6, "opacity": 0, "duration": 0.5, "ease": "power2.out", "immediateRender": false}, 7.72);
+    tl.fromTo("#op-grain", {"x": 0, "y": 0}, {"x": -36, "y": 22, "duration": 8.6, "ease": "steps(103)"}, 0.0);
+    tl.fromTo("#op-grain2", {"x": 0, "y": 0}, {"x": 30, "y": -26, "duration": 8.6, "ease": "steps(97)"}, 0.0);
+    window.__timelines["open"] = tl;
+  </script>
+</template>

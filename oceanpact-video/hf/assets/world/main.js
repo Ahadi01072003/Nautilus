@@ -93,11 +93,14 @@ async function setup() {
   await hud.ready;                    // fontes carregadas e tamanhos dos painéis medidos antes do primeiro quadro
   window.__hudExtra = world.hudExtra; // leitura para ferramentas de verificação (tools/), não afeta o render
   // trilhas das etiquetas (tools/export_screen_tracks.mjs): só a câmera do diretor, sem desenhar
-  window.__hudTrack = (time) => {
+  const aim = (time) => {
     const s = stateAt(time), c = world.camera;
     c.position.set(...s.cam.pos); c.lookAt(...s.cam.target); c.fov = s.cam.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
-    return hud.compute(s, world.project);
+    return s;
   };
+  window.__hudTrack = (time) => hud.compute(aim(time), world.project);
+  // pontos 3D projetados com a câmera do diretor (corte por forma de 1:48 nos títulos)
+  window.__projectAt = (time, p) => { aim(time); return world.project(p[0], p[1], p[2]); };
   const rt = new THREE.WebGLRenderTarget(width * scale, height * scale, { type: THREE.HalfFloatType, samples: quality === 'final' ? 4 : 2 });
   composer = new EffectComposer(renderer, rt);
   composer.setPixelRatio(scale); composer.setSize(width, height);

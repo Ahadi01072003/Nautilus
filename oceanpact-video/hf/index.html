@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>OceanPact LOG · Serviços de estaleiro</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; }
+      #world { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 1; }
+    </style>
+  </head>
+  <body>
+    <!-- gerado por tools/make_overlays.py: edite o gerador, não este arquivo -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="135" data-width="1920" data-height="1080">
+      <video id="world" class="clip" src="assets/world.mp4" muted playsinline data-start="0" data-duration="135" data-track-index="0"></video>
+      <div id="open" data-composition-id="open" data-composition-src="compositions/open.html" data-start="0.0" data-duration="8.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:10"></div>
+      <div id="t-under" data-composition-id="t-under" data-composition-src="compositions/t-under.html" data-start="8.2" data-duration="5.8" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:6"></div>
+      <div id="t-yard" data-composition-id="t-yard" data-composition-src="compositions/t-yard.html" data-start="16.65" data-duration="3.32" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:6"></div>
+      <div id="t-xray" data-composition-id="t-xray" data-composition-src="compositions/t-xray.html" data-start="36.45" data-duration="3.45" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:6"></div>
+      <div id="t-climax" data-composition-id="t-climax" data-composition-src="compositions/t-climax.html" data-start="103.0" data-duration="4.3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:6"></div>
+      <div id="cut108" data-composition-id="cut108" data-composition-src="compositions/cut108.html" data-start="107.3" data-duration="1.25" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:5"></div>
+      <div id="seals" data-composition-id="seals" data-composition-src="compositions/seals.html" data-start="118.82" data-duration="5.43" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:7"></div>
+      <div id="pillars" data-composition-id="pillars" data-composition-src="compositions/pillars.html" data-start="124.75" data-duration="5.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:8"></div>
+      <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="129.78" data-duration="5.22" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:9"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

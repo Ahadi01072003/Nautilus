@@ -2,6 +2,7 @@
 // Projeta na tela (1920×1080) as etiquetas 3D do HUD ao longo do vídeo, com a mesma câmera do diretor e o mesmo layout
 // do hud.js: monta a cena no navegador (index-3d.html, sem desenhar quadros) e chama window.__hudTrack(t) a cada 0,1 s.
 // Para cada serviço: [{ t, o (opacidade), box [x0, y0, x1, y1] do painel, dot [x, y] do ponto, anchor [x, y] da âncora }].
+// points: topo projetado de cada zona do clímax em 107,5 s ({ t, x, y, visible }), origem da esfera do corte de 1:48.
 // Lido por tools/test_hud_reserved.mjs e pelos motion graphics do HyperFrames (Task 14).
 import fs from 'node:fs';
 import http from 'node:http';
@@ -15,6 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE
 const OUT = path.join(ROOT, 'assets', 'tracks.json');
 const STEP = 0.1, READY_KEY = 'estaleiro-world';
 const RENDER_CHECK = [22, 46, 79, 88, 110.5];   // meio de beats, etiqueta já entrada (sem deslizamento)
+const CUT_FROM_T = 107.5;                        // a esfera do corte de 1:48 acende aqui (zonas se recolhendo)
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.ttf': 'font/ttf', '.css': 'text/css' };
 const srv = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
@@ -38,6 +40,9 @@ try {
     }
     return out;
   }, { step: STEP, dur: 135 });
+  // pontos do corte por forma de 1:48 (make_overlays.py): topo de cada zona do clímax quando as zonas se recolhem
+  const points = await page.evaluate((t) => Object.fromEntries(Object.entries(window.__hudExtra.anchors).filter(([k]) => k.startsWith('zone.'))
+    .map(([k, a]) => { const q = window.__projectAt(t, a); return [k, { t, x: +q.x.toFixed(1), y: +q.y.toFixed(1), visible: q.visible && q.x > 96 && q.x < 1824 && q.y > 96 && q.y < 984 }]; })), CUT_FROM_T);
   // conferência pelo caminho do render (hf-seek → quadro desenhado): as caixas do DOM batem com as trilhas?
   const renderCheck = await page.evaluate(async (ts) => {
     const out = [];
@@ -48,6 +53,6 @@ try {
     }
     return out;
   }, RENDER_CHECK);
-  fs.writeFileSync(OUT, JSON.stringify({ note: 'etiquetas 3D projetadas (1920×1080) por tempo do vídeo; amostras a cada step s', step: STEP, labels, renderCheck }));
+  fs.writeFileSync(OUT, JSON.stringify({ note: 'etiquetas 3D projetadas (1920×1080) por tempo do vídeo; amostras a cada step s', step: STEP, labels, points, renderCheck }));
   console.log(`tracks.json: ${Object.keys(labels).length} etiquetas, ${Object.values(labels).reduce((a, l) => a + l.length, 0)} amostras visíveis (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 } finally { await b.close(); srv.close(); }

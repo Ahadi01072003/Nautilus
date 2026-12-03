@@ -1,0 +1,140 @@
+<template>
+  <style>
+    @font-face { font-family: 'InterVar'; src: url('assets/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+    @font-face { font-family: 'Instrument Serif'; src: url('assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #se-c { position: absolute; inset: 0; }
+    #se-world { position: absolute; inset: 0; clip-path: circle(0px at 1042.9px 536px); background: radial-gradient(ellipse 1400px 900px at 50% 45%, #F7FAFB 0%, #EEF3F5 60%, #E2EAEE 100%); }
+    .se-n { position: absolute; border-radius: 50%; }
+    .se-p { background: radial-gradient(circle at 34% 30%, #6fa3b8 0%, #2a6d88 38%, #01425C 70%, #00222F 100%); box-shadow: 0 24px 50px rgba(0,34,47,0.22); }
+    .se-i { background: radial-gradient(circle at 34% 30%, #ffffff 0%, #dbe8ee 45%, #a9c3cf 80%, #87a9b8 100%); box-shadow: 0 18px 40px rgba(0,34,47,0.16); }
+    .se-a { background: radial-gradient(circle at 34% 30%, #ffb27f 0%, #FF6A1A 55%, #c94a0a 100%); box-shadow: 0 8px 20px rgba(255,106,26,0.3); }
+    #se-net { position: absolute; inset: 0; }
+    #se-net line { stroke: #01425C; stroke-opacity: 0.32; stroke-width: 1.5; fill: none; }
+    .ph { position: absolute; inset: 0; }
+    .ph-txt { position: absolute; left: 0; width: 1920px; text-align: center; color: #00222F; font: 300 60px/71px 'InterVar', sans-serif;
+      letter-spacing: -0.012em; text-shadow: none; }
+    .ph-line { display: block; white-space: nowrap; }
+    .w { display: inline-block; }
+    .em { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; font-size: 71px; letter-spacing: 0; }
+    .scrim { position: absolute; inset: 0; opacity: 0; }
+    .scrim-bottom { background: linear-gradient(to top, rgba(0,18,26,0.74) 0%, rgba(0,18,26,0.5) 20%, rgba(0,18,26,0) 50%); }
+    .scrim-top { background: linear-gradient(to bottom, rgba(0,18,26,0.62) 0%, rgba(0,18,26,0.36) 20%, rgba(0,18,26,0) 46%); }
+    #se-world .em { color: #01425C; }
+    .se-s { position: absolute; width: 156px; height: 156px; border-radius: 50%; background: #ffffff;
+      box-shadow: 0 0 0 1.5px #01425C, inset 0 0 0 9px #ffffff, inset 0 0 0 10px rgba(1,66,92,0.28), 0 16px 34px rgba(0,34,47,0.14); }
+    .se-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #01425C; }
+    .se-ico { position: absolute; left: 38px; top: 38px; width: 80px; height: 80px; fill: none; stroke: #01425C; stroke-width: 2.2;
+      stroke-linecap: round; stroke-linejoin: round; }
+    .se-dot { position: absolute; left: 72px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #FF6A1A;
+      box-shadow: 0 0 0 3px rgba(255,106,26,0.25); }
+  </style>
+  <div id="root" data-composition-id="seals" data-width="1920" data-height="1080">
+    <div id="se-c" class="clip" data-start="0" data-duration="5.43" data-track-index="0" data-layout-allow-overflow>
+     <div id="se-world">
+      <svg id="se-net" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><line id="se-l0" x1="250" y1="230" x2="150" y2="560" stroke-dasharray="344.8" stroke-dashoffset="344.8"/><line id="se-l1" x1="150" y1="560" x2="300" y2="880" stroke-dasharray="353.4" stroke-dashoffset="353.4"/><line id="se-l2" x1="250" y1="230" x2="1020" y2="116" stroke-dasharray="778.4" stroke-dashoffset="778.4"/><line id="se-l3" x1="1020" y1="116" x2="1700" y2="250" stroke-dasharray="693.1" stroke-dashoffset="693.1"/><line id="se-l4" x1="1700" y1="250" x2="1830" y2="620" stroke-dasharray="392.2" stroke-dashoffset="392.2"/><line id="se-l5" x1="1830" y1="620" x2="1580" y2="900" stroke-dasharray="375.4" stroke-dashoffset="375.4"/></svg>
+      <div id="se-o0" class="se-n se-p" style="left:130px;top:110px;width:240px;height:240px"></div>
+      <div id="se-o1" class="se-n se-p" style="left:1535px;top:85px;width:330px;height:330px"></div>
+      <div id="se-o2" class="se-n se-i" style="left:1492px;top:812px;width:176px;height:176px"></div>
+      <div id="se-o3" class="se-n se-i" style="left:242px;top:822px;width:116px;height:116px"></div>
+      <div id="se-o4" class="se-n se-a" style="left:998px;top:94px;width:44px;height:44px"></div>
+      <div id="se-o5" class="se-n se-i" style="left:120px;top:530px;width:60px;height:60px"></div>
+      <div id="se-o6" class="se-n se-p" style="left:1794px;top:584px;width:72px;height:72px"></div>
+      <div id="se-ph" class="clip ph" data-start="0.68" data-duration="4.2" data-track-index="1">
+        <div class="ph-txt" style="top:294.5px"><span class="ph-line"><span id="se-p-w0" class="w">Cada</span> <span id="se-p-w1" class="w">serviço</span> <span id="se-p-w2" class="w">termina</span> <span id="se-p-w3" class="w">em</span> <span id="se-p-w4" class="w em">prova.</span></span></div>
+      </div>
+      <div id="se-s0" class="se-s" style="left:347px;top:572px">
+        <div id="se-r0" class="se-ring"></div>
+        <svg class="se-ico" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M20 8h18l10 10v38H20z M38 8v10h10 M26 30h16 M26 38h16 M26 46h10"/></svg>
+        <div id="se-d0" class="se-dot"></div>
+      </div>
+      <div id="se-s1" class="se-s" style="left:561px;top:572px">
+        <div id="se-r1" class="se-ring"></div>
+        <svg class="se-ico" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M32 12a12 12 0 1 0 0.01 0z M32 18a6 6 0 1 0 0.01 0z M25 34l-5 22 7-4 5 7 3-13 M39 34l5 22-7-4-5 7-3-13"/></svg>
+        <div id="se-d1" class="se-dot"></div>
+      </div>
+      <div id="se-s2" class="se-s" style="left:775px;top:572px">
+        <div id="se-r2" class="se-ring"></div>
+        <svg class="se-ico" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M10 22h11l4-7h14l4 7h11v28H10z M32 27a9 9 0 1 0 0.01 0z M47 27h2"/></svg>
+        <div id="se-d2" class="se-dot"></div>
+      </div>
+      <div id="se-s3" class="se-s" style="left:989px;top:572px">
+        <div id="se-r3" class="se-ring"></div>
+        <svg class="se-ico" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M32 8v9 M27 17h10 M21 28h22l7 25H14z M27 41h10"/></svg>
+        <div id="se-d3" class="se-dot"></div>
+      </div>
+      <div id="se-s4" class="se-s" style="left:1203px;top:572px">
+        <div id="se-r4" class="se-ring"></div>
+        <svg class="se-ico" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M12 46a20 20 0 1 1 40 0 M32 46l10-13 M32 43a3 3 0 1 0 0.01 0z M16 46h4 M44 46h4 M32 26v4 M20 33l3 2 M44 33l-3 2"/></svg>
+        <div id="se-d4" class="se-dot"></div>
+      </div>
+      <div id="se-s5" class="se-s" style="left:1417px;top:572px">
+        <div id="se-r5" class="se-ring"></div>
+        <svg class="se-ico" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M14 33l11 11 25-25 M10 54h44"/></svg>
+        <div id="se-d5" class="se-dot"></div>
+      </div>
+     </div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#se-world", {"clipPath": "circle(0px at 1042.9px 536px)"}, {"clipPath": "circle(2300px at 1042.9px 536px)", "duration": 0.55, "ease": "power3.inOut"}, 0.03);
+    tl.fromTo("#se-world", {"clipPath": "circle(2300px at 1180px 600px)"}, {"clipPath": "circle(0px at 1180px 600px)", "duration": 0.52, "ease": "power3.inOut", "immediateRender": false}, 4.86);
+    tl.fromTo("#se-o0", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.6, "ease": "back.out(1.4)"}, 0.48);
+    tl.fromTo("#se-o0", {"x": 0, "y": 0}, {"x": -14, "y": -10, "duration": 4.9, "ease": "sine.inOut", "immediateRender": false}, 0.48);
+    tl.fromTo("#se-o1", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.6, "ease": "back.out(1.4)"}, 0.6);
+    tl.fromTo("#se-o1", {"x": 0, "y": 0}, {"x": 14, "y": -10, "duration": 4.78, "ease": "sine.inOut", "immediateRender": false}, 0.6);
+    tl.fromTo("#se-o2", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.6, "ease": "back.out(1.4)"}, 0.72);
+    tl.fromTo("#se-o2", {"x": 0, "y": 0}, {"x": -14, "y": 10, "duration": 4.66, "ease": "sine.inOut", "immediateRender": false}, 0.72);
+    tl.fromTo("#se-o3", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.6, "ease": "back.out(1.4)"}, 0.84);
+    tl.fromTo("#se-o3", {"x": 0, "y": 0}, {"x": 14, "y": 10, "duration": 4.54, "ease": "sine.inOut", "immediateRender": false}, 0.84);
+    tl.fromTo("#se-o4", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.6, "ease": "back.out(1.4)"}, 0.96);
+    tl.fromTo("#se-o4", {"x": 0, "y": 0}, {"x": -14, "y": -10, "duration": 4.42, "ease": "sine.inOut", "immediateRender": false}, 0.96);
+    tl.fromTo("#se-o5", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.6, "ease": "back.out(1.4)"}, 1.08);
+    tl.fromTo("#se-o5", {"x": 0, "y": 0}, {"x": 14, "y": -10, "duration": 4.3, "ease": "sine.inOut", "immediateRender": false}, 1.08);
+    tl.fromTo("#se-o6", {"scale": 0, "opacity": 0}, {"scale": 1, "opacity": 1, "duration": 0.6, "ease": "back.out(1.4)"}, 1.2);
+    tl.fromTo("#se-o6", {"x": 0, "y": 0}, {"x": -14, "y": 10, "duration": 4.18, "ease": "sine.inOut", "immediateRender": false}, 1.2);
+    tl.fromTo("#se-l0", {"strokeDashoffset": 344.819}, {"strokeDashoffset": 0, "duration": 0.7, "ease": "power2.inOut"}, 0.73);
+    tl.fromTo("#se-l1", {"strokeDashoffset": 353.412}, {"strokeDashoffset": 0, "duration": 0.7, "ease": "power2.inOut"}, 0.83);
+    tl.fromTo("#se-l2", {"strokeDashoffset": 778.393}, {"strokeDashoffset": 0, "duration": 0.7, "ease": "power2.inOut"}, 0.93);
+    tl.fromTo("#se-l3", {"strokeDashoffset": 693.077}, {"strokeDashoffset": 0, "duration": 0.7, "ease": "power2.inOut"}, 1.03);
+    tl.fromTo("#se-l4", {"strokeDashoffset": 392.173}, {"strokeDashoffset": 0, "duration": 0.7, "ease": "power2.inOut"}, 1.13);
+    tl.fromTo("#se-l5", {"strokeDashoffset": 375.366}, {"strokeDashoffset": 0, "duration": 0.7, "ease": "power2.inOut"}, 1.23);
+    tl.fromTo("#se-p-w0", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.68);
+    tl.fromTo("#se-p-w1", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.77);
+    tl.fromTo("#se-p-w2", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.86);
+    tl.fromTo("#se-p-w3", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.95);
+    tl.fromTo("#se-p-w4", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 1.04);
+    tl.fromTo("#se-p-w0", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.46);
+    tl.fromTo("#se-p-w1", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.5);
+    tl.fromTo("#se-p-w2", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.54);
+    tl.fromTo("#se-p-w3", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.58);
+    tl.fromTo("#se-p-w4", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 4.62);
+    tl.fromTo("#se-s0", {"opacity": 0}, {"opacity": 1, "duration": 0.1, "ease": "none"}, 1.23);
+    tl.fromTo("#se-s0", {"scale": 1.45, "rotation": -14}, {"scale": 1, "rotation": 0, "duration": 0.34, "ease": "back.out(1.9)", "immediateRender": false}, 1.23);
+    tl.fromTo("#se-r0", {"scale": 1, "opacity": 0.55}, {"scale": 1.55, "opacity": 0, "duration": 0.55, "ease": "power2.out"}, 1.31);
+    tl.fromTo("#se-d0", {"scale": 0}, {"scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 1.37);
+    tl.fromTo("#se-s1", {"opacity": 0}, {"opacity": 1, "duration": 0.1, "ease": "none"}, 1.65);
+    tl.fromTo("#se-s1", {"scale": 1.45, "rotation": -14}, {"scale": 1, "rotation": 0, "duration": 0.34, "ease": "back.out(1.9)", "immediateRender": false}, 1.65);
+    tl.fromTo("#se-r1", {"scale": 1, "opacity": 0.55}, {"scale": 1.55, "opacity": 0, "duration": 0.55, "ease": "power2.out"}, 1.73);
+    tl.fromTo("#se-d1", {"scale": 0}, {"scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 1.79);
+    tl.fromTo("#se-s2", {"opacity": 0}, {"opacity": 1, "duration": 0.1, "ease": "none"}, 2.07);
+    tl.fromTo("#se-s2", {"scale": 1.45, "rotation": -14}, {"scale": 1, "rotation": 0, "duration": 0.34, "ease": "back.out(1.9)", "immediateRender": false}, 2.07);
+    tl.fromTo("#se-r2", {"scale": 1, "opacity": 0.55}, {"scale": 1.55, "opacity": 0, "duration": 0.55, "ease": "power2.out"}, 2.15);
+    tl.fromTo("#se-d2", {"scale": 0}, {"scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 2.21);
+    tl.fromTo("#se-s3", {"opacity": 0}, {"opacity": 1, "duration": 0.1, "ease": "none"}, 2.49);
+    tl.fromTo("#se-s3", {"scale": 1.45, "rotation": -14}, {"scale": 1, "rotation": 0, "duration": 0.34, "ease": "back.out(1.9)", "immediateRender": false}, 2.49);
+    tl.fromTo("#se-r3", {"scale": 1, "opacity": 0.55}, {"scale": 1.55, "opacity": 0, "duration": 0.55, "ease": "power2.out"}, 2.57);
+    tl.fromTo("#se-d3", {"scale": 0}, {"scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 2.63);
+    tl.fromTo("#se-s4", {"opacity": 0}, {"opacity": 1, "duration": 0.1, "ease": "none"}, 2.91);
+    tl.fromTo("#se-s4", {"scale": 1.45, "rotation": -14}, {"scale": 1, "rotation": 0, "duration": 0.34, "ease": "back.out(1.9)", "immediateRender": false}, 2.91);
+    tl.fromTo("#se-r4", {"scale": 1, "opacity": 0.55}, {"scale": 1.55, "opacity": 0, "duration": 0.55, "ease": "power2.out"}, 2.99);
+    tl.fromTo("#se-d4", {"scale": 0}, {"scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 3.05);
+    tl.fromTo("#se-s5", {"opacity": 0}, {"opacity": 1, "duration": 0.1, "ease": "none"}, 3.33);
+    tl.fromTo("#se-s5", {"scale": 1.45, "rotation": -14}, {"scale": 1, "rotation": 0, "duration": 0.34, "ease": "back.out(1.9)", "immediateRender": false}, 3.33);
+    tl.fromTo("#se-r5", {"scale": 1, "opacity": 0.55}, {"scale": 1.55, "opacity": 0, "duration": 0.55, "ease": "power2.out"}, 3.41);
+    tl.fromTo("#se-d5", {"scale": 0}, {"scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 3.47);
+    window.__timelines["seals"] = tl;
+  </script>
+</template>

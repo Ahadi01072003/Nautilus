@@ -10,3 +10,6 @@ hf/assets/world.mp4
 hf/assets/audio/*.wav
 hf/assets/audio/events_rendered.json
 *.hold
+# artefatos do CLI do HyperFrames (check, snapshot)
+hf/.hyperframes/
+hf/snapshots/

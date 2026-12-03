@@ -1,0 +1,49 @@
+<template>
+  <style>
+    @font-face { font-family: 'InterVar'; src: url('assets/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+    @font-face { font-family: 'Instrument Serif'; src: url('assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #ec-c { position: absolute; inset: 0; }
+    #ec-svg { position: absolute; inset: 0; }
+    #ec-svg path { fill: none; stroke-linecap: butt; }
+    #ec-fill { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 1300px 800px at 50% 46%, #02324a 0%, #00222F 70%, #001820 100%); }
+    #ec-logo { position: absolute; left: 570px; top: 340px; width: 780px; height: 260px; }
+    #ec-rule { position: absolute; left: 932px; top: 628px; width: 56px; height: 2px; background: #FF6A1A; box-shadow: 0 0 10px rgba(255,106,26,0.6); }
+    .ph { position: absolute; inset: 0; }
+    .ph-txt { position: absolute; left: 0; width: 1920px; text-align: center; color: #EEF3F5; font: 300 36px/42px 'InterVar', sans-serif;
+      letter-spacing: 0.01em; text-shadow: 0 2px 22px rgba(0,18,26,0.35); }
+    .ph-line { display: block; white-space: nowrap; }
+    .w { display: inline-block; }
+    .em { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; font-size: 42px; letter-spacing: 0; }
+    .scrim { position: absolute; inset: 0; opacity: 0; }
+    .scrim-bottom { background: linear-gradient(to top, rgba(0,18,26,0.74) 0%, rgba(0,18,26,0.5) 20%, rgba(0,18,26,0) 50%); }
+    .scrim-top { background: linear-gradient(to bottom, rgba(0,18,26,0.62) 0%, rgba(0,18,26,0.36) 20%, rgba(0,18,26,0) 46%); }
+    #ec-c .ph-txt { color: rgba(238,243,245,0.88); }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="ec-c" class="clip" data-start="0" data-duration="5.22" data-track-index="0" data-layout-allow-overflow>
+      <svg id="ec-svg" data-layout-ignore viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><path id="ec-r0" d="M-420 850 C260 770 520 130 960 90 C1400 50 1660 -570 2360 -710" stroke="#0b5b79" stroke-width="600" stroke-dasharray="3239" stroke-dashoffset="3239"/><path id="ec-r1" d="M-420 1320 C260 1240 520 600 960 560 C1400 520 1660 -100 2360 -240" stroke="#01425C" stroke-width="640" stroke-dasharray="3239" stroke-dashoffset="3239"/><path id="ec-r2" d="M-420 1790 C260 1710 520 1070 960 1030 C1400 990 1660 370 2360 230" stroke="#00222F" stroke-width="700" stroke-dasharray="3239" stroke-dashoffset="3239"/></svg>
+      <div id="ec-fill"></div>
+      <img id="ec-logo" src="assets/brand/logo-oceanpact-log-white.png" alt="OceanPact LOG">
+      <div id="ec-rule"></div>
+      <div class="ph-txt" style="top:679.0px"><span class="ph-line"><span id="ec-p-w0" class="w">Seu</span> <span id="ec-p-w1" class="w">parceiro</span> <span id="ec-p-w2" class="w">estratégico</span> <span id="ec-p-w3" class="w">para</span> <span id="ec-p-w4" class="w">operações</span> <span id="ec-p-w5" class="w">offshore</span></span></div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ec-r0", {"strokeDashoffset": 3239}, {"strokeDashoffset": 0, "duration": 0.85, "ease": "power2.inOut"}, 0.02);
+    tl.fromTo("#ec-r1", {"strokeDashoffset": 3239}, {"strokeDashoffset": 0, "duration": 0.85, "ease": "power2.inOut"}, 0.17);
+    tl.fromTo("#ec-r2", {"strokeDashoffset": 3239}, {"strokeDashoffset": 0, "duration": 0.85, "ease": "power2.inOut"}, 0.32);
+    tl.fromTo("#ec-fill", {"opacity": 0}, {"opacity": 1, "duration": 0.25, "ease": "power1.inOut"}, 0.94);
+    tl.fromTo("#ec-logo", {"opacity": 0, "clipPath": "inset(0% 100% 0% 0%)", "filter": "blur(8px)", "scale": 0.965}, {"opacity": 1, "clipPath": "inset(0% 0% 0% 0%)", "filter": "blur(0px)", "scale": 1, "duration": 1.0, "ease": "power3.out"}, 0.87);
+    tl.fromTo("#ec-rule", {"scaleX": 0}, {"scaleX": 1, "duration": 0.5, "ease": "expo.out"}, 1.47);
+    tl.fromTo("#ec-p-w0", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 1.67);
+    tl.fromTo("#ec-p-w1", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 1.76);
+    tl.fromTo("#ec-p-w2", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 1.85);
+    tl.fromTo("#ec-p-w3", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 1.94);
+    tl.fromTo("#ec-p-w4", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 2.03);
+    tl.fromTo("#ec-p-w5", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 2.12);
+    window.__timelines["endcard"] = tl;
+  </script>
+</template>

@@ -1,0 +1,37 @@
+<template>
+  <style>
+    @font-face { font-family: 'InterVar'; src: url('assets/fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-style: normal; }
+    @font-face { font-family: 'Instrument Serif'; src: url('assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .ph { position: absolute; inset: 0; }
+    .ph-txt { position: absolute; left: 0; width: 1920px; text-align: center; color: #EEF3F5; font: 300 64px/76px 'InterVar', sans-serif;
+      letter-spacing: -0.012em; text-shadow: 0 2px 22px rgba(0,18,26,0.35); }
+    .ph-line { display: block; white-space: nowrap; }
+    .w { display: inline-block; }
+    .em { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; font-size: 76px; letter-spacing: 0; }
+    .scrim { position: absolute; inset: 0; opacity: 0; }
+    .scrim-bottom { background: linear-gradient(to top, rgba(0,18,26,0.74) 0%, rgba(0,18,26,0.5) 20%, rgba(0,18,26,0) 50%); }
+    .scrim-top { background: linear-gradient(to bottom, rgba(0,18,26,0.62) 0%, rgba(0,18,26,0.36) 20%, rgba(0,18,26,0) 46%); }
+  </style>
+  <div id="root" data-composition-id="t-xray" data-width="1920" data-height="1080">
+    <div id="t-xray-p1" class="clip ph" data-start="0.1" data-duration="3.34" data-track-index="0">
+      <div id="t-xray-p1-sc" class="scrim scrim-bottom"></div>
+      <div class="ph-txt" style="top:867.0px"><span class="ph-line"><span id="t-xray-p1-w0" class="w">Por</span> <span id="t-xray-p1-w1" class="w">dentro,</span> <span id="t-xray-p1-w2" class="w">cada</span> <span id="t-xray-p1-w3" class="w em">sistema.</span></span></div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#t-xray-p1-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.5, "ease": "power2.out"}, 0.1);
+    tl.fromTo("#t-xray-p1-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.34, "ease": "power2.in", "immediateRender": false}, 3.06);
+    tl.fromTo("#t-xray-p1-w0", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.1);
+    tl.fromTo("#t-xray-p1-w1", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.19);
+    tl.fromTo("#t-xray-p1-w2", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.28);
+    tl.fromTo("#t-xray-p1-w3", {"opacity": 0, "filter": "blur(10px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.36, "ease": "power3.out"}, 0.37);
+    tl.fromTo("#t-xray-p1-w0", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 3.06);
+    tl.fromTo("#t-xray-p1-w1", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 3.1);
+    tl.fromTo("#t-xray-p1-w2", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 3.14);
+    tl.fromTo("#t-xray-p1-w3", {"opacity": 1, "filter": "blur(0px)"}, {"opacity": 0, "filter": "blur(8px)", "duration": 0.22, "ease": "power2.in", "immediateRender": false}, 3.18);
+    window.__timelines["t-xray"] = tl;
+  </script>
+</template>
