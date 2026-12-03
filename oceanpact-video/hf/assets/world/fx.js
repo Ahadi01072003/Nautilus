@@ -1,0 +1,230 @@
+// fx.js — efeitos reutilizáveis. Cada função devolve { group, update(u, t), set({u, t}) }:
+//   u = intensidade 0..1 (vem do diretor: svc, safety, flows…), t = tempo do filme em segundos.
+// Nada guarda estado entre quadros: partículas são função pura de (t, semente), então o mesmo t
+// gera o mesmo quadro em qualquer worker do render paralelo.
+import * as THREE from 'three';
+import * as K from './kit.js';
+
+const TAU = Math.PI * 2;
+const fract = (x) => x - Math.floor(x);
+const hash = (n) => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);   // ruído determinístico por índice
+const hot = (hex, k) => new THREE.Color(hex).multiplyScalar(k);         // cor HDR (> 1) para o bloom
+const wrap = (fx) => ({ ...fx, set: ({ u = 1, t = 0 } = {}) => { fx.update(u, t); fx.group.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } }); } });
+
+// ---------- partículas suaves (pontos com tamanho e alfa por vértice; disco suave ou anel de bolha) ----------
+// O tamanho é em metros: o mundo chama setPointScale(alturaDoViewport / (2·tan(fov/2))) a cada quadro.
+const POINT_MATS = [];
+export function setPointScale(px) { for (const m of POINT_MATS) m.uniforms.uScale.value = px; }
+function softPoints(n, color, { additive = true, ring = 0 } = {}) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: color }, uRing: { value: ring }, uScale: { value: 1484 } },
+    vertexShader: `attribute float aSize; attribute float aAlpha; varying float vA; uniform float uScale;
+      void main(){ vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = aSize * uScale / max(0.1, -mv.z); }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uRing; varying float vA;
+      void main(){ vec2 c = gl_PointCoord * 2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard;
+        float disc = 1.0 - smoothstep(0.2, 1.0, r);
+        float rim = smoothstep(0.55, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r)) + 0.5 * smoothstep(0.0, 0.08, 0.08 - length(c - vec2(-0.35, 0.35)));
+        float a = mix(disc, rim + 0.08, uRing) * vA; gl_FragColor = vec4(uColor, a); }`,
+    transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false,
+  });
+  POINT_MATS.push(m);
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 5;
+  return p;
+}
+
+// ---------- faíscas de solda/esmeril: cabeças brilhantes com rastro, gravidade e um quique no piso ----------
+export function sparks({ seed = 1, rate = 1, color = 0xff6a1a, origin = [0, 1, 0], floorY = 0, count = 140, speed = 5, cone = 0.9, dir = [0, 1, 0], light = true } = {}) {
+  const R = K.rng(seed), P = [];
+  const d = new THREE.Vector3(...dir).normalize(), a1 = new THREE.Vector3(1, 0, 0); if (Math.abs(d.x) > 0.9) a1.set(0, 0, 1);
+  const b1 = new THREE.Vector3().crossVectors(d, a1).normalize(), b2 = new THREE.Vector3().crossVectors(d, b1);
+  for (let i = 0; i < count; i++) {
+    const th = R() * TAU, ph = Math.acos(1 - R() * (1 - Math.cos(cone))), s = speed * (0.45 + 0.9 * R());
+    const v = d.clone().multiplyScalar(Math.cos(ph)).addScaledVector(b1, Math.sin(ph) * Math.cos(th)).addScaledVector(b2, Math.sin(ph) * Math.sin(th)).multiplyScalar(s);
+    P.push({ v, life: 0.35 + 0.75 * R(), period: 0.6 + 0.9 * R(), phase: R() * 10, hue: R() });
+  }
+  const group = new THREE.Group(), o = new THREE.Vector3(...origin), G = 9.81;
+  const heads = softPoints(count, hot(0xffb468, 3.2)); group.add(heads);
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 6), 3));
+  tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 6), 3));
+  const trails = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  trails.frustumCulled = false; trails.renderOrder = 5; group.add(trails);
+  const glow = glowSprite(color, 0.9); glow.group.position.copy(o); group.add(glow.group);
+  const arc = light ? new THREE.PointLight(0xffb070, 0, 14, 2) : null; if (arc) { arc.position.copy(o); group.add(arc); }
+  const c0 = hot(color, 2.6), c1 = hot(0xffd28a, 4.5);
+  // posição no instante a depois do nascimento (com um quique amortecido)
+  const posAt = (p, a, out) => {
+    const y0 = o.y - floorY, vy = p.v.y, disc = vy * vy + 2 * G * y0, tI = (vy + Math.sqrt(Math.max(0, disc))) / G;
+    if (a < tI) return out.set(o.x + p.v.x * a, o.y + vy * a - 0.5 * G * a * a, o.z + p.v.z * a);
+    const vb = 0.32 * G * tI - 0.32 * vy, ab = a - tI, hx = p.v.x * (tI + 0.45 * ab), hz = p.v.z * (tI + 0.45 * ab);
+    return out.set(o.x + hx, floorY + Math.max(0, vb * ab - 0.5 * G * ab * ab), o.z + hz);
+  };
+  const A = new THREE.Vector3(), B = new THREE.Vector3();
+  const update = (u, t) => {
+    const hp = heads.geometry.attributes.position.array, hs = heads.geometry.attributes.aSize.array, ha = heads.geometry.attributes.aAlpha.array;
+    const tp = tg.attributes.position.array, tc = tg.attributes.color.array;
+    P.forEach((p, i) => {
+      const age = fract((t * rate + p.phase) / p.period) * p.period, alive = u > hash(i + seed) * 0.999 && age < p.life;
+      const k = alive ? 1 - age / p.life : 0;
+      posAt(p, age, A); posAt(p, Math.max(0, age - 0.045), B);
+      hp.set([A.x, A.y, A.z], i * 3); hs[i] = 0.035 * (0.5 + k); ha[i] = k;
+      tp.set([A.x, A.y, A.z, B.x, B.y, B.z], i * 6);
+      const c = c0.clone().lerp(c1, k * (0.6 + 0.4 * p.hue)).multiplyScalar(k);
+      tc.set([c.r, c.g, c.b, c.r * 0.25, c.g * 0.2, c.b * 0.15], i * 6);
+    });
+    heads.geometry.attributes.position.needsUpdate = heads.geometry.attributes.aSize.needsUpdate = heads.geometry.attributes.aAlpha.needsUpdate = true;
+    tg.attributes.position.needsUpdate = tg.attributes.color.needsUpdate = true;
+    const flick = 0.55 + 0.45 * hash(Math.floor(t * 24) + seed);      // o arco pisca a 24 Hz, igual em todo worker
+    glow.update(u * flick, t); if (arc) arc.intensity = 60 * u * flick;
+    group.visible = u > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update });
+}
+
+// ---------- névoa de tinta: cone de gotículas que se abre e some (pistola airless) ----------
+export function paintMist({ seed = 2, origin = [0, 0, 0], dir = [1, 0, 0], color = 0xdfe7ea, count = 260, length = 1.6, spread = 0.5 } = {}) {
+  const R = K.rng(seed), P = [];
+  for (let i = 0; i < count; i++) P.push({ phase: R(), life: 0.5 + 0.5 * R(), j: [R() * 2 - 1, R() * 2 - 1], drift: R() });
+  const group = new THREE.Group(), pts = softPoints(count, new THREE.Color(color).multiplyScalar(0.9), { additive: false }); group.add(pts);
+  const o = new THREE.Vector3(...origin), d = new THREE.Vector3(...dir).normalize();
+  const s1 = new THREE.Vector3(0, 1, 0).cross(d); if (s1.lengthSq() < 1e-4) s1.set(1, 0, 0); s1.normalize(); const s2 = new THREE.Vector3().crossVectors(d, s1);
+  const update = (u, t) => {
+    const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
+    P.forEach((p, i) => {
+      const a = fract(t * 2.2 / p.life + p.phase), r = a * spread * length;
+      const q = o.clone().addScaledVector(d, a * length).addScaledVector(s1, p.j[0] * r).addScaledVector(s2, p.j[1] * r).add(new THREE.Vector3(0, -0.15 * a * a * p.drift, 0));
+      pp.set([q.x, q.y, q.z], i * 3); ps[i] = 0.02 + 0.09 * a; pa[i] = u * 0.42 * Math.sin(Math.PI * Math.min(1, a * 1.2));
+    });
+    pts.geometry.attributes.position.needsUpdate = pts.geometry.attributes.aSize.needsUpdate = pts.geometry.attributes.aAlpha.needsUpdate = true;
+    group.visible = u > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update });
+}
+
+// ---------- bolhas: sobem oscilando, crescem com a queda de pressão e somem na superfície (y = 0) ----------
+export function bubbles({ seed = 3, origin = [0, -5, 0], count = 90, rise = 1.1, wobble = 0.12, surfaceY = 0, rate = 1 } = {}) {
+  const R = K.rng(seed), P = [];
+  for (let i = 0; i < count; i++) P.push({ phase: R() * 20, sp: rise * (0.7 + 0.6 * R()), f: 2 + 3 * R(), r0: 0.012 + 0.03 * R(), off: [R() - 0.5, R() - 0.5] });
+  const group = new THREE.Group(), pts = softPoints(count, hot(0xcfefff, 1.6), { additive: true, ring: 1 }); group.add(pts);
+  const o = new THREE.Vector3(...origin), H = Math.max(0.5, surfaceY - o.y);
+  const update = (u, t) => {
+    const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
+    P.forEach((p, i) => {
+      const life = H / p.sp, a = fract((t * rate + p.phase) / life) * life, y = o.y + p.sp * a;
+      const x = o.x + p.off[0] * 0.25 + wobble * Math.sin(p.f * a + i), z = o.z + p.off[1] * 0.25 + wobble * Math.cos(p.f * 1.3 * a + i);
+      const on = u > hash(i * 7 + seed) * 0.999 && y < surfaceY - 0.04;
+      pp.set([x, y, z], i * 3); ps[i] = p.r0 * (1 + 0.7 * (a / life)); pa[i] = on ? 0.9 : 0;
+    });
+    pts.geometry.attributes.position.needsUpdate = pts.geometry.attributes.aSize.needsUpdate = pts.geometry.attributes.aAlpha.needsUpdate = true;
+    group.visible = u > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update });
+}
+
+// ---------- linha de fluxo: tubo fino luminoso que se preenche e leva pulsos de luz até o destino ----------
+const FLOW_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const FLOW_FS = `uniform vec3 uColor; uniform float uFill, uT, uPulses, uAlpha; varying vec2 vUv;
+  void main(){ float x = vUv.x; if (x > uFill) discard;
+    float head = smoothstep(uFill - 0.04, uFill, x) * step(uFill, 0.999);           // frente luminosa enquanto preenche
+    float p = pow(0.5 + 0.5 * cos(6.2831 * (x * uPulses - uT)), 18.0);            // pulsos viajando da origem ao destino
+    gl_FragColor = vec4(uColor * (0.55 + 1.6 * p + 2.0 * head), uAlpha * (0.75 + 0.25 * p)); }`;
+export function flowLine(points, color, { width = 0.07, speed = 0.9, pulses = 4, glow = 3.2 } = {}) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  const L = curve.getLength(), seg = Math.max(16, Math.ceil(L * 3));
+  const group = new THREE.Group();
+  const mk = (r, a, k) => {
+    const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: hot(color, k) }, uFill: { value: 0 }, uT: { value: 0 }, uPulses: { value: pulses * L / 20 }, uAlpha: { value: a } },
+      vertexShader: FLOW_VS, fragmentShader: FLOW_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, 8, false), m); mesh.renderOrder = 4; mesh.frustumCulled = false; group.add(mesh); return m;
+  };
+  const core = mk(width, 1, glow), halo = mk(width * 3.2, 0.22, glow * 0.6);
+  const update = (u, t) => {
+    const fill = K.smooth(u);
+    for (const m of [core, halo]) { m.uniforms.uFill.value = fill; m.uniforms.uT.value = t * speed * L / 20; }
+    group.visible = fill > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update, curve, length: L });
+}
+
+// ---------- perímetro de luz no piso (área isolada): anel ou polígono tracejado que marcha ----------
+const PER_FS = `uniform vec3 uColor; uniform float uReveal, uT, uAlpha, uDash; varying vec2 vUv;
+  void main(){ if (vUv.x > uReveal) discard;
+    float dash = step(0.42, fract(vUv.x * uDash - uT));                            // traços que marcham ao redor
+    float edge = 1.0 - abs(vUv.y * 2.0 - 1.0);
+    gl_FragColor = vec4(uColor * (0.6 + 1.4 * dash), uAlpha * (0.35 + 0.65 * dash) * smoothstep(0.0, 0.35, edge)); }`;
+export function perimeter(shape, color = 0xff6a1a, { width = 0.16, y = 0.03, fill = 0.07 } = {}) {
+  const ring = Array.isArray(shape) ? shape : Array.from({ length: 72 }, (_, i) => [Math.cos(i / 72 * TAU) * shape, Math.sin(i / 72 * TAU) * shape]);
+  const n = ring.length, pos = [], uv = [], idx = []; let acc = 0; const lens = [0];
+  for (let i = 0; i < n; i++) { const a = ring[i], b = ring[(i + 1) % n]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); lens.push(acc); }
+  for (let i = 0; i <= n; i++) {   // faixa ao longo do contorno (normal no plano XZ pela bissetriz)
+    const p = ring[i % n], pv = ring[(i - 1 + n) % n], nx = ring[(i + 1) % n];
+    let tx = nx[0] - pv[0], tz = nx[1] - pv[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    pos.push(p[0] - tz * width / 2, y, p[1] + tx * width / 2, p[0] + tz * width / 2, y, p[1] - tx * width / 2);
+    uv.push(lens[i] / acc, 0, lens[i] / acc, 1);
+    if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: hot(color, 2.6) }, uReveal: { value: 0 }, uT: { value: 0 }, uAlpha: { value: 1 }, uDash: { value: Math.round(acc / 0.9) } },
+    vertexShader: FLOW_VS, fragmentShader: PER_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+  const line = new THREE.Mesh(g, m); line.renderOrder = 3;
+  // preenchimento muito leve (a área inteira acende de leve)
+  const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const fm = new THREE.MeshBasicMaterial({ color: hot(color, 1.2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+  const area = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), fm); area.position.y = y - 0.005; area.renderOrder = 2;
+  const group = new THREE.Group(); group.add(area, line);
+  const update = (u, t) => {
+    m.uniforms.uReveal.value = K.smooth(K.range(u, 0, 0.7)) * 1.001; m.uniforms.uT.value = t * 0.8; m.uniforms.uAlpha.value = K.smooth(K.range(u, 0, 0.3));
+    fm.opacity = fill * K.smooth(K.range(u, 0.5, 1)) * (0.8 + 0.2 * Math.sin(t * 3));
+    group.visible = u > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update });
+}
+
+// ---------- raio-X: material translúcido de bordas (fresnel), respeita os planos de corte ----------
+export function xrayMaterial(baseColor = 0x9fe6ff, { edge = 2.2, body = 0.05 } = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: hot(baseColor, 1.0) }, uMix: { value: 1 }, uEdge: { value: edge }, uBody: { value: body } },
+    vertexShader: `#include <common>
+      #include <clipping_planes_pars_vertex>
+      varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+        #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: `#include <common>
+      #include <clipping_planes_pars_fragment>
+      uniform vec3 uColor; uniform float uMix, uEdge, uBody; varying vec3 vN; varying vec3 vV;
+      void main(){
+        #include <clipping_planes_fragment>
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uEdge);
+        gl_FragColor = vec4(uColor * (0.4 + 2.2 * f), (uBody + 0.85 * f) * uMix); }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, clipping: true,
+  });
+  return m;
+}
+
+// ---------- brilho pontual (sprite radial aditivo) ----------
+let GLOW_TEX = null;
+function glowTex() {
+  if (GLOW_TEX) return GLOW_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.55)'); g.addColorStop(0.5, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); GLOW_TEX = new THREE.CanvasTexture(c); GLOW_TEX.colorSpace = THREE.SRGBColorSpace; return GLOW_TEX;
+}
+export function glowSprite(color = 0xff6a1a, size = 1) {
+  const m = new THREE.SpriteMaterial({ map: glowTex(), color: hot(color, 4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const s = new THREE.Sprite(m); s.scale.setScalar(size); s.renderOrder = 6;
+  const group = new THREE.Group(); group.add(s);
+  const update = (u) => { m.opacity = u; s.scale.setScalar(size * (0.6 + 0.4 * u)); group.visible = u > 0.001; };
+  update(0, 0);
+  return wrap({ group, update });
+}
