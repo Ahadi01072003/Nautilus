@@ -6,7 +6,7 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('PASS', msg); };
 
 // atividade de um item da lista proibida: código de serviço, propulsores, ou transferência de combustível (3.1 + fluxo de diesel)
-const level = (s, k) => k === 'thrusters' ? s.thrusters : k === '3.1' ? Math.max(s.svc['3.1'], s.flows.diesel) : s.svc[k];
+const level = (s, k) => k === 'thrusters' ? Math.max(s.ship.thrust.bow, s.ship.thrust.stern) : k === '3.1' ? Math.max(s.svc['3.1'], s.flows.diesel) : s.svc[k];
 
 ok(SIMOPS_FORBIDDEN.some(([a, b]) => a === '1.1' && b === '3.1'), 'lista proibida: trabalho a quente × combustível');
 ok(SIMOPS_FORBIDDEN.some(([a, b]) => a === '2.2' && b === '4.1') && SIMOPS_FORBIDDEN.some(([a, b]) => a === '2.2' && b === 'thrusters'), 'lista proibida: mergulho × içamento e × propulsores');

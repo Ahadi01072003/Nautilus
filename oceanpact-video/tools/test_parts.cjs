@@ -43,6 +43,12 @@ srv.listen(0, async () => {
       const mid = ring(24), chordMid = a.clone().lerp(bb, 0.5);
       out.cat = { open: openEdges(cat), e0: v(nv - 2).distanceTo(a), e1: v(nv - 1).distanceTo(bb), sag: chordMid.y - mid.y, midXZ: Math.hypot(mid.x - chordMid.x, mid.z - chordMid.z) };
       cat.setSag(0.6); out.cat.sag2 = chordMid.y - ring(24).y; out.cat.e0b = v(nv - 2).distanceTo(a);
+      // setEnds: cabo preso a um navio que se move — extremos novos exatos, flecha nova, malha fechada e esfera envolvente atual
+      const a2 = new THREE.Vector3(1, 6, 0), b2 = new THREE.Vector3(9, 3, -2), m2 = a2.clone().lerp(b2, 0.5);
+      cat.setEnds(a2, b2, 0.5);
+      const bs = cat.geometry.boundingSphere;
+      out.cat.ends = { e0: v(nv - 2).distanceTo(a2), e1: v(nv - 1).distanceTo(b2), sag: m2.y - ring(24).y, midXZ: Math.hypot(ring(24).x - m2.x, ring(24).z - m2.z),
+        open: openEdges(cat), sphere: bs.center.distanceTo(b2) <= bs.radius + 1e-6 && bs.center.distanceTo(a2) <= bs.radius + 1e-6, keep: (cat.setEnds([0, 5, 0], [8, 4, 2]), cat.userData.sag) };
       // mangueira: fechada, passa perto dos pontos
       const hs = P.hoseAlong([[0, 0, 0], [1, 0.5, 0], [2, 0, 0.5], [3, 0.2, 1]], 0.04, M); out.hose = { open: openEdges(hs) };
       // decalque: texto e pictograma pintam pixels
@@ -77,6 +83,9 @@ srv.listen(0, async () => {
     ok(Math.abs(r.cat.sag - 0.3) <= 0.003, `flecha no ponto médio 0,3 m ±1% (${r.cat.sag.toFixed(4)})`);
     ok(r.cat.midXZ < 1e-4, 'o meio do cabo fica sob o meio da corda (só cai na vertical)');
     ok(Math.abs(r.cat.sag2 - 0.6) <= 0.006 && r.cat.e0b < 1e-5, `setSag(0,6) muda a flecha e mantém os extremos (${r.cat.sag2.toFixed(4)})`);
+    const E = r.cat.ends;
+    ok(E.e0 < 1e-5 && E.e1 < 1e-5 && Math.abs(E.sag - 0.5) <= 0.005 && E.midXZ < 1e-4, `setEnds(a, b, 0,5) move os extremos e refaz a flecha (${E.e0.toExponential(1)}, ${E.e1.toExponential(1)}, ${E.sag.toFixed(4)})`);
+    ok(E.open === 0 && E.sphere && E.keep === 0.5, `setEnds mantém o cabo fechado, atualiza a esfera envolvente e, sem flecha, conserva a atual (${E.open}, ${E.sphere}, ${E.keep})`);
     ok(r.cat.open === 0 && r.hose.open === 0, `catenária e mangueira fechadas (${r.cat.open}, ${r.hose.open})`);
     ok(r.decal.isTex && r.decal.srgb, 'decal devolve CanvasTexture em sRGB');
     ok(r.decal.c1 >= 0.05 && r.decal.c2 >= 0.05 && r.decal.c3 >= 0.05, `decalques com ≥ 5% de pixels visíveis (${[r.decal.c1, r.decal.c2, r.decal.c3].map(v => (v * 100).toFixed(1) + '%').join(', ')})`);

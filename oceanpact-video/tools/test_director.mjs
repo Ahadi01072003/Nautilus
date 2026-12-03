@@ -8,7 +8,8 @@ const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } el
 // todos os escalares 0..1 do estado, com nome (para a continuidade e o intervalo)
 function scalars(s) {
   const out = { under: s.under, xray: s.xray, neon: s.neon, dusk: s.dusk, dawn: s.dawn, climax: s.climax, seals: s.seals, sign: s.sign,
-    thrusters: s.thrusters, moored: s.ship.moored, tug: s.tug.active };
+    thrusters: s.thrusters, moored: s.ship.moored, 'thrust.bow': s.ship.thrust.bow, 'thrust.stern': s.ship.thrust.stern, fenders: s.fenders.compress };
+  for (const l of s.lines) { out['line.' + l.id] = l.tension; out['out.' + l.id] = l.out; }
   for (const [k, v] of Object.entries(s.flows)) out['flow.' + k] = v;
   for (const [k, v] of Object.entries(s.svc)) out['svc.' + k] = v;
   for (const [k, v] of Object.entries(s.safety)) out['safety.' + k] = v;
