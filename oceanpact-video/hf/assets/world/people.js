@@ -362,13 +362,15 @@ function weldScene(ship, hull) {
   // etiqueta de PT num cavalete virado para fora (câmera do lado do cais) e zona de trabalho a quente
   const tagM = K.realize(new THREE.MeshStandardMaterial({ map: ptCard(), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.7 }));
   tagM.emissiveMap = tagM.map;
-  const tag = new THREE.Group(); tag.position.set(wx + 0.75, DECK, zIn + 0.28); { const c = toShipLocal(BERTH, stateAt(42).cam.pos); tag.rotation.y = Math.atan2(c[0] - tag.position.x, c[2] - tag.position.z); }   // de frente para a câmera do 1.1 team.add(tag);
+  const tag = new THREE.Group(); tag.position.set(wx + 1.5, DECK, zIn + 0.35); { const c = toShipLocal(BERTH, stateAt(42).cam.pos); tag.rotation.y = Math.atan2(c[0] - tag.position.x, c[2] - tag.position.z); }   // de frente para a câmera do 1.1
+  team.add(tag);
   tag.add(mesh(new THREE.PlaneGeometry(0.42, 0.315).translate(0, 0.92, 0.012), tagM, 'etiqueta-pt', false));
   tag.add(mesh(merge([new THREE.BoxGeometry(0.46, 0.355, 0.02).translate(0, 0.92, 0), cylAt(0.015, V(-0.18, 0, -0.12), V(-0.18, 0.8, 0)), cylAt(0.015, V(0.18, 0, -0.12), V(0.18, 0.8, 0)), cylAt(0.015, V(0, 0, 0.14), V(0, 0.8, 0))]), MAT.accent(), 'etiqueta-pt'));
   const zone = fx.perimeter([[wx - 1.75, zIn + 0.15], [wx + 1.75, zIn + 0.15], [wx + 1.75, zIn + 2.45], [wx - 1.75, zIn + 2.45]], ACCENT, { width: 0.07, y: 0, fill: 0.05 });
   zone.group.position.y = DECK + 0.015; team.add(zone.group);
   let last = {};
   const B11 = [40, 44];
+  const inScene = (o) => { for (let p = o; p; p = p.parent) { if (p === g) return true; if (!p.visible) return false; } return false; };   // pendurado na cena de solda e visível
   function update(s, t) {
     const safe = s.safety?.['1.1'] || 0, u = s.svc?.['1.1'] || 0, on = safe > 0.001;
     team.visible = on; plate.visible = on || t >= 69.2;
@@ -379,13 +381,13 @@ function weldScene(ship, hull) {
     const tipShip = toG(tipP);
     sp.group.position.copy(tipShip); sp.update(u > 0.02 ? u : 0, t);
     const flick = 0.55 + 0.45 * hash(Math.floor(t * 24) + 11);
-    arc.position.copy(tipShip).add(V(0, 0.08, 0.2)); arc.intensity = u > 0.02 ? 40 * u * flick : 0;
+    arc.position.copy(tipShip).add(V(0, 0.08, 0.2)); arc.intensity = u > 0.02 ? 28 * u * flick : 0;
     lensM.emissiveIntensity = u > 0.02 ? 1.6 * u * flick : 0;
     const per = seamG.parameters.radialSegments * 6, n = seamG.parameters.tubularSegments, k = Math.round(p * n);
     bead.geometry.setDrawRange(0, (t >= B11[1] ? n : k) * per);
     hot.visible = u > 0.02;
     hotDraw.start = Math.max(0, k - 3) * per; hotDraw.count = Math.min(3, k) * per;
-    tagM.emissiveIntensity = 0.55 * safe; zone.update(safe, t);
+    tagM.emissiveIntensity = 0.4 * safe; zone.update(safe, t);
     // cabo da máquina até a tocha (refeito só quando a tocha anda)
     if (on) {
       const key = p.toFixed(3);
@@ -396,7 +398,7 @@ function weldScene(ship, hull) {
         cable = mesh(tube(pts, 0.011, 30, 6), cableM, 'cabo-solda', false); cable.userData.key = key; team.add(cable);
       }
     }
-    last = { sparks: r3(u > 0.02 ? u : 0), arc: r3(arc.intensity), blanket: blanket.visible && team.visible, tag: r3(safe), zone: r3(safe) };
+    last = { sparks: r3(u > 0.02 ? u : 0), arc: r3(arc.intensity), blanket: blanket.visible && team.visible, tag: r3(inScene(tag) ? safe : 0), zone: r3(inScene(zone.group) ? safe : 0) };
   }
   // cordão quente: uma segunda malha com a mesma geometria e janela própria
   const hotG = new THREE.TubeGeometry(new THREE.LineCurve3(...seam), 40, 0.0135, 6, false); hot.geometry = hotG; const hotDraw = hotG.drawRange;
