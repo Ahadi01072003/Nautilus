@@ -1,6 +1,6 @@
 # python3 tools/test_audio.py — trilha temporária e SFX (tools/make_audio.py; spec §5 Som):
 #   • exporta a timeline (eventos de áudio = motion + etiquetas 3D + mundo 3D) e gera hf/assets/audio/trilha.wav;
-#   • 48 kHz, estéreo, 135 s, sem clipping (pico ≤ −1 dBFS) e com corpo (RMS > −32 dBFS);
+#   • 48 kHz, estéreo, duração de timeline.json (v2: 145 s), sem clipping (pico ≤ −1 dBFS) e com corpo (RMS > −32 dBFS);
 #   • cada SFX cai no seu quadro (±1/60 s) e há um SFX para CADA animação de motion e para cada etiqueta 3D que entra;
 #   • catálogo mínimo usado; impactos e carimbos são ataques audíveis na mixagem; debaixo d'água a mixagem é abafada;
 #   • a raiz do HyperFrames (hf/index.html) toca a trilha.
@@ -23,9 +23,12 @@ if r1.returncode or r2.returncode:
     print(f'\n{fails} FALHA(S)'); sys.exit(1)
 
 TL = json.loads((HF / 'assets' / 'timeline.json').read_text())
+DUR = TL['duration']
+BT = {b['id']: b for b in TL['beats']}
+rel = lambda bid, dt=0.0: BT[bid]['t0'] + dt   # tempos pelos beats do roteiro, como timeline.js › rel
 KINDS = {'whoosh', 'tick', 'riser', 'impact', 'stamp', 'hum', 'bubbles', 'weld', 'crane', 'water', 'clank', 'splash', 'underwater_in', 'underwater_out'}
 evs = TL.get('events') or []
-ok(evs and all(e['kind'] in KINDS and 0 <= e['t'] <= 135 for e in evs), f'timeline.json › events no catálogo da interface ({len(evs)} eventos; fora: {sorted({e["kind"] for e in evs} - KINDS) or "nenhum"})')
+ok(evs and all(e['kind'] in KINDS and 0 <= e['t'] <= DUR for e in evs), f'timeline.json › events no catálogo da interface ({len(evs)} eventos; fora: {sorted({e["kind"] for e in evs} - KINDS) or "nenhum"})')
 
 with wave.open(str(HF / 'assets' / 'audio' / 'trilha.wav')) as w:
     sr, ch, sw, n = w.getframerate(), w.getnchannels(), w.getsampwidth(), w.getnframes()
@@ -33,7 +36,7 @@ with wave.open(str(HF / 'assets' / 'audio' / 'trilha.wav')) as w:
 x = np.frombuffer(raw, dtype='<i2').astype(np.float32).reshape(-1, ch) / 32768.0 if sw == 2 else None
 dur = n / sr
 ok(sr == 48000 and ch == 2, f'48 kHz estéreo ({sr} Hz, {ch} canais)')
-ok(abs(dur - 135.0) < 0.05, f'duração 135 s ({dur:.3f} s)')
+ok(abs(dur - DUR) < 0.05, f'duração {DUR} s ({dur:.3f} s)')
 peak = 20 * np.log10(max(1e-9, float(np.abs(x).max())))
 rms = 20 * np.log10(max(1e-9, float(np.sqrt((x ** 2).mean()))))
 ok(peak <= -1.0, f'sem clipping: pico {peak:.2f} dBFS ≤ −1')
@@ -44,7 +47,7 @@ rendered = R['events']
 late = [e for e in rendered if abs(e['placed'] - e['t']) > 1 / 60]
 ok(rendered and not late, f'cada SFX no seu quadro, ±1/60 s ({len(rendered)} colocados; fora: {[(e["kind"], e["t"], e["placed"]) for e in late[:3]]})')
 kinds = {e['kind'] for e in rendered}
-need = {'whoosh', 'tick', 'riser', 'impact', 'stamp', 'weld', 'bubbles'}
+need = {'whoosh', 'tick', 'riser', 'impact', 'weld', 'bubbles'}   # v2: o carimbo (stamp) volta com o dossiê (Tasks 16 e 18)
 ok(need <= kinds, f'catálogo mínimo usado ({sorted(need - kinds) or "ok"}; usados: {", ".join(sorted(kinds))})')
 ok(len(rendered) == len(evs), f'todos os eventos da timeline foram colocados ({len(rendered)}/{len(evs)})')
 
@@ -57,12 +60,12 @@ svc = [b for b in TL['beats'] if b.get('code')]
 ok(all(b['code'] in hud for b in svc) and all(any(e.get('ref') == b['code'] and abs(e['t'] - (b['t0'] + 0.2)) < 1e-3 for e in rendered) for b in svc),
    f'um "tick" para cada etiqueta 3D, quando ela entra ({len(hud)}/{len(svc)})')
 uw = sorted((e['t'], e['kind']) for e in rendered if e['kind'] in ('underwater_in', 'underwater_out'))
-ok([k for _, k in uw] == ['underwater_in', 'underwater_out', 'underwater_in', 'underwater_out'] and abs(uw[0][0] - 7.6) < 0.3,
+ok([k for _, k in uw] == ['underwater_in', 'underwater_out', 'underwater_in', 'underwater_out'] and abs(uw[0][0] - rel('under-open', -0.15)) < 0.3,
    f'entradas e saídas da água: abertura e mergulho ({uw})')
 imp = [e for e in rendered if e['kind'] == 'impact' and e.get('src') == 'beat']
-ok(any(99 <= e['t'] <= 100.5 for e in imp), f'impacto grave no clímax ({[e["t"] for e in imp]})')
+ok(any(rel('climax') <= e['t'] <= rel('climax', 1.1) for e in imp), f'impacto grave no clímax ({[e["t"] for e in imp]})')
 ris = [e['t'] for e in rendered if e['kind'] == 'riser']
-ok(all(any(abs(r - t) < 0.05 for r in ris) for t in (36.2, 99.4, 118.85, 129.8)), f'riser antes das revelações: varredura, clímax, selos e cortina ({ris})')
+ok(all(any(abs(r - t) < 0.05 for r in ris) for t in (rel('section', 0.15), rel('climax', 0.38), rel('dossier'), rel('sign'))), f'riser antes das revelações: corte de seção, clímax, dossiê e cartela ({ris})')
 
 # ataques audíveis: a energia logo depois de impactos e carimbos supera a de logo antes
 mono = x.mean(axis=1)
@@ -76,7 +79,7 @@ def hf_ratio(a, b):
     spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
     f = np.fft.rfftfreq(len(seg), 1 / sr)
     return float(spec[f > 3000].sum() / (spec.sum() + 1e-12))
-u, q = hf_ratio(9.5, 12.5), hf_ratio(21.0, 23.5)
+u, q = hf_ratio(rel('under-open', 2.5), rel('under-open', 5.5)), hf_ratio(rel('s3.1', 1.5), rel('s3.1', 4))
 ok(u < 0.5 * q, f'debaixo d\'água a mixagem fica abafada (agudos {u:.4f} × cais {q:.4f})')
 
 idx = (HF / 'index.html').read_text()

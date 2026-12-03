@@ -1,4 +1,4 @@
-// node tools/test_underwater.cjs — subaquático (underwater.js; spec 0:08–0:14 e 1:17–1:26):
+// node tools/test_underwater.cjs — subaquático (underwater.js; spec v2 §7: abertura e 2.2):
 //   abertura olhando para cima (superfície vista de baixo com janela de Snell e normal animada, raios de luz, partículas
 //   em suspensão, bolhas, cáusticas no casco, no fundo e no muro) com o casco passando e as hélices girando;
 //   2.2 inspeção: mergulhador com umbilical até o bote de apoio com a bandeira Alfa (réplica rígida), ROV com luzes,
@@ -7,8 +7,9 @@
 // Sonda: underwaterDemo(tex) monta o Parcel + pessoas (mergulhador) + subaquático.
 const { execFileSync } = require('child_process');
 const path = require('path');
+const { rel } = require('../hf/assets/world/timeline.js');   // v2: tempos pelos beats do roteiro
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
-const T = [9, 12, 40, 77.2, 79.6, 80.2, 81.4, 81.9, 83.2, 84.0, 84.8, 85.2, 86.6, 87.8, 100, 131];
+const T = [rel('under-open', 1.167), rel('under-open', 4.667), rel('s1.1'), rel('s2.2', 0.111), rel('s2.2', 1.444), rel('s2.2', 1.778), rel('s2.2', 2.444), rel('s2.2', 2.722), rel('s2.2', 3.444), rel('s2.2', 3.889), rel('s2.2', 4.333), rel('s2.2', 4.556), rel('s4.1', 0.45), rel('s4.1', 1.35), rel('climax', 0.95), rel('sign', 0.88)];
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'underwater.js', 'underwaterDemo', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 500000 }); }
 catch (e) { log = (e.stdout || '') + (e.stderr || ''); }
@@ -22,31 +23,31 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const D = await import('../hf/assets/world/director.js');
   const { stateAt, DURATION, DIVE, rovAt, shipToWorld, UNDERWATER, sunDirAt } = D;
   ok(DIVE && typeof rovAt === 'function' && UNDERWATER && typeof sunDirAt === 'function', 'diretor expõe DIVE, rovAt, UNDERWATER e sunDirAt');
-  ok(stateAt(9).wet === 1 && stateAt(80).wet === 1 && stateAt(40).wet === 0 && stateAt(100).wet === 0 && stateAt(14.9).wet < 1 && stateAt(15.5).wet === 0,
-    `s.wet: câmera abaixo da superfície, troca nítida na linha d'água (${[9, 14.9, 15.5, 40, 80].map(t => stateAt(t).wet)})`);
-  const sd = sunDirAt(stateAt(80)); ok(Array.isArray(sd) && sd[1] > 0.3 && Math.abs(Math.hypot(...sd) - 1) < 1e-6, `direção do sol do diretor (${sd})`);
+  ok(stateAt(rel('under-open', 1.167)).wet === 1 && stateAt(rel('s2.2', 1.667)).wet === 1 && stateAt(rel('s1.1')).wet === 0 && stateAt(rel('climax', 0.95)).wet === 0 && stateAt(rel('surface', 1.5)).wet < 1 && stateAt(rel('surface', 2.5)).wet === 0,
+    `s.wet: câmera abaixo da superfície, troca nítida na linha d'água (${[rel('under-open', 1.167), rel('surface', 1.5), rel('surface', 2.5), rel('s1.1'), rel('s2.2', 1.667)].map(t => stateAt(t).wet)})`);
+  const sd = sunDirAt(stateAt(rel('s2.2', 1.667))); ok(Array.isArray(sd) && sd[1] > 0.3 && Math.abs(Math.hypot(...sd) - 1) < 1e-6, `direção do sol do diretor (${sd})`);
 
   // ---- camadas submersas: só com a câmera debaixo d'água ----
-  const WET = [9, 12, 80.2, 84.8], DRY = [40, 100, 131];
+  const WET = [rel('under-open', 1.167), rel('under-open', 4.667), rel('s2.2', 1.778), rel('s2.2', 4.333)], DRY = [rel('s1.1'), rel('climax', 0.95), rel('sign', 0.88)];
   ok(WET.every(t => g(t).surface?.visible && g(t).rays?.level > 0 && g(t).snow?.level > 0 && g(t).caustics?.hull > 0 && g(t).caustics?.bed > 0 && g(t).caustics?.wall > 0),
     `debaixo d'água: superfície vista de baixo, raios, partículas e cáusticas no casco, no fundo e no muro (${WET.map(t => JSON.stringify(g(t).caustics))})`);
   ok(DRY.every(t => !g(t).surface?.visible && g(t).rays?.level === 0 && g(t).snow?.level === 0 && g(t).caustics?.hull === 0 && g(t).caustics?.bed === 0),
     'acima d\'água: nada do subaquático é desenhado');
-  const o9 = g(9).surface?.offset || [0, 0], o12 = g(12).surface?.offset || [0, 0];
+  const o9 = g(rel('under-open', 1.167)).surface?.offset || [0, 0], o12 = g(rel('under-open', 4.667)).surface?.offset || [0, 0];
   ok(Math.hypot(o9[0] - o12[0], o9[1] - o12[1]) > 0.01, `superfície com normal animada em função de t (${o9} → ${o12})`);
-  ok(Math.abs((g(9).surface?.snell || 0) - 48.6) < 0.3, `janela de Snell no ângulo crítico água→ar (${g(9).surface?.snell}°)`);
-  ok(g(80.2).snow?.count >= 2000 && dist(g(80.2).snow?.center || [1e3, 0, 0], stateAt(80.2).cam.pos) < 0.01 && g(80.2).rays?.count >= 8,
-    `partículas em volta da câmera (${g(80.2).snow?.count}) e raios de luz (${g(80.2).rays?.count})`);
-  ok(g(9).caustics?.sharesHull === true, 'cáusticas do casco usam a própria forma do casco');
+  ok(Math.abs((g(rel('under-open', 1.167)).surface?.snell || 0) - 48.6) < 0.3, `janela de Snell no ângulo crítico água→ar (${g(rel('under-open', 1.167)).surface?.snell}°)`);
+  ok(g(rel('s2.2', 1.778)).snow?.count >= 2000 && dist(g(rel('s2.2', 1.778)).snow?.center || [1e3, 0, 0], stateAt(rel('s2.2', 1.778)).cam.pos) < 0.01 && g(rel('s2.2', 1.778)).rays?.count >= 8,
+    `partículas em volta da câmera (${g(rel('s2.2', 1.778)).snow?.count}) e raios de luz (${g(rel('s2.2', 1.778)).rays?.count})`);
+  ok(g(rel('under-open', 1.167)).caustics?.sharesHull === true, 'cáusticas do casco usam a própria forma do casco');
   // feixes de luz em tela (pós-processo): irradiam do sol refratado e o casco os recorta; fortes olhando para a superfície
-  ok(g(12).shafts?.level > 0.4 && g(84.8).shafts?.level < 0.15 && DRY.every(t => g(t).shafts?.level === 0) && Math.abs(Math.hypot(...(g(12).shafts?.dir || [0, 0, 0])) - 1) < 1e-3 && g(12).shafts?.dir[1] > Math.cos(48.7 * Math.PI / 180),
-    `feixes de luz: fortes olhando para cima (12 s: ${g(12).shafts?.level}), fracos na horizontal (84,8 s: ${g(84.8).shafts?.level}), nulos fora d'água; vêm de dentro da janela de Snell (${g(12).shafts?.dir})`);
-  ok(g(9).bubbles?.bow > 0 && g(84.8).bubbles?.diver > 0 && g(40).bubbles?.diver === 0, `bolhas: onda de proa na abertura e exaustão do mergulhador (${g(9).bubbles?.bow}, ${g(84.8).bubbles?.diver})`);
+  ok(g(rel('under-open', 4.667)).shafts?.level > 0.4 && g(rel('s2.2', 4.333)).shafts?.level < 0.15 && DRY.every(t => g(t).shafts?.level === 0) && Math.abs(Math.hypot(...(g(rel('under-open', 4.667)).shafts?.dir || [0, 0, 0])) - 1) < 1e-3 && g(rel('under-open', 4.667)).shafts?.dir[1] > Math.cos(48.7 * Math.PI / 180),
+    `feixes de luz: fortes olhando para cima (12 s: ${g(rel('under-open', 4.667)).shafts?.level}), fracos na horizontal (84,8 s: ${g(rel('s2.2', 4.333)).shafts?.level}), nulos fora d'água; vêm de dentro da janela de Snell (${g(rel('under-open', 4.667)).shafts?.dir})`);
+  ok(g(rel('under-open', 1.167)).bubbles?.bow > 0 && g(rel('s2.2', 4.333)).bubbles?.diver > 0 && g(rel('s1.1')).bubbles?.diver === 0, `bolhas: onda de proa na abertura e exaustão do mergulhador (${g(rel('under-open', 1.167)).bubbles?.bow}, ${g(rel('s2.2', 4.333)).bubbles?.diver})`);
 
   // ---- hélices e túneis: giram na chegada e na saída, parados durante o mergulho (bloqueio) ----
-  ok(g(9).props?.spin > 0.5 && g(12).props?.spin > 0.5 && g(131).props?.spin > 0.5, `hélices giram com o navio andando (${[9, 12, 131].map(t => g(t).props?.spin)} rad/s)`);
-  ok([79.6, 81.4, 84.0, 84.8, 85.2].every(t => g(t).props?.spin === 0 && g(t).tunnels?.spin === 0), 'hélices e propulsores de túnel parados durante o mergulho');
-  const P = g(84.8).props || {}, R = g(84.8).rudders || {}, U = g(84.8).tunnels || {}, C = g(84.8).seaChests || {};
+  ok(g(rel('under-open', 1.167)).props?.spin > 0.5 && g(rel('under-open', 4.667)).props?.spin > 0.5 && g(rel('sign', 0.88)).props?.spin > 0.5, `hélices giram com o navio andando (${[rel('under-open', 1.167), rel('under-open', 4.667), rel('sign', 0.88)].map(t => g(t).props?.spin)} rad/s)`);
+  ok([rel('s2.2', 1.444), rel('s2.2', 2.444), rel('s2.2', 3.889), rel('s2.2', 4.333), rel('s2.2', 4.556)].every(t => g(t).props?.spin === 0 && g(t).tunnels?.spin === 0), 'hélices e propulsores de túnel parados durante o mergulho');
+  const P = g(rel('s2.2', 4.333)).props || {}, R = g(rel('s2.2', 4.333)).rudders || {}, U = g(rel('s2.2', 4.333)).tunnels || {}, C = g(rel('s2.2', 4.333)).seaChests || {};
   ok(P.count === 2 && P.blades === 4 && P.tipClear >= 0.1, `duas hélices de 4 pás com folga para o casco (${P.count}×${P.blades}, folga ${P.tipClear} m)`);
   ok(R.count === 2 && R.embedded === true, `dois lemes presos ao casco (topo dentro do casco: ${R.embedded})`);
   ok(U.openings === 4 && U.onHull <= 0.06, `dois túneis de proa, abertos nos dois bordos e assentados no casco (${U.openings} aberturas, desvio ${U.onHull} m)`);
@@ -54,28 +55,28 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
   // ---- ROV ----
   const rov = (t) => g(t).rov || {};
-  ok([40, 87.8, 100].every(t => !rov(t).visible), 'ROV só durante a inspeção');
-  ok(rov(80.2).visible && rov(80.2).near === 'proa' && rov(80.2).nearDist < 3 && rov(80.2).lights > 0 && rov(80.2).facing > 0.7,
-    `ROV nos túneis de proa, de frente para o casco e com as luzes acesas (${JSON.stringify(rov(80.2))})`);
-  ok(rov(84.8).visible && rov(84.8).near === 'popa' && rov(84.8).nearDist < 6 && rov(84.8).lights > 0, `ROV na popa, junto da hélice e do leme (${rov(84.8).near} ${rov(84.8).nearDist})`);
+  ok([rel('s1.1'), rel('s4.1', 1.35), rel('climax', 0.95)].every(t => !rov(t).visible), 'ROV só durante a inspeção');
+  ok(rov(rel('s2.2', 1.778)).visible && rov(rel('s2.2', 1.778)).near === 'proa' && rov(rel('s2.2', 1.778)).nearDist < 3 && rov(rel('s2.2', 1.778)).lights > 0 && rov(rel('s2.2', 1.778)).facing > 0.7,
+    `ROV nos túneis de proa, de frente para o casco e com as luzes acesas (${JSON.stringify(rov(rel('s2.2', 1.778)))})`);
+  ok(rov(rel('s2.2', 4.333)).visible && rov(rel('s2.2', 4.333)).near === 'popa' && rov(rel('s2.2', 4.333)).nearDist < 6 && rov(rel('s2.2', 4.333)).lights > 0, `ROV na popa, junto da hélice e do leme (${rov(rel('s2.2', 4.333)).near} ${rov(rel('s2.2', 4.333)).nearDist})`);
 
   // ---- mergulhador, umbilical e bote de apoio com a bandeira Alfa ----
   const dv = (t) => g(t).diver || {}, bt = (t) => g(t).boat || {};
-  ok([81.4, 83.2, 84.8, 85.2].every(t => dv(t).visible) && [40, 87.8, 100].every(t => !dv(t).visible), 'mergulhador só durante o 2.2');
-  ok(dv(84.8).handToBlade < 0.25 && dv(84.8).pos?.[1] < -2, `mergulhador com a mão na pá da hélice de boreste (${dv(84.8).handToBlade} m)`);
-  ok(dv(84.8).umbilicalTop?.[1] > -0.2 && dv(84.8).umbilicalToBoat < 0.3, `umbilical do capacete até o bote na superfície (${dv(84.8).umbilicalTop}, ${dv(84.8).umbilicalToBoat} m)`);
-  ok([77.2, 79.6, 84.8, 86.6].every(t => bt(t).visible && bt(t).flag?.visible) && [40, 100].every(t => !bt(t).visible), 'bote de apoio com a bandeira Alfa durante todo o mergulho');
-  const fl = bt(84.8).flag || {};
+  ok([rel('s2.2', 2.444), rel('s2.2', 3.444), rel('s2.2', 4.333), rel('s2.2', 4.556)].every(t => dv(t).visible) && [rel('s1.1'), rel('s4.1', 1.35), rel('climax', 0.95)].every(t => !dv(t).visible), 'mergulhador só durante o 2.2');
+  ok(dv(rel('s2.2', 4.333)).handToBlade < 0.25 && dv(rel('s2.2', 4.333)).pos?.[1] < -2, `mergulhador com a mão na pá da hélice de boreste (${dv(rel('s2.2', 4.333)).handToBlade} m)`);
+  ok(dv(rel('s2.2', 4.333)).umbilicalTop?.[1] > -0.2 && dv(rel('s2.2', 4.333)).umbilicalToBoat < 0.3, `umbilical do capacete até o bote na superfície (${dv(rel('s2.2', 4.333)).umbilicalTop}, ${dv(rel('s2.2', 4.333)).umbilicalToBoat} m)`);
+  ok([rel('s2.2', 0.111), rel('s2.2', 1.444), rel('s2.2', 4.333), rel('s4.1', 0.45)].every(t => bt(t).visible && bt(t).flag?.visible) && [rel('s1.1'), rel('climax', 0.95)].every(t => !bt(t).visible), 'bote de apoio com a bandeira Alfa durante todo o mergulho');
+  const fl = bt(rel('s2.2', 4.333)).flag || {};
   ok(fl.rigid === true && fl.height >= 1.0 && fl.swallowtail === true && (fl.colors || []).includes('white') && (fl.colors || []).includes('blue') && fl.y > 1.0,
     `bandeira Alfa: réplica rígida ≥ 1 m, branca e azul, rabo de andorinha, acima d'água (${JSON.stringify(fl)})`);
-  ok(bt(84.8).tender === true, 'auxiliar no bote segurando o umbilical');
+  ok(bt(rel('s2.2', 4.333)).tender === true, 'auxiliar no bote segurando o umbilical');
 
   // ---- linhas de varredura ----
   const sc = (t) => g(t).scan || {};
-  ok(sc(80.2).part === 'proa' && sc(81.9).part === 'caixa' && ['leme', 'helice'].includes(sc(84.0).part) && sc(84.8).part === 'helice' && [80.2, 81.9, 84.0, 84.8].every(t => sc(t).level > 0.5),
-    `varredura passa pelos túneis, caixas de mar, leme e hélice (${[80.2, 81.9, 84.0, 84.8].map(t => sc(t).part + ' ' + sc(t).level)})`);
-  ok([40, 77.2, 86.6, 100].every(t => !sc(t).part && !(sc(t).level > 0)), 'sem varredura fora da inspeção');
-  ok(sc(80.2).laser === true && sc(84.8).laser === true, 'o laser do ROV liga a varredura dele às peças');
+  ok(sc(rel('s2.2', 1.778)).part === 'proa' && sc(rel('s2.2', 2.722)).part === 'caixa' && ['leme', 'helice'].includes(sc(rel('s2.2', 3.889)).part) && sc(rel('s2.2', 4.333)).part === 'helice' && [rel('s2.2', 1.778), rel('s2.2', 2.722), rel('s2.2', 3.889), rel('s2.2', 4.333)].every(t => sc(t).level > 0.5),
+    `varredura passa pelos túneis, caixas de mar, leme e hélice (${[rel('s2.2', 1.778), rel('s2.2', 2.722), rel('s2.2', 3.889), rel('s2.2', 4.333)].map(t => sc(t).part + ' ' + sc(t).level)})`);
+  ok([rel('s1.1'), rel('s2.2', 0.111), rel('s4.1', 0.45), rel('climax', 0.95)].every(t => !sc(t).part && !(sc(t).level > 0)), 'sem varredura fora da inspeção');
+  ok(sc(rel('s2.2', 1.778)).laser === true && sc(rel('s2.2', 4.333)).laser === true, 'o laser do ROV liga a varredura dele às peças');
 
   // ---- nada aparece ou some na frente da câmera (ROV troca de ponto, bote chega e sai, mergulhador entra e sai) ----
   const view = (s, p, far = 1e9) => {   // ponto dentro do quadro (16:9) e mais perto que far
@@ -105,7 +106,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     for (const [id, [a, b]] of Object.entries(g(tk).obstacles || {}))
       if (p.every((v, i) => v > a[i] - M && v < b[i] + M)) { hits.push(`${t.toFixed(2)}s em ${id}`); break; }
   }
-  ok(Object.keys(g(84.8).obstacles || {}).length >= 6 && hits.length === 0, `câmera fora dos objetos submersos e do bote (${hits.length} quadros${hits.length ? ': ' + hits.slice(0, 4).join(', ') : ''})`);
+  ok(Object.keys(g(rel('s2.2', 4.333)).obstacles || {}).length >= 6 && hits.length === 0, `câmera fora dos objetos submersos e do bote (${hits.length} quadros${hits.length ? ': ' + hits.slice(0, 4).join(', ') : ''})`);
   console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK');
   process.exit(fails ? 1 : 0);
 })();

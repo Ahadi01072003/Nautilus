@@ -26,7 +26,7 @@
     .op-s { position: absolute; transform-origin: 50% 50%; }
   </style>
   <div id="root" data-composition-id="open" data-width="1920" data-height="1080">
-    <div id="op-black" class="clip" data-start="0" data-duration="8.7" data-track-index="0" data-layout-allow-overflow>
+    <div id="op-black" class="clip" data-start="0" data-duration="3.262" data-track-index="0" data-layout-allow-overflow>
       <div id="op-top" class="op-pan"><svg id="op-grain" class="op-grain" data-layout-ignore viewBox="0 0 2040 1200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><filter id="op-noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.3"/></filter><rect width="2040" height="1200" filter="url(#op-noise)"/></svg></div>
       <div id="op-bot" class="op-pan"><svg id="op-grain2" class="op-grain" data-layout-ignore viewBox="0 0 2040 1200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><filter id="op-noise2"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.3"/></filter><rect width="2040" height="1200" filter="url(#op-noise2)"/></svg></div>
       <div id="op-line"></div>
@@ -63,49 +63,49 @@
   <script>
     window.__timelines = window.__timelines || {};
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#op-s0", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.45);
-    tl.fromTo("#op-s0", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 163.19, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.15);
-    tl.fromTo("#op-s1", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.4);
-    tl.fromTo("#op-s1", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 142.12, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.195);
-    tl.fromTo("#op-s2", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.35);
-    tl.fromTo("#op-s2", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 119.33, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.24);
-    tl.fromTo("#op-s3", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.05);
-    tl.fromTo("#op-s3", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 109.87, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.285);
-    tl.fromTo("#op-s4", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.2);
-    tl.fromTo("#op-s4", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 89.66, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.33);
-    tl.fromTo("#op-s5", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.3);
-    tl.fromTo("#op-s5", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 45.37, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.375);
-    tl.fromTo("#op-s6", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.15);
-    tl.fromTo("#op-s6", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -7.52, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.42);
-    tl.fromTo("#op-s7", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.1);
-    tl.fromTo("#op-s7", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -44.07, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.465);
-    tl.fromTo("#op-s8", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.8, "ease": "expo.out"}, 4.25);
-    tl.fromTo("#op-s8", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -99.54, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 1.05, "ease": "power3.inOut", "immediateRender": false}, 6.51);
-    tl.fromTo("#op-sp", {"x": 46, "y": -585}, {"x": 0, "y": 0, "duration": 2.5, "ease": "power2.in"}, 0.45);
-    tl.fromTo("#op-trail", {"opacity": 0, "scaleY": 0.4}, {"opacity": 1, "scaleY": 1.0, "duration": 1.2, "ease": "power1.out"}, 0.45);
-    tl.fromTo("#op-trail", {"opacity": 1, "scaleY": 1.0}, {"opacity": 0, "scaleY": 0.2, "duration": 0.12, "ease": "power2.out", "immediateRender": false}, 2.92);
-    tl.fromTo("#op-core", {"scale": 0.6}, {"scale": 2.6, "duration": 0.12, "ease": "expo.out"}, 2.95);
-    tl.fromTo("#op-core", {"scale": 2.6}, {"scale": 1.25, "duration": 0.7, "ease": "power2.out", "immediateRender": false}, 3.07);
-    tl.fromTo("#op-core", {"scale": 1.25, "opacity": 1}, {"scale": 0, "opacity": 0, "duration": 0.5, "ease": "power2.in", "immediateRender": false}, 4.05);
-    tl.fromTo("#op-bloom", {"opacity": 0, "scale": 0.15}, {"opacity": 1, "scale": 1, "duration": 0.16, "ease": "expo.out"}, 2.95);
-    tl.fromTo("#op-bloom", {"opacity": 1, "scale": 1}, {"opacity": 0.32, "scale": 0.8, "duration": 0.9, "ease": "power2.out", "immediateRender": false}, 3.11);
-    tl.fromTo("#op-bloom", {"opacity": 0.32, "scale": 0.8}, {"opacity": 0, "scale": 1.4, "duration": 0.9, "ease": "power2.out", "immediateRender": false}, 4.05);
-    tl.fromTo("#op-e0", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -129.904, "y": -35.0, "opacity": 0, "scale": 0.3, "duration": 0.9, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e1", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -64.984, "y": -138.542, "opacity": 0, "scale": 0.3, "duration": 1.0, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e2", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 58.143, "y": -119.748, "opacity": 0, "scale": 0.3, "duration": 0.95, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e3", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 103.923, "y": -20.0, "opacity": 0, "scale": 0.3, "duration": 0.8, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e4", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 137.873, "y": 64.311, "opacity": 0, "scale": 0.3, "duration": 0.85, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e5", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 70.707, "y": 124.265, "opacity": 0, "scale": 0.3, "duration": 0.75, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e6", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -7.844, "y": 129.658, "opacity": 0, "scale": 0.3, "duration": 0.7, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e7", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -99.586, "y": 123.562, "opacity": 0, "scale": 0.3, "duration": 0.85, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e8", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -159.391, "y": 53.945, "opacity": 0, "scale": 0.3, "duration": 0.9, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-e9", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 0.0, "y": -170.0, "opacity": 0, "scale": 0.3, "duration": 1.05, "ease": "power2.out"}, 2.97);
-    tl.fromTo("#op-line", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.95, "ease": "power3.inOut"}, 6.55);
-    tl.fromTo("#op-top", {"y": 0}, {"y": -560, "duration": 0.8, "ease": "power3.inOut"}, 7.6);
-    tl.fromTo("#op-bot", {"y": 0}, {"y": 560, "duration": 0.8, "ease": "power3.inOut"}, 7.6);
-    tl.fromTo("#op-line", {"scaleY": 1, "opacity": 1}, {"scaleY": 6, "opacity": 0, "duration": 0.5, "ease": "power2.out", "immediateRender": false}, 7.72);
-    tl.fromTo("#op-grain", {"x": 0, "y": 0}, {"x": -36, "y": 22, "duration": 8.6, "ease": "steps(103)"}, 0.0);
-    tl.fromTo("#op-grain2", {"x": 0, "y": 0}, {"x": 30, "y": -26, "duration": 8.6, "ease": "steps(97)"}, 0.0);
+    tl.fromTo("#op-s0", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.669);
+    tl.fromTo("#op-s0", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 163.19, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.306);
+    tl.fromTo("#op-s1", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.65);
+    tl.fromTo("#op-s1", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 142.12, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.323);
+    tl.fromTo("#op-s2", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.631);
+    tl.fromTo("#op-s2", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 119.33, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.34);
+    tl.fromTo("#op-s3", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.519);
+    tl.fromTo("#op-s3", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 109.87, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.357);
+    tl.fromTo("#op-s4", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.575);
+    tl.fromTo("#op-s4", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 89.66, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.374);
+    tl.fromTo("#op-s5", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.612);
+    tl.fromTo("#op-s5", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": 45.37, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.391);
+    tl.fromTo("#op-s6", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.556);
+    tl.fromTo("#op-s6", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -7.52, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.407);
+    tl.fromTo("#op-s7", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.537);
+    tl.fromTo("#op-s7", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -44.07, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.424);
+    tl.fromTo("#op-s8", {"opacity": 0, "scale": 0.9, "filter": "blur(10px)"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.3, "ease": "expo.out"}, 1.594);
+    tl.fromTo("#op-s8", {"y": 0, "scaleX": 1, "scaleY": 1, "opacity": 1, "filter": "blur(0px)"}, {"y": -99.54, "scaleX": 3.4, "scaleY": 0.025, "opacity": 0, "filter": "blur(2px)", "duration": 0.394, "ease": "power3.inOut", "immediateRender": false}, 2.441);
+    tl.fromTo("#op-sp", {"x": 46, "y": -585}, {"x": 0, "y": 0, "duration": 0.938, "ease": "power2.in"}, 0.169);
+    tl.fromTo("#op-trail", {"opacity": 0, "scaleY": 0.4}, {"opacity": 1, "scaleY": 1.0, "duration": 0.45, "ease": "power1.out"}, 0.169);
+    tl.fromTo("#op-trail", {"opacity": 1, "scaleY": 1.0}, {"opacity": 0, "scaleY": 0.2, "duration": 0.045, "ease": "power2.out", "immediateRender": false}, 1.095);
+    tl.fromTo("#op-core", {"scale": 0.6}, {"scale": 2.6, "duration": 0.045, "ease": "expo.out"}, 1.106);
+    tl.fromTo("#op-core", {"scale": 2.6}, {"scale": 1.25, "duration": 0.262, "ease": "power2.out", "immediateRender": false}, 1.151);
+    tl.fromTo("#op-core", {"scale": 1.25, "opacity": 1}, {"scale": 0, "opacity": 0, "duration": 0.188, "ease": "power2.in", "immediateRender": false}, 1.519);
+    tl.fromTo("#op-bloom", {"opacity": 0, "scale": 0.15}, {"opacity": 1, "scale": 1, "duration": 0.06, "ease": "expo.out"}, 1.106);
+    tl.fromTo("#op-bloom", {"opacity": 1, "scale": 1}, {"opacity": 0.32, "scale": 0.8, "duration": 0.338, "ease": "power2.out", "immediateRender": false}, 1.166);
+    tl.fromTo("#op-bloom", {"opacity": 0.32, "scale": 0.8}, {"opacity": 0, "scale": 1.4, "duration": 0.338, "ease": "power2.out", "immediateRender": false}, 1.519);
+    tl.fromTo("#op-e0", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -129.904, "y": -35.0, "opacity": 0, "scale": 0.3, "duration": 0.338, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e1", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -64.984, "y": -138.542, "opacity": 0, "scale": 0.3, "duration": 0.375, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e2", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 58.143, "y": -119.748, "opacity": 0, "scale": 0.3, "duration": 0.356, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e3", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 103.923, "y": -20.0, "opacity": 0, "scale": 0.3, "duration": 0.3, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e4", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 137.873, "y": 64.311, "opacity": 0, "scale": 0.3, "duration": 0.319, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e5", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 70.707, "y": 124.265, "opacity": 0, "scale": 0.3, "duration": 0.281, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e6", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -7.844, "y": 129.658, "opacity": 0, "scale": 0.3, "duration": 0.262, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e7", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -99.586, "y": 123.562, "opacity": 0, "scale": 0.3, "duration": 0.319, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e8", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": -159.391, "y": 53.945, "opacity": 0, "scale": 0.3, "duration": 0.338, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-e9", {"x": 0, "y": 0, "opacity": 1, "scale": 1}, {"x": 0.0, "y": -170.0, "opacity": 0, "scale": 0.3, "duration": 0.394, "ease": "power2.out"}, 1.114);
+    tl.fromTo("#op-line", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.356, "ease": "power3.inOut"}, 2.456);
+    tl.fromTo("#op-top", {"y": 0}, {"y": -560, "duration": 0.3, "ease": "power3.inOut"}, 2.85);
+    tl.fromTo("#op-bot", {"y": 0}, {"y": 560, "duration": 0.3, "ease": "power3.inOut"}, 2.85);
+    tl.fromTo("#op-line", {"scaleY": 1, "opacity": 1}, {"scaleY": 6, "opacity": 0, "duration": 0.188, "ease": "power2.out", "immediateRender": false}, 2.895);
+    tl.fromTo("#op-grain", {"x": 0, "y": 0}, {"x": -36, "y": 22, "duration": 3.225, "ease": "steps(103)"}, 0.0);
+    tl.fromTo("#op-grain2", {"x": 0, "y": 0}, {"x": 30, "y": -26, "duration": 3.225, "ease": "steps(97)"}, 0.0);
     window.__timelines["open"] = tl;
   </script>
 </template>

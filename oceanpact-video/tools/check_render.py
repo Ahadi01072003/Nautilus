@@ -1,5 +1,5 @@
 # python3 tools/check_render.py <video.mp4> <fps> — conferência de um render montado (Tasks 16 e 17):
-#   • 1920×1080, fps pedido, 135 s ±0,1 e com faixa de áudio;
+#   • 1920×1080, fps pedido, duração de timeline.json ±0,1 e com faixa de áudio;
 #   • áudio em sincronia com a trilha gerada (correlação cruzada com hf/assets/audio/trilha.wav: desvio ≤ 1 quadro);
 #   • batidas-chave audíveis no arquivo final (ignição, clímax, corte de 1:48, carimbos, logo): energia logo depois ≥ 1,6× a de antes;
 #   • nenhum quadro preto fora da abertura (0–8 s, faísca e símbolo sobre o preto) — ffmpeg blackdetect.
@@ -30,7 +30,8 @@ rate = float(num) / float(den or 1)
 dur = float(pr['format'].get('duration', 0))
 ok(v.get('width') == 1920 and v.get('height') == 1080, f"1920×1080 ({v.get('width')}×{v.get('height')})")
 ok(abs(rate - fps) < 0.01, f'{fps:g} fps ({rate:.3f})')
-ok(abs(dur - 135.0) <= 0.1, f'135 s ±0,1 ({dur:.3f} s)')
+DUR = json.loads((ROOT / 'hf' / 'assets' / 'timeline.json').read_text())['duration']
+ok(abs(dur - DUR) <= 0.1, f'{DUR:g} s ±0,1 ({dur:.3f} s)')
 ok(bool(au), f"faixa de áudio ({au[0]['codec_name'] + ' ' + au[0].get('sample_rate', '?') + ' Hz' if au else 'nenhuma'})")
 
 if au:

@@ -3,8 +3,8 @@
 #     (<template>, raiz com o mesmo id do host e da timeline registrada), sem URL externa e só com assets que existem;
 #   • cada frase do roteiro aparece palavra por palavra, com exatamente uma palavra de ênfase em Instrument Serif itálico
 #     quando o texto marca *palavra*, dentro do próprio beat, com tempo de leitura e no máximo 7 palavras na tela;
-#   • timeline.json recebe reserved (áreas dos títulos, dentro da área segura de título) e motionEvents (para o áudio);
-#   • corte por forma de 1:48: a esfera parte do ponto projetado de uma zona do clímax e pousa no ponto do 5.1 (tracks.json).
+#   • timeline.json recebe reserved (áreas dos títulos, dentro da área segura de título) e motionEvents (para o áudio).
+# v2: tempos pelos beats de timeline.json (145 s); o corte de 1:48 e os selos ficam desligados até as Tasks 18 e 19.
 import json, re, subprocess, sys
 from pathlib import Path
 
@@ -22,14 +22,15 @@ if r.returncode != 0:
     print(f'\n{fails} FALHA(S)'); sys.exit(1)
 
 TL = json.loads((HF / 'assets' / 'timeline.json').read_text())
-TR = json.loads((HF / 'assets' / 'tracks.json').read_text())
+DUR = TL['duration']
+B = {b['id']: b for b in TL['beats']}
 W, H, M = 1920, 1080, 48
 SAFE = (W * 0.1, H * 0.1, W * 0.9, H * 0.9)          # área segura de título (80%)
 GENERATED = {'assets/world.mp4', 'assets/audio/trilha.wav'}   # camada 3D (Task 16) e trilha (tools/make_audio.py), git-ignored
 
 # ---- index.html e composições no contrato ----
 idx = (HF / 'index.html').read_text() if (HF / 'index.html').exists() else ''
-ok(bool(idx) and 'data-composition-id="main"' in idx and 'data-duration="135"' in idx, 'hf/index.html é a raiz de 135 s')
+ok(bool(idx) and 'data-composition-id="main"' in idx and f'data-duration="{int(DUR)}"' in idx, f'hf/index.html é a raiz de {int(DUR)} s')
 hosts = re.findall(r'<div[^>]*\bid="([^"]+)"[^>]*data-composition-src="([^"]+)"', idx)
 ok(len(hosts) >= 5, f'raiz monta as composições ({len(hosts)}: {", ".join(h for h, _ in hosts)})')
 bad = []
@@ -72,11 +73,11 @@ for b in text_beats:
         for w in t['words']:
             if f'>{w["w"]}<' not in src: wrong.append(f"{t['id']}: '{w['w']}' fora do HTML")
         if any(w.get('em') for w in t['words']) and not re.search(r"\.em\s*\{[^}]*Instrument Serif[^}]*italic", src, re.S): em_bad.append(f"{t['id']}: .em sem Instrument Serif itálico")
-        end_ok = t['t_out'] <= b['t1'] + 0.2 if b['id'] != 'sign' else t['t_out'] <= 135
+        end_ok = t['t_out'] <= b['t1'] + 0.2 if b['id'] != 'sign' else t['t_out'] <= DUR
         if t['t_in'] < b['t0'] - 0.2 or not end_ok: out_beat.append(f"{t['id']} {t['t_in']:.2f}–{t['t_out']:.2f} × beat {b['t0']}–{b['t1']}")
         n = len(t['words']); need = 2.0 if b['id'] == 'sign' else 0.5 + 0.3 * n
         landed = max(w['t'] for w in t['words']) + t['word_dur']
-        hold = (t['t_out'] if b['id'] != 'sign' else 135) - landed
+        hold = (t['t_out'] if b['id'] != 'sign' else DUR) - landed
         if hold < need - 0.35: short.append(f"{t['id']} {hold:.2f} s < {need:.2f} s")
 ok(not missing, f'toda frase do roteiro tem título ({", ".join(missing) or "ok"})')
 ok(not wrong, f'palavras na ordem do roteiro, uma a uma no HTML ({"; ".join(wrong[:4]) or "ok"})')
@@ -84,9 +85,9 @@ ok(not em_bad, f'uma palavra de ênfase em Instrument Serif itálico quando marc
 ok(not out_beat, f'títulos dentro do próprio beat ({"; ".join(out_beat) or "ok"})')
 ok(not short, f'tempo de leitura ≥ 0,5 s + 0,3 s por palavra; assinatura ≥ 2 s ({"; ".join(short) or "ok"})')
 over = []
-for i in range(0, 135 * 20 + 1):
+for i in range(0, int(DUR * 20) + 1):
     tt = i / 20
-    n = sum(1 for t in titles for w in t['words'] if w['t'] <= tt < (t['t_out'] if t['beat'] != 'sign' else 135.01))
+    n = sum(1 for t in titles for w in t['words'] if w['t'] <= tt < (t['t_out'] if t['beat'] != 'sign' else DUR + 0.01))
     if n > 7 and len(over) < 3: over.append(f'{tt:.2f} s: {n}')
 ok(not over, f'no máximo 7 palavras na tela ({"; ".join(over) or "ok"})')
 
@@ -106,28 +107,21 @@ ok(not unsafe, f'títulos dentro da área segura de título ({"; ".join(unsafe) 
 # ---- eventos de motion (consumidos pelo áudio, Task 15) ----
 ev = TL.get('motionEvents') or []
 KINDS = {'spark', 'ignite', 'symbol', 'stretch', 'line', 'reveal', 'word', 'word-out', 'sphere', 'iris', 'land', 'world-in', 'node', 'seal', 'world-out', 'pillar', 'curtain', 'logo'}
-ok(ev and all(ev[i]['t'] <= ev[i + 1]['t'] for i in range(len(ev) - 1)) and all(0 <= e['t'] <= 135 for e in ev), f'motionEvents ordenados dentro de 0–135 s ({len(ev)})')
+ok(ev and all(ev[i]['t'] <= ev[i + 1]['t'] for i in range(len(ev) - 1)) and all(0 <= e['t'] <= DUR for e in ev), f'motionEvents ordenados dentro de 0–{int(DUR)} s ({len(ev)})')
 unk = sorted({e['kind'] for e in ev} - KINDS)
 ok(not unk, f'tipos de evento conhecidos ({", ".join(unk) or "ok"})')
 word_t = sorted(round(w['t'], 3) for t in titles if t['beat'] != 'depart' for w in t['words'])
 ev_word = sorted(round(e['t'], 3) for e in ev if e['kind'] == 'word')
 ok(word_t == ev_word, f'um evento "word" por palavra, no instante em que ela entra ({len(ev_word)}/{len(word_t)})')
 k = lambda kind: [e['t'] for e in ev if e['kind'] == kind]
-checks = [('ignite', lambda ts: len(ts) == 1 and 2.5 <= ts[0] <= 4), ('reveal', lambda ts: len(ts) == 1 and 7.5 <= ts[0] <= 8.2),
-          ('iris', lambda ts: len(ts) == 1 and abs(ts[0] - 108) < 0.4), ('world-in', lambda ts: len(ts) == 1 and 118.5 <= ts[0] <= 119.3),
-          ('seal', lambda ts: len(ts) == 6 and all(119 < x < 124 for x in ts)), ('pillar', lambda ts: len(ts) == 4 and all(124 < x < 130 for x in ts)),
-          ('curtain', lambda ts: len(ts) >= 1 and all(129.5 <= x <= 131 for x in ts)), ('logo', lambda ts: len(ts) == 1 and 130 <= ts[0] <= 132)]
+U, DP, SG = B['under-open']['t0'], B['depart'], B['sign']['t0']
+checks = [('ignite', lambda ts: len(ts) == 1 and 0.3 * U <= ts[0] <= 0.5 * U), ('reveal', lambda ts: len(ts) == 1 and U - 0.4 <= ts[0] <= U + 0.2),
+          ('pillar', lambda ts: len(ts) == 4 and all(DP['t0'] < x < DP['t1'] for x in ts)),
+          ('curtain', lambda ts: len(ts) >= 1 and all(SG - 0.1 <= x <= SG + 1 for x in ts)), ('logo', lambda ts: len(ts) == 1 and SG <= ts[0] <= SG + 2)]
 badk = [f'{n} {k(n)}' for n, f in checks if not f(k(n))]
-ok(not badk, f'abertura, corte de 1:48, selos, pilares, cortina e logo têm seus eventos ({"; ".join(badk) or "ok"})')
-
-# ---- corte por forma de 1:48 ----
-cut = TL.get('cut108') or {}
-pts = TR.get('points') or {}
-L51 = [r for r in TR.get('labels', {}).get('5.1', []) if r['o'] > 0]
-zfrom = [v for kk, v in pts.items() if kk.startswith('zone.') and v.get('visible')]
-near = lambda a, b: abs(a[0] - b[0]) <= 2 and abs(a[1] - b[1]) <= 2
-ok(cut and zfrom and any(near(cut['from'], [z['x'], z['y']]) for z in zfrom), f'esfera parte de uma zona projetada ({cut.get("from")} · zonas {[(kk, round(v["x"]), round(v["y"])) for kk, v in pts.items()]})')
-ok(cut and L51 and near(cut['to'], L51[0]['dot']), f'esfera pousa no ponto do 5.1 ({cut.get("to")} × {L51[0]["dot"] if L51 else "sem 5.1"})')
+ok(not badk, f'abertura, pilares, cortina e logo têm seus eventos ({"; ".join(badk) or "ok"})')
+gone = sorted({e['kind'] for e in ev} & {'sphere', 'iris', 'land', 'world-in', 'seal', 'world-out'})
+ok(not gone and 'cut108' not in TL, f'corte de 1:48 e selos desligados até as Tasks 18 e 19 ({", ".join(gone) or "ok"})')
 
 print(f'\n{fails} FALHA(S)' if fails else '\nTUDO OK')
 sys.exit(1 if fails else 0)

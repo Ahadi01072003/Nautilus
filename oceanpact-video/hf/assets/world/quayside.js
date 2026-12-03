@@ -10,6 +10,7 @@ import * as K from './kit.js';
 import * as fx from './fx.js';
 import { truck } from './equipment.js';
 import { SPOTS, BERTH, QUAY, stateAt } from './director.js';
+import { rel } from './timeline.js';
 
 const Y0 = QUAY.topY;
 export const FLOW_COLORS = { diesel: 0xffa630, water: 0x8fdcff, power: 0xffd84a, waste: 0x8fc98a };
@@ -17,11 +18,13 @@ export const FLOW_COLORS = { diesel: 0xffa630, water: 0x8fdcff, power: 0xffd84a,
 const toLocal = ([x, y, z]) => [-(z - BERTH.z), y, x - BERTH.x];
 
 // primeiro instante em que a energia de terra passa de 0,9: a partir dele os motores param (sem estado por quadro)
-const POWER_ON = (() => { for (let t = 20; t < 40; t += 1 / 60) if (stateAt(t).flows.power > 0.9) return t; return 30; })();
+const POWER_ON = (() => { for (let t = rel('s3.4', -2); t < rel('section'); t += 1 / 60) if (stateAt(t).flows.power > 0.9) return t; return rel('s3.4', 1); })();
 const engineOn = (te) => te < POWER_ON || te > 121.6;
 
 // conexões: mangote cresce do cais até o navio e é recolhido no fim
-const CONNECT = { diesel: [19.6, 20.15, 36.8, 37.4], water: [23.6, 24.15, 122.6, 123.2], power: [26.6, 27.15, 122.4, 123.0] };
+const CONNECT = { diesel: [rel('s3.1', -0.4), rel('s3.1', 0.15), rel('section', 0.6), rel('section', 1.05)],
+                  water: [rel('s3.2', -0.45), rel('s3.2', 0.18), rel('dossier', 2.52), rel('dossier', 2.94)],
+                  power: [rel('s3.4', -0.47), rel('s3.4', 0.15), rel('dossier', 2.38), rel('dossier', 2.8)] };
 const linkAt = (t, [a, b, c, d]) => K.smooth(K.range(t, a, b)) * (1 - K.smooth(K.range(t, c, d)));
 
 function mats() {
@@ -201,7 +204,9 @@ export function quayside(tex = {}, opts = {}) {
     const f = fx.flowLine(path, FLOW_COLORS.waste, { width: 0.05, pulses: 3, speed: 0.7, glow: 1.5 }); group.add(f.group); return f;
   });
 
-  const meterAt = (t) => 1234 + 41.7 * K.clamp01((t - 24.2) / 12.4) * 12.4 + 41.7 * K.clamp01((t - 99.4) / 8.6) * 8.6;
+  // medidor: conta enquanto a água corre (3.2 → corte de seção; clímax → corte da Maré), 41,7 L/s
+  const WATER = [[rel('s3.2', 0.2), rel('section', 0.45)], [rel('climax', 0.38), rel('tide', 0.55)]];
+  const meterAt = (t) => 1234 + WATER.reduce((m, [a, b]) => m + 41.7 * K.clamp01((t - a) / (b - a)) * (b - a), 0);
   let last = null;
   function update(s) {
     const t = s.t, f = s.flows;
@@ -220,6 +225,6 @@ export function quayside(tex = {}, opts = {}) {
     hoses: { ...last.links }, containment: zone.group.visible && stateAt(last.t).safety['3.1'] > 0.5, meter: +last.m.toFixed(3), smoke: engineOn(last.t),
   });
   const anchors = { '3.1': [dieselPath[3][0], Y0 + 1.2, dieselPath[3][2]], '3.2': [wx + 0.9, Y0 + 1.1, wz + 1.2], '3.4': SPOTS.shoreInlet, '3.3': [sx, Y0 + 1.6, sz] };
-  const set = ({ t = 34 } = {}) => update(stateAt(t));   // model_shot: pose num instante
+  const set = ({ t = rel('s3.3', 3.6) } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, smoke: smoke.group };
 }

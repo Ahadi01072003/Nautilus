@@ -9,6 +9,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { DURATION } from '../hf/assets/world/timeline.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -39,7 +40,7 @@ try {
       for (const r of window.__hudTrack(t)) if (r.o > 0) (out[r.code] ||= []).push({ t, o: +r.o.toFixed(4), box: r.box.map(v => +v.toFixed(1)), dot: r.dot.map(v => +v.toFixed(1)), anchor: r.anchor.map(v => +v.toFixed(1)) });
     }
     return out;
-  }, { step: STEP, dur: 135 });
+  }, { step: STEP, dur: DURATION });
   // pontos do corte por forma de 1:48 (make_overlays.py): topo de cada zona do clímax quando as zonas se recolhem
   const points = await page.evaluate((t) => Object.fromEntries(Object.entries(window.__hudExtra.anchors).filter(([k]) => k.startsWith('zone.'))
     .map(([k, a]) => { const q = window.__projectAt(t, a); return [k, { t, x: +q.x.toFixed(1), y: +q.y.toFixed(1), visible: q.visible && q.x > 96 && q.x < 1824 && q.y > 96 && q.y < 984 }]; })), CUT_FROM_T);

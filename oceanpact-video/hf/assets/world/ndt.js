@@ -18,6 +18,7 @@ import { worker } from './people.js';
 import { trafficCone } from './handling.js';
 import { parcelDosReis } from './vessels.js';
 import { SHIP, BERTH, SPOTS, INSPECT, stateAt, shipToWorld, toShipLocal, camPathAt } from './director.js';
+import { rel } from './timeline.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), YUP = V(0, 1, 0);
 const DECK = SHIP.deckY, BOAT = 8.646;   // convés principal e convés das baleeiras (raycast no Parcel)
@@ -474,9 +475,9 @@ export function ndt(tex = {}, opts = {}) {
     last.t = t; last.s = s;
     if (!vis) return;
     // ---- 5.1
-    const ut = t >= INSPECT.ut.cut, uv = K.smooth(K.range(t, 107.95, 108.15)) * (1 - K.smooth(K.range(t, INSPECT.ut.cut + 0.02, INSPECT.ut.cut + 0.3)));
+    const ut = t >= INSPECT.ut.cut, uv = K.smooth(K.range(t, rel('tide', 0.5), rel('tide', 0.82))) * (1 - K.smooth(K.range(t, INSPECT.ut.cut + 0.02, INSPECT.ut.cut + 0.3)));
     const conv = I.pm.conv, glow = uv * (0.12 + 0.88 * conv), live = (s.svc?.['5.1'] ?? 0) > 0.001;
-    pm.visible = live || (t > 107.9 && t < 111.2);
+    pm.visible = live || (t > rel('tide', 0.46) && t < rel('s5.2', 0.2));
     for (let i = 0; i < NP; i++) {
       const p = K.smooth(K.range(conv, DL[i], DL[i] + 0.56)), w = Math.sin(p * Math.PI), j = i * 3;
       ppos[j] = P0[j] + (P1[j] - P0[j]) * p + SW[i] * w * 0.25; ppos[j + 1] = P0[j + 1] + (P1[j + 1] - P0[j + 1]) * p; ppos[j + 2] = P0[j + 2] + (P1[j + 2] - P0[j + 2]) * p + 0.0015 * w;
@@ -492,7 +493,7 @@ export function ndt(tex = {}, opts = {}) {
     probe.position.set(px, PROBE_Y, FACE);
     if (ut) setUtCable(px);
     tech.setHands(ut ? handUT(px) : HANDS_PM);
-    const gateHit = 0.84 * I.ut.echo > 0.45, animate = t > 109.4 && t < 111.0, key = `${I.ut.echo.toFixed(3)}|${I.ut.probe.toFixed(3)}|${animate ? Math.floor(t * 30) : 0}`;
+    const gateHit = 0.84 * I.ut.echo > 0.45, animate = t > rel('s5.1', 2.09) && t < rel('s5.2'), key = `${I.ut.echo.toFixed(3)}|${I.ut.probe.toFixed(3)}|${animate ? Math.floor(t * 30) : 0}`;
     if (key !== scanKey) { scanKey = key; drawAscan(scanT, { echo: I.ut.echo, probe: I.ut.probe, t: animate ? t : 0, gate: gateHit }); }
     last.glow = glow; last.ut = ut; last.px = px; last.echo = I.ut.echo;
     // ---- 5.2
@@ -524,7 +525,7 @@ export function ndt(tex = {}, opts = {}) {
     const okNow = D.ok >= 0.5;
     if (okNow !== tagOk) { tagOk = okNow; const T = okNow ? tagT.ok : tagT.pend; tagM.map = T.tx; tagM.emissiveMap = T.tx; tagM.needsUpdate = true; }
   }
-  update(stateAt(110));
+  update(stateAt(rel('s5.1', 3.18)));
 
   // ================================================================ status (testes) e âncoras do HUD
   const status = () => {
@@ -558,7 +559,7 @@ export function ndt(tex = {}, opts = {}) {
   };
   const anchors = { '5.1': (s) => (s.t < INSPECT.ut.cut ? SPOTS.ndt : SPOTS.utScreen),   // troca no corte por forma
     '5.2': SPOTS.loadTest, '5.3': SPOTS.gauge, '5.4': SPOTS.davit };
-  const set = ({ t = 112.5 } = {}) => update(stateAt(t));   // model_shot: pose num instante
+  const set = ({ t = rel('s5.2', 1.5) } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, parts: { yoke, det, probe, tech, bag: hang, bench, gauge, calib, ring, tag, insp, sup } };
 }
 
@@ -572,7 +573,7 @@ export function ndtDemo(tex = {}) {
   const place = (s) => { const sh = s.ship, k = s.bob; ship.position.set(sh.x, k.heave, sh.z); ship.rotation.set(k.roll, sh.ry, k.pitch, 'YXZ'); };
   const update = (s) => { place(s); group.updateMatrixWorld(true); N.update(s); };
   const status = () => N.status();
-  const set = ({ t = 112.5 } = {}) => update(stateAt(t));
-  update(stateAt(112.5));
+  const set = ({ t = rel('s5.2', 1.5) } = {}) => update(stateAt(t));
+  update(stateAt(rel('s5.2', 1.5)));
   return { group, update, status, set, ndt: N };
 }

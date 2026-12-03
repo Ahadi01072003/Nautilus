@@ -19,6 +19,7 @@ import { handling } from './handling.js';
 import { ndt } from './ndt.js';
 import { climax } from './climax.js';
 import { SHIP, UNDERWATER, shipToWorld, sunDirAt } from './director.js';
+import { rel } from './timeline.js';
 
 const C = (h) => new THREE.Color(h);
 const PAL = {
@@ -153,7 +154,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const ropeKey = [];
   function updateRopes(s) {
     MOORING.forEach(([p, zb], i) => {
-      const k = K.smooth(K.range(s.t, 18.6 + i * 0.2, 19.6 + i * 0.2)) * (1 - K.smooth(K.range(s.t, 122.6 + i * 0.12, 123.3 + i * 0.12)));
+      const k = K.smooth(K.range(s.t, rel('dock', 4.89 + i * 0.2), rel('dock', 7.11 + i * 0.2))) * (1 - K.smooth(K.range(s.t, rel('dossier', 2.52 + i * 0.12), rel('dossier', 3.01 + i * 0.12))));
       const r = ropes[i]; r.visible = k > 0.002; if (!r.visible) return;
       const a = new THREE.Vector3(...shipToWorld(p[0], p[1] + s.bob.heave, p[2], s.ship)), b = new THREE.Vector3(-0.95, 3.15, zb);
       const end = b.clone().lerp(a, k);   // o cabo sai do cabeço e chega ao navio (e volta ao soltar)
@@ -164,16 +165,16 @@ export async function createWorld(renderer, { width, height, quality }) {
   }
 
   // cabo de reboque na saída: do gato de reboque na popa do rebocador (x −11) à buzina de boreste do Parcel, lançado
-  // quando o rebocador para (123,6 s) e esticando quando o navio começa a sair
+  // quando o rebocador para (rel('dossier', 3.22)) e esticando quando o navio começa a sair
   const towM = K.mat(0xd9c9a3, { rough: 0.85 });
   const tow = new THREE.Mesh(new THREE.BufferGeometry(), towM); tow.castShadow = true; tow.visible = false; tow.userData.noEdges = true; scene.add(tow);
   let towKey = '';
   function updateTow(s) {
-    const k = K.smooth(K.range(s.t, 123.6, 124.3));
+    const k = K.smooth(K.range(s.t, rel('dossier', 3.22), rel('undock', 0.43)));
     tow.visible = k > 0.002 && s.tug.active > 0.001; if (!tow.visible) return;
     const a = new THREE.Vector3(...shipToWorld(-20, 4.7 + s.bob.heave, SHIP.beam / 2 - 0.1, s.ship));
     const c = Math.cos(s.tug.ry), sn = Math.sin(s.tug.ry), b = new THREE.Vector3(s.tug.x - 11 * c, 4.55, s.tug.z + 11 * sn);
-    const end = a.clone().lerp(b, k), slack = K.lerp(0.9, 0.12, K.smooth(K.range(s.t, 124.0, 124.8)));
+    const end = a.clone().lerp(b, k), slack = K.lerp(0.9, 0.12, K.smooth(K.range(s.t, rel('undock'), rel('undock', 1.15))));
     const key = `${end.x.toFixed(3)},${end.y.toFixed(3)},${end.z.toFixed(3)},${slack.toFixed(3)}`; if (towKey === key) return; towKey = key;
     const mid = a.clone().lerp(end, 0.5); mid.y -= slack * (0.3 + 0.05 * a.distanceTo(end));
     tow.geometry.dispose(); tow.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, end), 24, 0.06, 6);
@@ -208,9 +209,11 @@ export async function createWorld(renderer, { width, height, quality }) {
     tugG.visible = s.tug.active > 0.001;
     tugG.position.set(s.tug.x, 0.05 + 0.06 * Math.sin(0.9 * t + 0.4), s.tug.z); tugG.rotation.set(0.012 * Math.sin(1.1 * t), s.tug.ry, 0.008 * Math.sin(0.8 * t + 1), 'YXZ');
     wakeS.material.opacity = 0.85 * Math.min(1, s.ship.v);
-    const tugMoving = K.smooth(K.range(t, 13, 14)) * (1 - K.smooth(K.range(t, 15.2, 16))) + K.smooth(K.range(t, 20.2, 21)) * (1 - K.smooth(K.range(t, 22.2, 23))) + K.smooth(K.range(t, 121, 122)) * (1 - K.smooth(K.range(t, 123.2, 124))) + K.smooth(K.range(t, 126, 127));
+    const tugMoving = K.smooth(K.range(t, rel('under-open', 5.83), rel('surface'))) * (1 - K.smooth(K.range(t, rel('surface', 2), rel('surface', 3.33))))
+      + K.smooth(K.range(t, rel('boom', 0.2), rel('boom', 1))) * (1 - K.smooth(K.range(t, rel('boom', 2.2), rel('boom', 3))))
+      + K.smooth(K.range(t, rel('dossier', 1.4), rel('dossier', 2.1))) * (1 - K.smooth(K.range(t, rel('dossier', 2.94), rel('undock')))) + K.smooth(K.range(t, rel('undock', 2.87), rel('depart', 1.3)));
     wakeT.material.opacity = 0.7 * Math.min(1, tugMoving) * s.tug.active;
-    const side = t < 60 ? 1 : -1;   // na atracação a água sai por boreste; na saída, por bombordo
+    const side = t < rel('section') ? 1 : -1;   // na atracação a água sai por boreste; na saída, por bombordo
     foams.forEach((f, i) => { f.position.z = side * (SHIP.beam / 2 + 6); f.rotation.y = 0.6 * t + i; f.material.opacity = 0.8 * s.thrusters * (0.75 + 0.25 * Math.sin(7.3 * t + i * 2)); });
     updateRopes(s); updateTow(s);
     // módulos (estaleiro e serviços)

@@ -1,6 +1,6 @@
 # python3 tools/make_audio.py — trilha temporária + SFX sincronizados por evento (spec §5 Som).
 #   Lê hf/assets/timeline.json (events, audioEnv.under, motionEvents) e hf/assets/tracks.json (posição das etiquetas,
-#   para o pan dos tiques do HUD). Escreve hf/assets/audio/trilha.wav (48 kHz, estéreo, 16 bits, 135 s) e
+#   para o pan dos tiques do HUD). Escreve hf/assets/audio/trilha.wav (48 kHz, estéreo, 16 bits, duração de timeline.json) e
 #   hf/assets/audio/events_rendered.json (onde cada som caiu: o ponto de sincronia de fato colocado no buffer).
 #   Só numpy; determinístico (cada som tem semente derivada do tipo e do instante).
 #
@@ -22,6 +22,13 @@ OUT = HF / 'assets' / 'audio'
 SR = 48000
 TL = json.loads((HF / 'assets' / 'timeline.json').read_text())
 DUR = float(TL['duration'])
+BEATS_ = {b['id']: b for b in TL['beats']}
+ACTS_ = {a['key']: a for a in TL['acts']}
+def rel(bid, dt=0.0):
+    """Tempo do roteiro: início do beat + dt (como timeline.js › rel); nenhum segundo literal de roteiro aqui."""
+    return BEATS_[bid]['t0'] + dt
+def act(key): return ACTS_[key]['t0']
+OPEN_K = rel('under-open') / 8.0          # a abertura foi desenhada em 8 s e cabe antes de under-open (make_overlays.py)
 N = int(round(DUR * SR))
 TR = json.loads((HF / 'assets' / 'tracks.json').read_text()) if (HF / 'assets' / 'tracks.json').exists() else {}
 
@@ -343,16 +350,19 @@ def hud_pan(code, t):
 
 # ---------------------------------------------------------------- música temporária
 BEAT, BAR = 0.6, 2.4
-SECTIONS = [(0.0, 2.95, 'void'), (2.95, 8.0, 'intro'), (8.0, 14.95, 'under'), (14.95, 36.2, 'yard'), (36.2, 39.8, 'xray'),
-            (39.8, 59.0, 'tourA'), (59.0, 85.0, 'tourB'), (85.0, 99.4, 'build'), (99.4, 108.0, 'climax'), (108.0, 118.85, 'act5'),
-            (118.85, 124.0, 'seals'), (124.0, 129.8, 'depart'), (129.8, DUR, 'sign')]
+# seções da música pelos atos e beats do roteiro (timeline.json): a faísca acende em 2,95 s da abertura de 8 s, a
+# superfície é cruzada em surface + 1,58 s, a varredura do corte vai de section + 0,15 a + 2,85 s, o impacto do clímax é
+# climax + 0,38 s e o corte da Maré é tide + 0,55 s
+_B = [0.0, 2.95 * OPEN_K, rel('under-open'), rel('surface', 1.58), rel('section', 0.15), rel('section', 2.85), rel('s6.2'),
+      act('simultaneidade'), rel('climax', 0.38), rel('tide', 0.55), rel('dossier'), act('partida'), rel('sign'), DUR]
+SECTIONS = list(zip(_B[:-1], _B[1:], ['void', 'intro', 'under', 'yard', 'xray', 'tourA', 'tourB', 'build', 'climax', 'act5', 'seals', 'depart', 'sign']))
 CH = {'Dm9': (38, [50, 57, 64, 65, 69]), 'Bbmaj7': (34, [53, 58, 62, 65, 69]), 'F': (41, [53, 57, 60, 65, 69]),
       'C/E': (40, [52, 55, 60, 64, 67]), 'C': (36, [55, 60, 64, 67, 72]), 'D': (38, [54, 57, 62, 64, 66, 69])}
 LOOP = ['Dm9', 'Bbmaj7', 'F', 'C/E']
 PROG = {'void': (['Dm9'], 8), 'intro': (['Dm9'], 8), 'under': (['Dm9', 'Bbmaj7'], 2), 'yard': (LOOP, 1), 'xray': (['Bbmaj7', 'C'], 1),
         'tourA': (LOOP, 1), 'tourB': (LOOP, 1), 'build': (['Bbmaj7', 'C', 'Dm9', 'C/E'], 1.5), 'climax': (['Dm9', 'Bbmaj7', 'F', 'C'], 1),
         'act5': (['Dm9', 'Bbmaj7'], 2), 'seals': (['Bbmaj7', 'F', 'C', 'Dm9'], 0.5), 'depart': (['Bbmaj7', 'F', 'C', 'Dm9'], 0.6)}
-SIGN = [(129.8, 'Bbmaj7'), (130.65, 'C'), (131.25, 'D')]
+SIGN = [(rel('sign'), 'Bbmaj7'), (rel('sign', 0.85), 'C'), (rel('sign', 1.45), 'D')]
 # níveis por camada e seção: valor ou (início, fim) em rampa
 LV = {
     'pad':     {'void': 0, 'intro': (0.25, 0.85), 'under': 0.8, 'yard': 0.8, 'xray': 0.95, 'tourA': 0.75, 'tourB': 0.8, 'build': (0.8, 1.2), 'climax': 1.2, 'act5': 0.6, 'seals': 0.75, 'depart': 0.95, 'sign': 0.75},
@@ -525,14 +535,14 @@ def music(motion):
     seals = [m['t'] for m in motion if m['kind'] == 'seal']
     for i, t0 in enumerate(seals): put_bell(t0, [74, 77, 81, 84, 86, 89][i % 6], 0.16, -0.5 + 0.2 * i)
     for i, t0 in enumerate(m['t'] for m in motion if m['kind'] == 'pillar'): put_bell(t0, [69, 72, 76, 81][i % 4], 0.12, -0.3 + 0.2 * i)
-    for k, t0 in enumerate(np.arange(36.2, 39.8, BEAT / 2)): put_bell(t0, [70, 74, 77, 81, 79, 77][k % 6], 0.06, 0.4 * np.sin(k), 1.0)
-    for t0, m, g in ((130.65, 72, 0.1), (131.25, 78, 0.14), (131.25, 74, 0.1), (131.85, 81, 0.09), (132.45, 86, 0.08)): put_bell(t0, m, g, 0.0, 2.6)
+    for k, t0 in enumerate(np.arange(rel('section', 0.15), rel('section', 2.85), BEAT / 2)): put_bell(t0, [70, 74, 77, 81, 79, 77][k % 6], 0.06, 0.4 * np.sin(k), 1.0)
+    for t0, m, g in ((rel('sign', 0.85), 72, 0.1), (rel('sign', 1.45), 78, 0.14), (rel('sign', 1.45), 74, 0.1), (rel('sign', 2.05), 81, 0.09), (rel('sign', 2.65), 86, 0.08)): put_bell(t0, m, g, 0.0, 2.6)
     # vazio (0–2,95): drone grave e vento
     drone = np.zeros(N)
-    i1 = int(3.6 * SR); r = rng('void')
-    drone[:i1] = (osc(mtof(38), 3.6) * 0.5 + osc(mtof(50), 3.6) * 0.25 + 0.4 * noise(r, 3.6, 80, 700)) * np.minimum(1, tt(3.6) / 1.5) * np.clip((3.6 - tt(3.6)) / 0.8, 0, 1)
+    V = 3.6 * OPEN_K; i1 = int(V * SR); r = rng('void')   # drone do vazio da abertura (3,6 s na abertura de 8 s)
+    drone[:i1] = (osc(mtof(38), V) * 0.5 + osc(mtof(50), V) * 0.25 + 0.4 * noise(r, V, 80, 700)) * np.minimum(1, tt(V) / (1.5 * OPEN_K)) * np.clip((V - tt(V)) / (0.8 * OPEN_K), 0, 1)
     out = pad + strings + bass + arp + drums * 0.55 + bells + pan2(drone * 0.25, 0)
-    # final: some entre 133 e 135
+    # final: some nos últimos 2 s
     out *= np.clip((DUR - t) / 2.0, 0, 1)[:, None] ** 1.5
     return out
 
@@ -566,9 +576,10 @@ def main():
         rendered.append({**e, 'placed': (i0 + sync) / SR, 'start': round(i0 / SR, 5), 'bus': 'world' if e['kind'] in WORLD else 'ui',
                          'sync': 'end' if e['kind'] == 'riser' else 'peak' if e['kind'] == 'whoosh' and e.get('variant') != 'scan' else 'onset'})
     # respiros: a música some 0,2 s antes do impacto do clímax e abaixa antes do corte de 1:48 e do logo (a batida cai inteira)
-    duck *= np.interp(t, [99.15, 99.25, 99.4, 99.401], [1, 0.08, 0.08, 1])
-    duck *= np.interp(t, [107.8, 107.9, 108.0, 108.001], [1, 0.25, 0.25, 1])
-    duck *= np.interp(t, [130.4, 130.55, 130.65, 130.651], [1, 0.35, 0.35, 1])
+    I, C, G = rel('climax', 0.38), rel('tide', 0.55), rel('sign', 0.85)   # impacto do clímax, corte da Maré, logo
+    duck *= np.interp(t, [I - 0.25, I - 0.15, I, I + 0.001], [1, 0.08, 0.08, 1])
+    duck *= np.interp(t, [C - 0.2, C - 0.1, C, C + 0.001], [1, 0.25, 0.25, 1])
+    duck *= np.interp(t, [G - 0.25, G - 0.1, G, G + 0.001], [1, 0.35, 0.35, 1])
     mus *= duck[:, None]
 
     # debaixo d'água: música e mundo passam pelo passa-baixa de 600 Hz (e perdem ~2 dB)

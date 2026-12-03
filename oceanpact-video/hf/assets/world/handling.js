@@ -11,11 +11,13 @@ import * as fx from './fx.js';
 import { deckWinch, slingSet, WINCH_PADEYES, containerModule, reachStacker, forkliftTruck, sparesPallet } from './equipment.js';
 import { seatedOperator } from './people.js';
 import { BERTH, QUAY, SHIP, CARGO, LIFTS, STACKER, FORKLIFT, cargoAt, stackerAt, forkliftAt, stateAt, toShipLocal, shipToWorld } from './director.js';
+import { rel } from './timeline.js';
 
 const Y0 = QUAY.topY, AT_BERTH = { x: BERTH.x, z: BERTH.z, ry: BERTH.ry };
 export const HANDLING_COLORS = { plan: K.BRAND.neon, ok: 0x3dff8a, zone: 0xff6a1a };
 // janelas visuais (s): plano de içamento, guias de instalação (verde no pouso do guincho) e trajeto do módulo
-const PLAN = [82.6, 84.0, 92.4, 93.4], GUIDES = [89.4, 90.2, 93.2, 94.2], MODULE_PATH = [92.2, 93.0, 96.6, 97.4];
+const PLAN = [rel('s2.2', 3.11), rel('s2.2', 3.89), rel('s4.2', 2.4), rel('s4.3', 0.4)], GUIDES = [rel('s4.1', 2.55), rel('s4.2', 0.2), rel('s4.3', 0.2), rel('s4.3', 1.2)],
+  MODULE_PATH = [rel('s4.2', 2.2), rel('s4.3'), rel('s4.4', 0.6), rel('s4.4', 1.4)];
 const fade = (t, [a, b, c, d]) => K.smooth(K.range(t, a, b)) * (1 - K.smooth(K.range(t, c, d)));
 const FOUND = { c: [-32, SHIP.deckY + 0.44, 2], half: [0.85, 0.65] };   // topo da fundação (local do navio) e meia-planta do guincho
 
@@ -119,11 +121,11 @@ export function handling(tex = {}, opts = {}) {
     load: { holder: last.L.holder, onShip: winch.parent === onShip, taut: last.L.taut }, module: { holder: last.st.box.holder, onShip: module.parent === onShip },
     pallet: last.f.pallet.on, zones: { '4.1': zone41.group.visible, '4.3': zone43.group.visible }, plan: plan.group.visible, guides: { on: last.ug > 0.01, green: last.ok > 0.5 },
   });
-  const q88 = cargoAt(88).equip, b945 = stackerAt(94.5).box, p99 = forkliftAt(99).pallet;
+  const q88 = cargoAt(rel('s4.1', 0.75)).equip, b945 = stackerAt(rel('s4.3', 1.5)).box, p99 = forkliftAt(rel('s4.4', 3)).pallet;
   const anchors = {
     '4.1': [q88.x, q88.y + E.size[1] + 0.6, q88.z], '4.2': shipToWorld(fx0, fy0 + 1.6, fz0),
     '4.3': [b945.x, b945.y + B.size[1] + 0.5, b945.z], '4.4': [p99.x, Y0 + 1.6, p99.z],
   };
-  const set = ({ t = 90 } = {}) => update(stateAt(t));   // model_shot: pose num instante
+  const set = ({ t = rel('s4.2') } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, parts: { winch, module, stacker, fork, pallet } };
 }

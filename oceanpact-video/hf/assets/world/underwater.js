@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as K from './kit.js';
 import * as fx from './fx.js';
 import { DURATION, DIVE, UNDERWATER, SPOTS, rovAt, scanAt, sunDirAt, stateAt, toShipLocal } from './director.js';
+import { rel } from './timeline.js';
 import { parcelDosReis } from './vessels.js';
 import { people as peopleModule, tenderRig } from './people.js';
 
@@ -519,7 +520,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   // ---- bolhas: onda de proa (no navio) e lente da câmera nas travessias da superfície
   const NBOW = 260, bowPts = pointCloud(NBOW, softPointsMat(hot(0xd8f4ff, 1.3), 1, true)); bowPts.name = 'bolhas-proa'; ship.add(bowPts);
   const NLENS = 60, lensPts = pointCloud(NLENS, softPointsMat(hot(0xd8f4ff, 1.1), 1, true)); lensPts.name = 'bolhas-lente'; group.add(lensPts);
-  const LENS_WIN = [[14.25, 15.05], [77.95, 79.1], [85.45, 85.92]];
+  const LENS_WIN = [[rel('surface', 0.42), rel('surface', 1.75)], [rel('s2.2', 0.53), rel('s2.2', 1.17)], [rel('s2.2', 4.92), rel('s2.2', 4.96)]];
 
   // ---- ROV (frente = +z local): flutuador, placas, propulsores vetorizados, domo da câmera, faróis, laser, manipulador
   const rov = rovModel(); group.add(rov.group);
@@ -784,7 +785,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     return out;
   }
   update(stateAt(0));
-  return { group, update, status, shafts, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': (s) => (s.t < 80.9 ? SPOTS.bowThruster : SPOTS.propeller), '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };   // 2.2: túnel de proa, depois o hélice (troca com os dois fora do quadro)
+  return { group, update, status, shafts, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': (s) => (s.t < rel('s2.2', 2.17) ? SPOTS.bowThruster : SPOTS.propeller), '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };   // 2.2: túnel de proa, depois o hélice (troca com os dois fora do quadro)
 }
 
 // ---------------------------------------------------------------- ROV
@@ -903,7 +904,7 @@ export function underwaterDemo(tex = {}) {
   const place = (s) => { const sh = s.ship, k = s.bob; ship.position.set(sh.x, k.heave, sh.z); ship.rotation.set(k.roll, sh.ry, k.pitch, 'YXZ'); };
   const update = (s) => { place(s); group.updateMatrixWorld(true); P.update(s); U.update(s); };
   const status = () => U.status();
-  const set = ({ t = 84.8 } = {}) => update(stateAt(t));
-  update(stateAt(84.8));
+  const set = ({ t = rel('s2.2', 4.33) } = {}) => update(stateAt(t));
+  update(stateAt(rel('s2.2', 4.33)));
   return { group, update, status, set, underwater: U, people: P };
 }

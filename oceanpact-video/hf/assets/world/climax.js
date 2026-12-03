@@ -13,9 +13,10 @@ import * as fx from './fx.js';
 import { parcelDosReis } from './vessels.js';
 import { FLOW_COLORS } from './quayside.js';
 import { ZONES, SPOTS, SHIP, QUAY, stateAt, shipToWorld } from './director.js';
+import { rel } from './timeline.js';
 
 const NEON = K.BRAND.neon;
-const FADE = [107.4, 108.0];                       // some antes do corte por forma de 1:48
+const FADE = [rel('climax', 7.98), rel('tide', 0.55)];   // some antes do corte da Maré
 // caixas das zonas. Navio em coordenadas locais (x = proa, y = acima da linha d'água, z = boreste), folga de 1,2 m entre
 // as seções; alturas pelo mapa de alturas do casco (tools/colliders/parcel.json): guindaste de ré 12,3 m, superestrutura
 // 21 m, heliponto 24,6 m (o mastro de 32 m fica de fora). Cais em coordenadas do mundo, do hidrante às caçambas.
@@ -129,7 +130,7 @@ export function climaxDemo(tex = {}) {
   group.add(new THREE.HemisphereLight(0xdfeaf2, 0x2b4a52, 0.6));
   const place = (s) => { const sh = s.ship, k = s.bob; ship.position.set(sh.x, k.heave, sh.z); ship.rotation.set(k.roll, sh.ry, k.pitch, 'YXZ'); };
   const update = (s) => { place(s); group.updateMatrixWorld(true); C.update(s); };
-  const set = ({ t = 104 } = {}) => update(stateAt(t));
-  update(stateAt(104));
+  const set = ({ t = rel('climax', 4.75) } = {}) => update(stateAt(t));
+  update(stateAt(rel('climax', 4.75)));
   return { group, update, status: C.status, set, climax: C };
 }

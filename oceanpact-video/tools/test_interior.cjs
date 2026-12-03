@@ -3,8 +3,9 @@
 // nada aparece fora do raio-X, e cada sistema cabe dentro do casco medido (tools/colliders/parcel.json), acima do piso de corte.
 const { execFileSync } = require('child_process');
 const path = require('path');
+const { rel } = require('../hf/assets/world/timeline.js');   // v2: tempos pelos beats do roteiro
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
-const T = [30, 45, 46, 47.9, 49.5, 50, 52.5, 53, 56, 60, 63.5, 63.6, 64, 64.8, 66.5, 75];
+const T = [rel('s3.4', 3), rel('s1.2', 1), rel('s1.2', 2), rel('s1.2', 3.9), rel('s1.3', 1.5), rel('s1.3', 2), rel('s1.4', 1.5), rel('s1.4', 2), rel('s6.1', 2.3), rel('s6.2', 1.5), rel('s6.3', 1.5), rel('s6.3', 1.6), rel('s6.3', 2), rel('s6.3', 2.8), rel('s6.4', 1.5), rel('s2.4', 1)];
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'interior.js', 'interior', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 300000 }); }
 catch (e) { log = (e.stdout || '') + (e.stderr || ''); }
@@ -13,18 +14,18 @@ const S = line ? JSON.parse(line.slice(7)) : {};
 ok(!/\[pageerror\]|\[build error\]/.test(log) && line && !S.error, `módulo monta e expõe status() ${S.error || (line ? '' : log.slice(-300))}`);
 const g = (t) => S[t] || {};
 
-ok(g(30).visible === false && g(75).visible === false, 'fora do raio-X o interior não aparece (0:30 e 1:15)');
-ok([46, 49.5, 52.5, 56, 60, 63.5, 66.5].every(t => g(t).visible === true), 'interior visível em todos os beats do raio-X');
-ok(g(46).explode > 0.5 && g(46).running && g(45).explode < g(46).explode && g(47.9).explode < 0.05, `1.2: vista explodida no meio do beat e peças de volta no fim (${g(45).explode} → ${g(46).explode} → ${g(47.9).explode})`);
-ok(g(46).doors < 0.05 && g(49.5).doors > 0.9 && g(52.5).doors < 0.05, `1.3: portas do quadro abrem no beat e fecham depois (${g(46).doors}, ${g(49.5).doors}, ${g(52.5).doors})`);
-ok(g(49.5).circuits && g(49.5).loto && !g(46).circuits, '1.3: caminhos de luz nos circuitos e etiqueta LOTO no beat');
-ok(g(50).rod < 0.05 && g(52.5).rod > 0.5 && g(52.5).hydraulic && !g(50).hydraulic, `1.4: fluido em luz e cilindro estendendo (${g(50).rod} → ${g(52.5).rod})`);
-ok(g(53).fire < 0.05 && g(56).fire > 0.9, `6.1: rede de incêndio pressurizada no beat (${g(53).fire} → ${g(56).fire})`);
+ok(g(rel('s3.4', 3)).visible === false && g(rel('s2.4', 1)).visible === false, 'fora do raio-X o interior não aparece (cais e 2.4)');
+ok([rel('s1.2', 2), rel('s1.3', 1.5), rel('s1.4', 1.5), rel('s6.1', 2.3), rel('s6.2', 1.5), rel('s6.3', 1.5), rel('s6.4', 1.5)].every(t => g(t).visible === true), 'interior visível em todos os beats do raio-X');
+ok(g(rel('s1.2', 2)).explode > 0.5 && g(rel('s1.2', 2)).running && g(rel('s1.2', 1)).explode < g(rel('s1.2', 2)).explode && g(rel('s1.2', 3.9)).explode < 0.05, `1.2: vista explodida no meio do beat e peças de volta no fim (${g(rel('s1.2', 1)).explode} → ${g(rel('s1.2', 2)).explode} → ${g(rel('s1.2', 3.9)).explode})`);
+ok(g(rel('s1.2', 2)).doors < 0.05 && g(rel('s1.3', 1.5)).doors > 0.9 && g(rel('s1.4', 1.5)).doors < 0.05, `1.3: portas do quadro abrem no beat e fecham depois (${g(rel('s1.2', 2)).doors}, ${g(rel('s1.3', 1.5)).doors}, ${g(rel('s1.4', 1.5)).doors})`);
+ok(g(rel('s1.3', 1.5)).circuits && g(rel('s1.3', 1.5)).loto && !g(rel('s1.2', 2)).circuits, '1.3: caminhos de luz nos circuitos e etiqueta LOTO no beat');
+ok(g(rel('s1.3', 2)).rod < 0.05 && g(rel('s1.4', 1.5)).rod > 0.5 && g(rel('s1.4', 1.5)).hydraulic && !g(rel('s1.3', 2)).hydraulic, `1.4: fluido em luz e cilindro estendendo (${g(rel('s1.3', 2)).rod} → ${g(rel('s1.4', 1.5)).rod})`);
+ok(g(rel('s1.4', 2)).fire < 0.05 && g(rel('s6.1', 2.3)).fire > 0.9, `6.1: rede de incêndio pressurizada no beat (${g(rel('s1.4', 2)).fire} → ${g(rel('s6.1', 2.3)).fire})`);
 const slot = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
-ok(g(60).tank && !g(56).tank && slot(g(60).slots?.tankTech) && slot(g(60).slots?.hatchWatch), '6.2: tanque aceso com vagas para técnico e vigia de escotilha');
-ok(g(63.5).air && g(63.5).fan !== g(63.6).fan && !g(60).air, `6.3: partículas de ar e ventilador girando (${g(63.5).fan} → ${g(63.6).fan})`);
-ok(g(63.5).filter > 0.9 && g(64.8).filter < 0.05, `6.3: filtro sai e volta trocado (${g(63.5).filter} → ${g(64.8).filter})`);
-ok(g(64).sensors === 0 && g(66.5).sensors >= 6 && g(66.5).hmi && !g(64).hmi, `6.4: sensores acendem e se ligam à IHM (${g(64).sensors} → ${g(66.5).sensors})`);
+ok(g(rel('s6.2', 1.5)).tank && !g(rel('s6.1', 2.3)).tank && slot(g(rel('s6.2', 1.5)).slots?.tankTech) && slot(g(rel('s6.2', 1.5)).slots?.hatchWatch), '6.2: tanque aceso com vagas para técnico e vigia de escotilha');
+ok(g(rel('s6.3', 1.5)).air && g(rel('s6.3', 1.5)).fan !== g(rel('s6.3', 1.6)).fan && !g(rel('s6.2', 1.5)).air, `6.3: partículas de ar e ventilador girando (${g(rel('s6.3', 1.5)).fan} → ${g(rel('s6.3', 1.6)).fan})`);
+ok(g(rel('s6.3', 1.5)).filter > 0.9 && g(rel('s6.3', 2.8)).filter < 0.05, `6.3: filtro sai e volta trocado (${g(rel('s6.3', 1.5)).filter} → ${g(rel('s6.3', 2.8)).filter})`);
+ok(g(rel('s6.3', 2)).sensors === 0 && g(rel('s6.4', 1.5)).sensors >= 6 && g(rel('s6.4', 1.5)).hmi && !g(rel('s6.3', 2)).hmi, `6.4: sensores acendem e se ligam à IHM (${g(rel('s6.3', 2)).sensors} → ${g(rel('s6.4', 1.5)).sensors})`);
 
 // cada sistema dentro do casco: os 8 cantos da caixa (coordenadas locais do navio) entre fundo e topo medidos, acima do piso
 const H = require('./colliders/parcel.json');
@@ -33,7 +34,7 @@ const inside = ([x, y, z]) => {
   const top = H.top[i]?.[j], bot = H.bot[i]?.[j];
   return top != null && bot != null && y > bot + 0.2 && y < top - 0.2;
 };
-const boxes = g(46).boxes || {}, bad = [];
+const boxes = g(rel('s1.2', 2)).boxes || {}, bad = [];
 for (const [id, [a, b]] of Object.entries(boxes)) {
   for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) if (!inside([x, y, z])) { bad.push(id); break; }
   if (a[1] < 0.35) bad.push(`${id} abaixo do piso`);
@@ -45,14 +46,14 @@ ok(Object.keys(boxes).length >= 7 && bad.length === 0, `sistemas dentro do casco
 (async () => {
   const { stateAt } = await import('../hf/assets/world/director.js');
   const M = 0.35, hits = [];
-  for (let f = 40 * 30; f <= 69.5 * 30; f++) {
-    const t = f / 30, s = stateAt(t); if (!(s.hullCut > -60)) continue;
+  for (let f = rel('s1.1') * 30; f <= rel('s2.3', 1.5) * 30; f++) {
+    const t = f / 30, s = stateAt(t); if (!(s.hullCut > -rel('s6.2', 1.5))) continue;
     const [x, y, z] = s.cam.pos, p = [-(z - s.ship.z), y - (s.bob?.heave || 0), x - s.ship.x];
-    const tk = [46, 49.5, 52.5, 56, 60, 63.5, 66.5].reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a);
+    const tk = [rel('s1.2', 2), rel('s1.3', 1.5), rel('s1.4', 1.5), rel('s6.1', 2.3), rel('s6.2', 1.5), rel('s6.3', 1.5), rel('s6.4', 1.5)].reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a);
     for (const [id, [a, b]] of Object.entries(g(tk).obstacles || {}))
       if (p.every((v, i) => v > a[i] - M && v < b[i] + M)) { hits.push(`${t.toFixed(2)}s em ${id}`); break; }
   }
-  ok(Object.keys(g(46).obstacles || {}).length >= 15 && hits.length === 0, `câmera fora dos sistemas internos (${hits.length} quadros${hits.length ? ': ' + hits.slice(0, 4).join(', ') : ''})`);
+  ok(Object.keys(g(rel('s1.2', 2)).obstacles || {}).length >= 15 && hits.length === 0, `câmera fora dos sistemas internos (${hits.length} quadros${hits.length ? ': ' + hits.slice(0, 4).join(', ') : ''})`);
   console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK');
   process.exit(fails ? 1 : 0);
 })();

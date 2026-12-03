@@ -1,62 +1,73 @@
-// timeline.js — tabela de beats do roteiro (spec, seção 6). FONTE ÚNICA dos tempos e textos:
-// o diretor 3D (director.js), as etiquetas (hud.js), os títulos HyperFrames (make_overlays.py)
+// timeline.js — tabela de beats do roteiro v2 (spec v2, seção 7). FONTE ÚNICA dos tempos e textos:
+// o diretor 3D (director.js), os cartões e anéis (hud.js / motion), os títulos HyperFrames (make_overlays.py)
 // e o áudio (make_audio.py, via timeline.json) leem daqui. Tempos em segundos.
+// Regra da v2: todo tempo de cena é relativo ao seu beat — rel(id, dt) —, nunca um segundo literal de roteiro.
 //
 // Convenções de texto:
-//   *palavra*  → a única palavra de ênfase da frase, em Instrument Serif itálico
+//   *palavra*  → a única palavra-chave da frase (lima, peso 800)
 //   " / "      → quebra de exibição: as partes aparecem uma após a outra (máx. 7 palavras na tela)
-//   title/cond → etiqueta 3D do serviço: nome e condição técnica (linha em itálico)
+//   title/cond → cartão do serviço: nome e condição técnica
 
-export const DURATION = 135;
+export const DURATION = 145;
 
+// 8 atos (spec v2 §7); o marcador de capítulo numera do Ato 2 ao Ato 8 (CHAPTERS)
 export const ACTS = [
-  { id: 1, name: 'Faísca', t0: 0, t1: 14 },
-  { id: 2, name: 'O cais conecta', t0: 14, t1: 36 },
-  { id: 3, name: 'Raio-X', t0: 36, t1: 86 },
-  { id: 4, name: 'Simultaneidade', t0: 86, t1: 108 },
-  { id: 5, name: 'Prova e partida', t0: 108, t1: 135 },
+  { id: 1, key: 'chamado', name: 'Chamado', t0: 0, t1: 14 },
+  { id: 2, key: 'chegada', name: 'Chegada', t0: 14, t1: 32 },
+  { id: 3, key: 'cais', name: 'Cais', t0: 32, t1: 50 },
+  { id: 4, key: 'por-dentro', name: 'Por dentro', t0: 50, t1: 78 },
+  { id: 5, key: 'casco', name: 'Casco e convés', t0: 78, t1: 92 },
+  { id: 6, key: 'simultaneidade', name: 'Simultaneidade', t0: 92, t1: 112 },
+  { id: 7, key: 'prova', name: 'Prova', t0: 112, t1: 132 },
+  { id: 8, key: 'partida', name: 'Partida', t0: 132, t1: 145 },
 ];
 
 // [id, t0, t1, act, code, title, cond, text]
 const ROWS = [
-  // Ato 1 · Faísca
-  ['spark', 0, 4, 1, null, null, null, null],
-  ['symbol', 4, 8, 1, null, null, null, null],
-  ['under-open', 8, 14, 1, null, null, null, 'Cada dia parado / é um dia *fora* de operação.'],
-  // Ato 2 · O cais conecta
-  ['yard', 14, 20, 2, null, null, null, 'Manutenção completa. Com a embarcação *atracada*.'],
-  ['s3.1', 20, 24, 2, '3.1', 'Abastecimento de combustível', 'por linha ou caminhão-tanque', null],
-  ['s3.2', 24, 27, 2, '3.2', 'Água potável', 'com medição', null],
-  ['s3.4', 27, 31, 2, '3.4', 'Energia de terra', 'shore power', null],
-  ['s3.3', 31, 36, 2, '3.3', 'Resíduos', 'coleta segregada e documentada', null],
-  // Ato 3 · Raio-X
-  ['xray-in', 36, 40, 3, null, null, null, 'Por dentro, cada *sistema*.'],
-  ['s1.1', 40, 44, 3, '1.1', 'Soldagem e reparos estruturais', 'trabalho a quente com permissão', null],
-  ['s1.2', 44, 48, 3, '1.2', 'Motores auxiliares, bombas e geradores', null, null],
-  ['s1.3', 48, 51, 3, '1.3', 'Manutenção elétrica', 'com bloqueio e etiquetagem', null],
-  ['s1.4', 51, 54, 3, '1.4', 'Hidráulica e tubulações', null, null],
-  ['s6.1', 54, 58, 3, '6.1', 'Combate a incêndio', null, null],
-  ['s6.2', 58, 62, 3, '6.2', 'Limpeza de tanques', 'espaço confinado monitorado', null],
-  ['s6.3', 62, 65, 3, '6.3', 'Ventilação e climatização', null, null],
-  ['s6.4', 65, 68, 3, '6.4', 'Automação e instrumentação', null, null],
-  ['s2.3', 68, 71, 3, '2.3', 'Tratamento anticorrosivo', null, null],
-  ['s2.1', 71, 74, 3, '2.1', 'Pintura do costado', 'acima da linha d’água', null],
-  ['s2.4', 74, 77, 3, '2.4', 'Reparos no convés', null, null],
-  ['s2.2', 77, 86, 3, '2.2', 'Inspeção subaquática', 'mergulhadores ou ROV, em áreas autorizadas', null],
-  // Ato 4 · Simultaneidade
-  ['s4.1', 86, 90, 4, '4.1', 'Içamento', 'com plano de içamento', null],
-  ['s4.2', 90, 93, 4, '4.2', 'Instalação de máquinas e acessórios', null, null],
-  ['s4.3', 93, 96, 4, '4.3', 'Movimentação de módulos e contêineres', null, null],
-  ['s4.4', 96, 99, 4, '4.4', 'Cargas e sobressalentes', null, null],
-  ['climax', 99, 108, 4, null, null, null, 'Tudo em *uma* janela de atracação.'],
-  // Ato 5 · Prova e partida
-  ['s5.1', 108, 111, 5, '5.1', 'Ensaios não destrutivos', 'visual, LP, PM, ultrassom', null],
-  ['s5.2', 111, 114, 5, '5.2', 'Teste de carga', 'com certificação', null],
-  ['s5.3', 114, 116, 5, '5.3', 'Calibração de instrumentos', null, null],
-  ['s5.4', 116, 119, 5, '5.4', 'Salvatagem', 'por prestador habilitado', null],
-  ['seals', 119, 124, 5, null, null, null, 'Cada serviço termina em *prova*.'],
-  ['depart', 124, 130, 5, null, null, null, 'Segurança · Agilidade · Equipe · Infraestrutura'],
-  ['sign', 130, 135, 5, null, null, null, 'Seu parceiro estratégico para operações offshore'],
+  // Ato 1 · Chamado
+  ['sonar', 0, 3, 1, null, null, null, null],
+  ['under-open', 3, 10, 1, null, null, null, 'Cada dia parado / é um dia *fora* de operação.'],
+  ['surface', 10, 14, 1, null, null, null, null],
+  // Ato 2 · Chegada
+  ['dock', 14, 22, 2, null, null, null, 'Manutenção completa. / Com a embarcação *atracada*.'],
+  ['boom', 22, 32, 2, null, null, null, 'Meio ambiente protegido / desde a *atracação*.'],
+  // Ato 3 · O cais conecta
+  ['s3.1', 32, 36.5, 3, '3.1', 'Abastecimento de combustível', 'por linha ou caminhão-tanque', null],
+  ['s3.2', 36.5, 40, 3, '3.2', 'Água potável', 'com medição', null],
+  ['s3.4', 40, 44, 3, '3.4', 'Energia de terra', 'shore power', null],
+  ['s3.3', 44, 50, 3, '3.3', 'Resíduos', 'coleta segregada e documentada', null],
+  // Ato 4 · Por dentro
+  ['section', 50, 53, 4, null, null, null, 'Por dentro, / cada *sistema*.'],
+  ['s1.1', 53, 56, 4, '1.1', 'Soldagem e reparos estruturais', 'trabalho a quente com permissão', null],
+  ['s1.2', 56, 60, 4, '1.2', 'Motores auxiliares, bombas e geradores', 'revisão preventiva e corretiva', null],
+  ['s1.3', 60, 63, 4, '1.3', 'Manutenção elétrica', 'com bloqueio e etiquetagem', null],
+  ['s1.4', 63, 66, 4, '1.4', 'Hidráulica e tubulações', 'flanges com torque controlado', null],
+  ['s6.1', 66, 69, 4, '6.1', 'Combate a incêndio', 'rede pressurizada e testada', null],
+  ['s6.2', 69, 72, 4, '6.2', 'Limpeza de tanques', 'espaço confinado monitorado', null],
+  ['s6.3', 72, 75, 4, '6.3', 'Ventilação e climatização', 'dutos, ventiladores e filtros', null],
+  ['s6.4', 75, 78, 4, '6.4', 'Automação e instrumentação', 'sensores e supervisão', null],
+  // Ato 5 · Casco e convés
+  ['s2.3', 78, 81, 5, '2.3', 'Tratamento anticorrosivo', 'preparação de superfície e primer', null],
+  ['s2.1', 81, 84, 5, '2.1', 'Pintura do costado', 'acima da linha d’água', null],
+  ['s2.4', 84, 87, 5, '2.4', 'Reparos no convés', 'chapas e piso antiderrapante', null],
+  ['s2.2', 87, 92, 5, '2.2', 'Inspeção subaquática', 'mergulhadores ou ROV, em áreas autorizadas', null],
+  // Ato 6 · Simultaneidade
+  ['s4.1', 92, 95, 6, '4.1', 'Içamento', 'com plano de içamento', null],
+  ['s4.2', 95, 98, 6, '4.2', 'Instalação de máquinas e acessórios', 'alinhamento às bases', null],
+  ['s4.3', 98, 101, 6, '4.3', 'Movimentação de módulos e contêineres', 'com área de operação isolada', null],
+  ['s4.4', 101, 104, 6, '4.4', 'Cargas e sobressalentes', 'recebimento conferido', null],
+  ['climax', 104, 112, 6, null, null, null, 'Tudo em *uma* / janela de atracação.'],
+  // Ato 7 · Prova
+  ['tide', 112, 113, 7, null, null, null, null],
+  ['s5.1', 113, 118, 7, '5.1', 'Ensaios não destrutivos', 'visual, LP, PM, ultrassom', null],
+  ['s5.2', 118, 121, 7, '5.2', 'Teste de carga', 'com certificação', null],
+  ['s5.3', 121, 124.5, 7, '5.3', 'Calibração de instrumentos', 'com padrão rastreável', null],
+  ['s5.4', 124.5, 128.5, 7, '5.4', 'Salvatagem', 'por prestador habilitado', null],
+  ['dossier', 128.5, 132, 7, null, null, null, 'Cada serviço / termina em *prova*.'],
+  // Ato 8 · Partida
+  ['undock', 132, 135, 8, null, null, null, null],
+  ['depart', 135, 140.6, 8, null, null, null, 'Segurança · Agilidade · Equipe · Infraestrutura'],
+  ['sign', 140.6, 145, 8, null, null, null, 'Seu parceiro *estratégico* para operações offshore'],
 ];
 
 export const BEATS = ROWS.map(([id, t0, t1, act, code, title, cond, text]) =>
@@ -70,12 +81,26 @@ export const beat = (id) => {
 };
 export const beatsAt = (t) => BEATS.filter(b => t >= b.t0 && t < b.t1);
 export const SERVICES = BEATS.filter(b => b.code);
+// tempo relativo ao início de um beat: a única forma de escrever um tempo de cena
+export const rel = (id, dt = 0) => beat(id).t0 + dt;
 
-// Instantes de match cut, em que a câmera pode saltar de um quadro para o outro:
-// 0:08 — o símbolo vira linha d'água e o plano passa para baixo d'água (a câmera já está lá: sem salto);
-// 1:48 — corte por forma do clímax para o macro do ensaio (esfera de zona → ponto do ensaio, nos títulos);
-// 1:49,7 — corte por forma no 5.1: a linha da trinca nas partículas magnéticas vira a linha de base do ultrassom.
-export const CUTS = [8, 108, 109.7];
+// marcadores de capítulo (canto superior esquerdo): do Ato 2 ao Ato 8; nem no Ato 1 nem na cartela
+const actById = (n) => ACTS.find(a => a.id === n);
+export const CHAPTERS = [
+  { n: 1, label: '01 — Chegada', act: 2 }, { n: 2, label: '02 — Cais', act: 3 }, { n: 3, label: '03 — Por dentro', act: 4 },
+  { n: 4, label: '04 — Casco e convés', act: 5 }, { n: 5, label: '05 — Simultaneidade', act: 6 }, { n: 6, label: '06 — Prova', act: 7 },
+  { n: 7, label: '07 — Partida', act: 8 },
+].map(c => Object.freeze({ ...c, t0: actById(c.act).t0, t1: c.act === 8 ? beat('sign').t0 : actById(c.act).t1 }));
+
+// transições gráficas (spec v2 §6.4): Maré entre atos, Eclipse quando o lugar muda dentro de um ato. O corte 3D acontece
+// em `cut`, com a tela 100% coberta.
+export const TRANSITIONS = [
+  { id: 'mare-prova', kind: 'mare', t0: rel('tide'), t1: rel('tide', 1.3), cut: rel('tide', 0.55) },
+  { id: 'eclipse-calibracao', kind: 'eclipse', t0: rel('s5.3'), t1: rel('s5.3', 0.5), cut: rel('s5.3', 0.25) },
+  { id: 'eclipse-salvatagem', kind: 'eclipse', t0: rel('s5.4'), t1: rel('s5.4', 0.5), cut: rel('s5.4', 0.25) },
+].map(Object.freeze);
+// instantes em que a câmera 3D pode saltar de um quadro para o outro (sempre debaixo de uma transição)
+export const CUTS = TRANSITIONS.map(x => x.cut);
 
 // Áreas da tela reservadas aos títulos HyperFrames ({ id, t0, t1, rect: [x0, y0, x1, y1] } em px de 1920×1080): quem as
 // mede e grava em timeline.json › reserved é tools/make_overlays.py; as etiquetas 3D (hud.js) desviam delas.
@@ -107,7 +132,8 @@ export const MOTION_SFX = {
   curtain: { kind: 'whoosh', gain: 0.36, dur: 0.9, variant: 'long' },
   logo: { kind: 'impact', gain: 0.55, variant: 'soft' },
 };
-const RISERS = [[36.2, 1.4], [99.4, 1.9], [108.0, 0.6], [118.85, 1.2], [129.8, 1.0]];   // [fim (revelação), duração]
+// [fim (revelação), duração]: corte de seção, impacto do clímax, Maré, dossiê e cartela
+const RISERS = [[rel('section', 0.15), 1.4], [rel('climax', 0.38), 1.9], [rel('tide', 0.55), 0.6], [rel('dossier'), 1.2], [rel('sign'), 1.0]];
 
 // janelas em que f(t) > lim, amostrando a cada dt: [[t0, t1], ...]
 function windows(f, t0, t1, lim = 0.5, dt = 0.02) {
@@ -126,13 +152,13 @@ export function audioEvents(motionEvents = [], D = null) {
   for (const b of SERVICES) add(b.t0 + 0.2, 'tick', { gain: 0.36, variant: 'hud', src: 'hud', ref: b.code });
   // 3) roteiro
   for (const [t, dur] of RISERS) add(t, 'riser', { gain: 0.42, dur, src: 'beat', ref: `riser@${t}` });
-  add(99.4, 'impact', { gain: 0.95, variant: 'deep', src: 'beat', ref: 'climax' });
-  add(36.2, 'whoosh', { gain: 0.4, dur: 3.6, variant: 'scan', src: 'beat', ref: 'xray-in' });     // varredura do raio-X (diretor: 36,2–39,8)
-  add(67.4, 'whoosh', { gain: 0.3, dur: 1.6, variant: 'scan', src: 'beat', ref: 'xray-out' });     // casco real volta (67,4–69)
-  add(CUTS[2], 'whoosh', { gain: 0.26, dur: 0.4, variant: 'soft', src: 'beat', ref: 'cut-ut' });
-  add(7.6, 'underwater_in', { gain: 0.5, src: 'beat', ref: 'abertura' });
+  add(rel('climax', 0.38), 'impact', { gain: 0.95, variant: 'deep', src: 'beat', ref: 'climax' });
+  add(rel('section', 0.15), 'whoosh', { gain: 0.4, dur: 2.7, variant: 'scan', src: 'beat', ref: 'section' });   // varredura do corte de seção (diretor)
+  add(rel('s6.4', 2.4), 'whoosh', { gain: 0.3, dur: 1.6, variant: 'scan', src: 'beat', ref: 'xray-out' });   // o casco se recompõe
+  add(rel('under-open', -0.15), 'underwater_in', { gain: 0.5, src: 'beat', ref: 'abertura' });
   if (!D) return ev.sort((a, b) => a.t - b.t);
-  const { stateAt, ZONES, INSPECT: I, LIFTS, STACKER, FORKLIFT } = D;
+  const { stateAt, ZONES, INSPECT: I, LIFTS, STACKER, FORKLIFT, CAM_CUTS = [] } = D;
+  for (const c of CAM_CUTS.filter(c => !CUTS.includes(c))) add(c, 'whoosh', { gain: 0.26, dur: 0.4, variant: 'soft', src: 'beat', ref: 'cut-ut' });
   for (const [k, z] of Object.entries(ZONES)) add(z.t, 'tick', { gain: 0.3, variant: 'zone', src: 'beat', ref: `zone.${k}` });
   add(I.pm.conv[0], 'hum', { gain: 0.22, dur: I.pm.conv[1] - I.pm.conv[0], variant: 'magnet', src: 'beat', ref: '5.1:pm' });
   add(I.ut.scan[0] + (I.ut.scan[1] - I.ut.scan[0]) * I.ut.flaw[0], 'tick', { gain: 0.34, variant: 'ping', src: 'beat', ref: '5.1:eco' });
@@ -144,34 +170,35 @@ export function audioEvents(motionEvents = [], D = null) {
   add(I.davit.ok[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.4:ok' });
   // 4) mundo 3D
   const S = new Map(); const st = (t) => { const k = Math.round(t * 50); if (!S.has(k)) S.set(k, stateAt(k / 50)); return S.get(k); };
-  for (const [a, b] of windows(t => st(t).wet, 8.0, DURATION)) {                    // mergulhos (a abertura já começa debaixo d'água)
-    if (a > 8.1) { add(a, 'splash', { gain: 0.5, src: '3d', ref: 'mergulho' }); add(a, 'underwater_in', { gain: 0.5, src: '3d', ref: 'mergulho' }); }
+  for (const [a, b] of windows(t => st(t).wet, rel('under-open'), DURATION)) {       // mergulhos (a abertura já começa debaixo d'água)
+    if (a > rel('under-open', 0.1)) { add(a, 'splash', { gain: 0.5, src: '3d', ref: 'mergulho' }); add(a, 'underwater_in', { gain: 0.5, src: '3d', ref: 'mergulho' }); }
     add(b, 'splash', { gain: 0.55, src: '3d', ref: 'superficie' }); add(b, 'underwater_out', { gain: 0.5, src: '3d', ref: 'superficie' });
   }
-  for (const [a, b] of [[7.6, 14.95], ...windows(t => st(t).wet, 70, 90)]) add(a, 'bubbles', { gain: 0.32, dur: +(b - a).toFixed(3), src: '3d', ref: 'agua' });
-  for (const [a, b] of windows(t => st(t).svc['1.1'], 39, 45, 0.6)) add(a, 'weld', { gain: 0.5, dur: +(b - a).toFixed(3), src: '3d', ref: '1.1' });
+  for (const [a, b] of [[rel('under-open', -0.15), rel('surface', 1.58)], ...windows(t => st(t).wet, rel('s2.3', 2), rel('s4.1', 3))]) add(a, 'bubbles', { gain: 0.32, dur: +(b - a).toFixed(3), src: '3d', ref: 'agua' });
+  for (const [a, b] of windows(t => st(t).svc['1.1'], rel('s1.1', -1), rel('s1.2', 1), 0.6)) add(a, 'weld', { gain: 0.5, dur: +(b - a).toFixed(3), src: '3d', ref: '1.1' });
   const flowW = (k, a0, a1) => windows(t => st(t).flows[k], a0, a1, 0.5);
-  for (const [a, b] of flowW('diesel', 19, 37)) add(a, 'water', { gain: 0.24, dur: +(Math.min(b, 24) - a).toFixed(3), variant: 'fuel', src: '3d', ref: '3.1' });
-  for (const [a, b] of flowW('water', 23, 37)) add(a, 'water', { gain: 0.3, dur: +(Math.min(b, 27) - a).toFixed(3), src: '3d', ref: '3.2' });
-  for (const [a, b] of flowW('power', 26, 37)) add(a, 'hum', { gain: 0.3, dur: +(Math.min(b, 31) - a).toFixed(3), variant: 'electric', src: '3d', ref: '3.4' });
-  for (const [a, b] of windows(t => st(t).thrusters, 14, DURATION, 0.5)) add(a, 'hum', { gain: 0.2, dur: +(b - a).toFixed(3), variant: 'engine', src: '3d', ref: 'maquinas' });
+  for (const [a, b] of flowW('diesel', rel('s3.1', -1), rel('section', 1))) add(a, 'water', { gain: 0.24, dur: +(Math.min(b, rel('s3.2')) - a).toFixed(3), variant: 'fuel', src: '3d', ref: '3.1' });
+  for (const [a, b] of flowW('water', rel('s3.2', -1), rel('section', 1))) add(a, 'water', { gain: 0.3, dur: +(Math.min(b, rel('s3.4')) - a).toFixed(3), src: '3d', ref: '3.2' });
+  for (const [a, b] of flowW('power', rel('s3.4', -1), rel('section', 1))) add(a, 'hum', { gain: 0.3, dur: +(Math.min(b, rel('s3.3')) - a).toFixed(3), variant: 'electric', src: '3d', ref: '3.4' });
+  for (const [a, b] of windows(t => st(t).thrusters, rel('dock'), DURATION, 0.5)) add(a, 'hum', { gain: 0.2, dur: +(b - a).toFixed(3), variant: 'engine', src: '3d', ref: 'maquinas' });
   // guindaste: janelas em que lança, giro ou gancho se movem
   const L = LIFTS.equip;
   const cm = (t) => { const a = st(t - 0.02).crane, b = st(t + 0.02).crane; return (30 * (Math.abs(b.slew - a.slew) + Math.abs(b.luff - a.luff)) + Math.abs(b.drop - a.drop)) / 0.04; };
-  for (const [a, b] of windows(cm, 60, DURATION - 0.1, 0.6)) if (b - a >= 0.6) add(a, 'crane', { gain: a > 93 ? 0.18 : 0.32, dur: +(b - a).toFixed(3), src: '3d', ref: a >= L.take[0] - 0.5 && a <= L.rise[1] ? '4.1' : 'guindaste' });
+  for (const [a, b] of windows(cm, rel('s1.2'), DURATION - 0.1, 0.6)) if (b - a >= 0.6) add(a, 'crane', { gain: a > rel('s4.3') ? 0.18 : 0.32, dur: +(b - a).toFixed(3), src: '3d', ref: a >= L.take[0] - 0.5 && a <= L.rise[1] ? '4.1' : 'guindaste' });
   add(L.take[1], 'clank', { gain: 0.34, variant: 'light', src: '3d', ref: '4.1:gancho' });
   add(L.down[1], 'clank', { gain: 0.55, src: '3d', ref: '4.2:assenta' });
   add(STACKER.lower[1], 'clank', { gain: 0.6, variant: 'heavy', src: '3d', ref: '4.3:conteiner' });
   add(FORKLIFT.lower[1], 'clank', { gain: 0.4, variant: 'light', src: '3d', ref: '4.4:palete' });
-  for (const [a] of windows(t => st(t).ship.moored, 14, 30, 0.5)) add(a, 'clank', { gain: 0.42, variant: 'rope', src: '3d', ref: 'amarracao' });
-  for (const [, b] of windows(t => st(t).ship.moored, 100, DURATION, 0.5)) add(b, 'clank', { gain: 0.36, variant: 'rope', src: '3d', ref: 'desatraca' });
+  for (const [a] of windows(t => st(t).ship.moored, rel('dock'), rel('boom', 8), 0.5)) add(a, 'clank', { gain: 0.42, variant: 'rope', src: '3d', ref: 'amarracao' });
+  for (const [, b] of windows(t => st(t).ship.moored, rel('climax'), DURATION, 0.5)) add(b, 'clank', { gain: 0.36, variant: 'rope', src: '3d', ref: 'desatraca' });
   // whoosh nos movimentos rápidos de câmera: velocidade (posição e alvo) suavizada em 0,2 s; picos > 25 m/s que dominam ±0,6 s,
   // longe dos cortes e dos whooshes/impactos do roteiro
-  const busy = ev.filter(e => e.kind === 'whoosh' || e.kind === 'impact').map(e => e.t).concat(CUTS);
+  const ALL_CUTS = [...new Set([...CUTS, ...CAM_CUTS])];
+  const busy = ev.filter(e => e.kind === 'whoosh' || e.kind === 'impact').map(e => e.t).concat(ALL_CUTS);
   const dt = 0.04, raw = [];
   for (let i = 1; i <= Math.round(DURATION / dt); i++) {
     const t = i * dt, s = st(t), p = st(t - dt);
-    if (CUTS.some(c => c > t - dt - 1e-9 && c <= t + 1e-9)) { raw.push([t, 0]); continue; }   // o salto do corte não é movimento
+    if (ALL_CUTS.some(c => c > t - dt - 1e-9 && c <= t + 1e-9)) { raw.push([t, 0]); continue; }   // o salto do corte não é movimento
     const v = Math.hypot(...s.cam.pos.map((x, k) => x - p.cam.pos[k])) / dt, tv = Math.hypot(...s.cam.target.map((x, k) => x - p.cam.target[k])) / dt;
     raw.push([t, Math.max(v, 0.6 * tv)]);
   }
@@ -188,6 +215,6 @@ export function audioEvents(motionEvents = [], D = null) {
 // curvas contínuas para a mixagem: under (câmera debaixo d'água → passa-baixa na música e nos sons do mundo)
 export function audioEnv(D, step = 0.02) {
   const n = Math.round(DURATION / step) + 1, under = [];
-  for (let i = 0; i < n; i++) { const t = i * step; under.push(t < 7.6 ? 0 : +D.stateAt(t).under.toFixed(3)); }
+  for (let i = 0; i < n; i++) { const t = i * step; under.push(t < rel('under-open', -0.15) ? 0 : +D.stateAt(t).under.toFixed(3)); }
   return { step, under };
 }

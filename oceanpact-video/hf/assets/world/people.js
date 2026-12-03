@@ -17,6 +17,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import * as K from './kit.js';
 import * as fx from './fx.js';
 import { SPOTS, BERTH, QUAY, COAT, shipToWorld, toShipLocal, stateAt } from './director.js';
+import { rel, beat } from './timeline.js';
 import { parcelDosReis } from './vessels.js';
 import { interior as interiorModule } from './interior.js';
 import { xray as xrayModule } from './xray.js';
@@ -362,18 +363,18 @@ function weldScene(ship, hull) {
   // etiqueta de PT num cavalete virado para fora (câmera do lado do cais) e zona de trabalho a quente
   const tagM = K.realize(new THREE.MeshStandardMaterial({ map: ptCard(), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.7 }));
   tagM.emissiveMap = tagM.map;
-  const tag = new THREE.Group(); tag.position.set(wx + 1.5, DECK, zIn + 0.35); { const c = toShipLocal(BERTH, stateAt(42).cam.pos); tag.rotation.y = Math.atan2(c[0] - tag.position.x, c[2] - tag.position.z); }   // de frente para a câmera do 1.1
+  const tag = new THREE.Group(); tag.position.set(wx + 1.5, DECK, zIn + 0.35); { const c = toShipLocal(BERTH, stateAt(rel('s1.1', 1.5)).cam.pos); tag.rotation.y = Math.atan2(c[0] - tag.position.x, c[2] - tag.position.z); }   // de frente para a câmera do 1.1
   team.add(tag);
   tag.add(mesh(new THREE.PlaneGeometry(0.42, 0.315).translate(0, 0.92, 0.012), tagM, 'etiqueta-pt', false));
   tag.add(mesh(merge([new THREE.BoxGeometry(0.46, 0.355, 0.02).translate(0, 0.92, 0), cylAt(0.015, V(-0.18, 0, -0.12), V(-0.18, 0.8, 0)), cylAt(0.015, V(0.18, 0, -0.12), V(0.18, 0.8, 0)), cylAt(0.015, V(0, 0, 0.14), V(0, 0.8, 0))]), MAT.accent(), 'etiqueta-pt'));
   const zone = fx.perimeter([[wx - 1.75, zIn + 0.15], [wx + 1.75, zIn + 0.15], [wx + 1.75, zIn + 2.45], [wx - 1.75, zIn + 2.45]], ACCENT, { width: 0.07, y: 0, fill: 0.05 });
   zone.group.position.y = DECK + 0.015; team.add(zone.group);
   let last = {};
-  const B11 = [40, 44];
+  const B11 = [beat('s1.1').t0, beat('s1.1').t1];
   const inScene = (o) => { for (let p = o; p; p = p.parent) { if (p === g) return true; if (!p.visible) return false; } return false; };   // pendurado na cena de solda e visível
   function update(s, t) {
     const safe = s.safety?.['1.1'] || 0, u = s.svc?.['1.1'] || 0, on = safe > 0.001;
-    team.visible = on; plate.visible = on || t >= 69.2;
+    team.visible = on; plate.visible = on || t >= rel('s2.3', 1.2);
     const p = K.clamp01(K.range(t, B11[0] + 0.3, B11[1] - 0.3));
     const tipP = placeTorch(p);
     // ponta da tocha no navio (para faíscas, luz e cordão): pessoa → navio
@@ -448,7 +449,7 @@ function mewp(ship) {
     if (t < P.slow[1]) return K.lerp(P.x[0], P.x[1], K.range(t, ...P.slow));
     return P.x[1];
   };
-  const raiseAt = (t) => K.smooth(K.range(t, 67.6, 68.8)) * (1 - K.smooth(K.range(t, 74.0, 75.0)));
+  const raiseAt = (t) => K.smooth(K.range(t, rel('s6.4', 2.6), rel('s2.3', 0.8))) * (1 - K.smooth(K.range(t, rel('s2.4'), rel('s2.4', 1))));
   let last = {};
   const tmp = V(), dir = V();
   function update(s, t) {
@@ -481,7 +482,7 @@ function mewp(ship) {
 }
 
 // 2.4: a etiqueta acompanha a peça em recuperação (piso → base → escada), deslizando entre elas
-const DECK_ITEMS = [[75.1, [-36, 3.45, -2]], [75.9, [-32, 3.85, 2]], [Infinity, [-22.05, 5.3, 5.2]]];
+const DECK_ITEMS = [[rel('s2.4', 1.1), [-36, 3.45, -2]], [rel('s2.4', 1.9), [-32, 3.85, 2]], [Infinity, [-22.05, 5.3, 5.2]]];
 function deckAnchor(s) {
   let p = DECK_ITEMS[0][1];
   for (let i = 1; i < DECK_ITEMS.length; i++) { const u = K.smooth(K.range(s.t, DECK_ITEMS[i - 1][0] - 0.1, DECK_ITEMS[i - 1][0] + 0.15)); p = p.map((v, k) => K.lerp(v, DECK_ITEMS[i][1][k], u)); }
@@ -509,14 +510,14 @@ function deckScene(ship, hull) {
   const rustT = (c) => K.mat(c, { tri: 'painted', triScale: 2.2, aS: 0.95, nS: 1.5, rough: 0.95, metal: 0.25 });
   // piso: chapa do convés 3 × 2 m (gasta e amassada → nova com faixa amarela)
   { const c = [-36, DECK + 0.007, -2], wG = new THREE.PlaneGeometry(3, 2, 12, 8).rotateX(-Math.PI / 2); { const a = wG.attributes.position.array, R = K.rng(31); for (let i = 1; i < a.length; i += 3) a[i] += -0.012 * R(); wG.computeVertexNormals(); }
-    item('piso', [1, 0, 0], 74.4, 75.0, { c, s: [3, 0.04, 2] },
+    item('piso', [1, 0, 0], rel('s2.4', 0.4), rel('s2.4', 1.0), { c, s: [3, 0.04, 2] },
       [[wG.translate(...c), rustT(0x7b5338)], [boxAt(3.04, 0.01, 0.04, V(c[0], c[1] + 0.003, c[2] - 1.0)), rustT(0x4a3324)], [boxAt(3.04, 0.01, 0.04, V(c[0], c[1] + 0.003, c[2] + 1.0)), rustT(0x4a3324)]],
       [[boxAt(3, 0.012, 2, V(c[0], c[1] + 0.003, c[2])), K.mat(0x5b6763, { tri: 'painted', triScale: 6, aS: 0.12, nS: 0.08, rough: 0.6 })],
        [merge([boxAt(3, 0.014, 0.1, V(c[0], c[1] + 0.006, c[2] - 0.95)), boxAt(3, 0.014, 0.1, V(c[0], c[1] + 0.006, c[2] + 0.95))]), MAT.helmetYellow()]]); }
   // base: fundação de equipamento (berço do guincho) 1,6 × 0,45 × 1,2 com flange e parafusos
   { const c = [-32, DECK + 0.23, 2], fb = (dy = 0) => merge([boxAt(1.6, 0.06, 1.2, V(c[0], DECK + 0.03, c[2])), boxAt(1.5, 0.34, 0.06, V(c[0], DECK + 0.23, c[2] - 0.55)), boxAt(1.5, 0.34, 0.06, V(c[0], DECK + 0.23, c[2] + 0.55)), boxAt(0.06, 0.34, 1.1, V(c[0] - 0.72, DECK + 0.23, c[2])), boxAt(0.06, 0.34, 1.1, V(c[0] + 0.72, DECK + 0.23, c[2])), boxAt(1.6, 0.04, 1.2, V(c[0], DECK + 0.42 + dy, c[2]))]);
     const bolts = (miss) => merge([-0.6, -0.2, 0.2, 0.6].flatMap((x, i) => [-0.5, 0.5].filter((_, j) => !(miss && (i + j) % 3 === 0)).map(z => cylAt(0.028, V(c[0] + x, DECK + 0.44, c[2] + z), V(c[0] + x, DECK + 0.49, c[2] + z), 6))));
-    item('base', [0, 1, 0], 75.2, 75.8, { c, s: [1.6, 0.5, 1.2] },
+    item('base', [0, 1, 0], rel('s2.4', 1.2), rel('s2.4', 1.8), { c, s: [1.6, 0.5, 1.2] },
       [[fb(-0.015), rustT(0x6f4a33)], [bolts(true), rustT(0x3e2a1d)]],
       [[fb(), K.mat(0x2f5f86, { tri: 'painted', triScale: 5, aS: 0.12, nS: 0.08, rough: 0.5, metal: 0.25 })], [bolts(false), MAT.chrome()]]); }
   // escada vertical de acesso ao guindaste (no pedestal, face de ré), 3,7 m, com degraus a cada 0,3 m
@@ -524,11 +525,11 @@ function deckScene(ship, hull) {
     const ladder = (bent) => merge([cylAt(0.025, V(x, y0, z - 0.22), V(x, y1, z - 0.22), 8), cylAt(0.025, V(x, y0, z + 0.22), V(x, y1, z + 0.22), 8),
       ...Array.from({ length: 12 }, (_, i) => y0 + 0.3 + i * 0.3).filter((_, i) => !(bent && i === 7)).map((y, i) => bent && i === 4 ? cylAt(0.016, V(x, y, z - 0.22), V(x - 0.08, y - 0.06, z + 0.22), 6) : cylAt(0.016, V(x, y, z - 0.22), V(x, y, z + 0.22), 6)),
       ...[0, 1].map(i => cylAt(0.02, V(x, y0 + 0.02, z + (i ? 0.22 : -0.22)), V(x + 0.18, y0 + 0.02, z + (i ? 0.22 : -0.22)), 6))]);
-    item('escada', [0, 1, 0], 76.0, 76.6, { c, s: [0.12, y1 - y0, 0.5] }, [[ladder(true), rustT(0x7a5236)]], [[ladder(false), MAT.helmetYellow()]]); }
+    item('escada', [0, 1, 0], rel('s2.4', 2.0), rel('s2.4', 2.6), { c, s: [0.12, y1 - y0, 0.5] }, [[ladder(true), rustT(0x7a5236)]], [[ladder(false), MAT.helmetYellow()]]); }
   // defensa de borracha (perfil D) no costado de bombordo, 6 m, na altura do convés principal
   { const x0 = -27, x1 = -21, y = 3.45, zO = -(hull.zs(-24, y)), c = [(x0 + x1) / 2, y, zO - 0.1];
     const prof = (gaps) => merge((gaps ? [[x0, -25.4], [-24.6, -23.3], [-22.7, x1]] : [[x0, x1]]).map(([a, b]) => new THREE.CylinderGeometry(0.17, 0.17, b - a, 12, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).translate((a + b) / 2, y, zO - 0.01)));
-    item('defensa', [1, 0, 0], 76.05, 76.65, { c, s: [x1 - x0, 0.34, 0.2] }, [[prof(true), K.mat(0x5a5d5f, { rough: 1 })]], [[prof(false), K.mat(0x111214, { rough: 0.85 })]]); }
+    item('defensa', [1, 0, 0], rel('s2.4', 2.05), rel('s2.4', 2.65), { c, s: [x1 - x0, 0.34, 0.2] }, [[prof(true), K.mat(0x5a5d5f, { rough: 1 })]], [[prof(false), K.mat(0x111214, { rough: 0.85 })]]); }
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Pv = new THREE.Vector3(), ONE = V(1, 1, 1);
   const nn = V();
   function update(s, t) {
@@ -689,7 +690,7 @@ export function peopleDemo(tex = {}) {
     return { ...st, coat: ship.userData.coat.status(), tank: { tankTech: dist(P.at.tankTech, sl.tankTech), hatchWatch: dist(P.at.hatchWatch, sl.hatchWatch), placeholders: (inner.placeholders || []).filter(o => o.parent).length, clipped },
       xray: { weldReal, deckXray: deckXray && deckN > 0 } };
   };
-  const set = ({ t = 42 } = {}) => update(stateAt(t));
+  const set = ({ t = rel('s1.1', 1.5) } = {}) => update(stateAt(t));
   update(last);
   return { group, update, status, set, people: P };
 }

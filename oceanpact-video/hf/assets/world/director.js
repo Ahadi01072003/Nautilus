@@ -2,8 +2,11 @@
 // Os tempos e textos vêm de timeline.js (fonte única). Mundo: x = leste, y = cima, z = sul.
 // O cais corre ao longo de z na borda x = 0 (terra em x < 0, mar em x > 0); água em y = 0.
 // Navio atracado: centro em (12, 0, 0), proa ao norte (ry = π/2), bombordo voltado para o cais.
-import { DURATION, BEATS, SERVICES, CUTS, beat } from './timeline.js';
+import { DURATION, BEATS, SERVICES, CUTS, beat, rel } from './timeline.js';
 export { DURATION, CUTS };
+// cortes de câmera: os das transições (CUTS) mais o corte por forma do 5.1 (trinca → tela do ultrassom; sai na Task 15)
+export const NDT_CUT = rel('s5.1', 2.64);
+export const CAM_CUTS = [...CUTS, NDT_CUT].sort((a, b) => a - b);
 
 const clamp01 = t => Math.max(0, Math.min(1, t));
 const range = (t, a, b) => clamp01((t - a) / (b - a));
@@ -159,10 +162,10 @@ export const QUAY_GEAR = (() => {
 })();
 // zonas do clímax (z ao longo do navio; o cais é x < 0)
 export const ZONES = {
-  quay: { codes: ['3.2', '3.4', '3.3', '4.4'], t: 99.4 },
-  stern: { codes: ['4.1', '4.2', '1.2'], t: 100.4, z: [15, 50] },   // 1.2: praça de máquinas sob o convés de ré (SPOTS.engine z = 28)
-  mid: { codes: ['1.3', '6.2'], t: 101.4, z: [-15, 15] },
-  bow: { codes: ['2.1', '6.3', '6.4'], t: 102.4, z: [-50, -15] },
+  quay: { codes: ['3.2', '3.4', '3.3', '4.4'], t: rel('climax', 0.38) },
+  stern: { codes: ['4.1', '4.2', '1.2'], t: rel('climax', 1.33), z: [15, 50] },   // 1.2: praça de máquinas sob o convés de ré (SPOTS.engine z = 28)
+  mid: { codes: ['1.3', '6.2'], t: rel('climax', 2.28), z: [-15, 15] },
+  bow: { codes: ['2.1', '6.3', '6.4'], t: rel('climax', 3.23), z: [-50, -15] },
 };
 export const CLIMAX_CODES = Object.values(ZONES).flatMap(z => z.codes);
 // combinações que nunca acontecem juntas (spec §6): trabalho a quente × combustível; mergulho × carga suspensa,
@@ -187,9 +190,10 @@ export const CARGO = {
 // velocidade, sobreposto à subida e à descida, como faz o operador), down = desce em dois tempos (aproximação e assentamento
 // lento), slack = dá folga e solta, rise = gancho sobe vazio. Tempo de cinema comprimido, mas com a carga a no máximo ~5 m/s.
 export const LIFTS = {
-  equip: { eng: [84.0, 92.5], take: [84.2, 84.9], up: [84.9, 87.3], go: [86.0, 91.0], goRamp: 1.4, down: [90.2, 92.0], slack: [92.0, 92.5], rise: [92.5, 93.3], Ht: 8.0 },
+  equip: { eng: [rel('s2.2', 3.89), rel('s4.2', 2.5)], take: [rel('s2.2', 4), rel('s2.2', 4.39)], up: [rel('s2.2', 4.39), rel('s4.1', 0.975)], go: [rel('s2.2', 4.6), rel('s4.2', 1.4)], goRamp: 1.4,
+           down: [rel('s4.2', 0.2), rel('s4.2', 2)], slack: [rel('s4.2', 2), rel('s4.2', 2.5)], rise: [rel('s4.2', 2.5), rel('s4.3', 0.3)], Ht: 8.0 },
 };
-const CRANE_MOVES = { hookDown: [71, 84], toPick: [78, 84], toPark: [93.3, 106] };   // o gancho desce devagar antes do giro
+const CRANE_MOVES = { hookDown: [rel('s2.3', 3), rel('s2.2', 3.89)], toPick: [rel('s2.2', 0.56), rel('s2.2', 3.89)], toPark: [rel('s4.3', 0.3), rel('climax', 6.65)] };   // o gancho desce devagar antes do giro
 const craneAim = (x, z) => { const dx = x - CRANE.pos[0], dz = z - CRANE.pos[2]; return { slew: Math.atan2(-dz, dx), R: Math.hypot(dx, dz) }; };
 const luffOf = (R) => Math.acos((R - CRANE.footX) / CRANE.boomL);
 const tipYOf = (luff) => CRANE.pos[1] + CRANE.footY + CRANE.boomL * Math.sin(luff);
@@ -248,8 +252,9 @@ export const STACKER = {
   z: 20, pivot: [-5.6, 4.0], hang: 1.6, carry: [3.4, 0.6], wheelR: 0.82, boom: [8.8, 15.5],
   cyl: { mount: [0.3, 1.75], at: [5.2, -0.55], z: 0.6, r: 0.16, body: 2.05, rod: 1.95 }, cab: { x: [-2.75, -0.85], roof: 3.67 },   // cilindros de elevação e cabine (referencial da máquina)
   box: { size: [6.06, 2.59, 2.44], land: shipToWorld(-20, SHIP.deckY, -6) },
-  drive: [86.8, 94.0], from: -28, stop: -2.6, ramp: 1.6,
-  raise: [92.6, 94.2], transit: 5.7, reach: [93.9, 95.5], lower: [95.2, 96.3], release: [96.3, 96.7], stow: [96.8, 98.6], back: [97.6, 100.4], backBy: 5,
+  drive: [rel('s4.1', -0.2), rel('s4.3', 1)], from: -28, stop: -2.6, ramp: 1.6,
+  raise: [rel('s4.2', 2.6), rel('s4.3', 1.2)], transit: 5.7, reach: [rel('s4.3', 0.9), rel('s4.3', 2.5)], lower: [rel('s4.3', 2.2), rel('s4.4', 0.3)],
+  release: [rel('s4.4', 0.3), rel('s4.4', 0.7)], stow: [rel('s4.4', 0.8), rel('s4.4', 2.6)], back: [rel('s4.4', 1.6), rel('climax', 1.33)], backBy: 5,
 };
 export function stackerAt(t) {
   const S = STACKER, B = S.box, Y0 = QUAY.topY;
@@ -272,7 +277,7 @@ export function stackerAt(t) {
   return { x: xf, z: S.z, ry: 0, boom: { angle: Math.atan2(dy, dx), len: Math.hypot(dx, dy) }, spreader: [spr[0], spr[1], S.z], twist: onDeck ? 1 - smooth(range(t, S.release[0], S.release[0] + 0.15)) : 1, box };
 }
 // 4.4 empilhadeira: sai do galpão (portão leste abre antes), atravessa o cais e deixa o palete de sobressalentes no costado
-export const FORKLIFT = { fork: 1.85, travelLift: 0.35, path: arcPath([[-60, 6], [-24, 6], [-13, 2], [SPOTS.forkliftDrop[0] - 1.85, SPOTS.forkliftDrop[2]]], [0, 14, 14, 0]), drive: [85.6, 98.0], door: [84.6, 85.4], lower: [98.0, 98.7], back: [98.9, 99.8] };
+export const FORKLIFT = { fork: 1.85, travelLift: 0.35, path: arcPath([[-60, 6], [-24, 6], [-13, 2], [SPOTS.forkliftDrop[0] - 1.85, SPOTS.forkliftDrop[2]]], [0, 14, 14, 0]), drive: [rel('s2.2', 3.6), rel('s4.4', 2)], door: [rel('s2.2', 3.15), rel('s2.2', 3.6)], lower: [rel('s4.4', 2), rel('s4.4', 2.7)], back: [rel('s4.4', 2.9), rel('climax', 0.76)] };
 const forkClock = timedPath(FORKLIFT.path, ...FORKLIFT.drive, 1.8, 3, 1.2);   // empilhadeira: curvas pouco mais lentas que as retas (~5 m/s nas retas)
 export function forkliftAt(t) {
   const F = FORKLIFT, P = F.path;
@@ -292,15 +297,15 @@ export function forkliftAt(t) {
 // popa num instante em que nenhum dos dois pontos está no quadro; bote e ROV entram e saem fora do quadro (test_underwater).
 export const UNDERWATER = { fogNear: 1.5, fogFar: 48 };   // visibilidade na água do porto
 export const DIVE = {
-  boat: { pos: [21.5, 0, 55.5], ry: 0, window: [75.8, 87.52] },   // bote de apoio a ré do navio, proa para o navio (−z)
+  boat: { pos: [21.5, 0, 55.5], ry: 0, window: [rel('s2.4', 0.8), rel('s4.1', 1.14)] },   // bote de apoio a ré do navio, proa para o navio (−z)
   diver: { prop: 'boreste' },
   rov: [
-    { t: [77.6, 81.2], a: [37.9, -3.35, 4.75], b: [39.9, -3.15, 4.1], look: [38.75, -2.4, 3.03] },   // túneis de proa
-    { t: [81.2, 87.0], a: [-50.8, -4.5, 0.4], b: [-49.8, -4.3, 1.0], look: [-46.2, -3.4, 3.4] },     // hélice e leme
+    { t: [rel('s2.2', 0.33), rel('s2.2', 2.33)], a: [37.9, -3.35, 4.75], b: [39.9, -3.15, 4.1], look: [38.75, -2.4, 3.03] },   // túneis de proa
+    { t: [rel('s2.2', 2.33), rel('s4.1', 0.75)], a: [-50.8, -4.5, 0.4], b: [-49.8, -4.3, 1.0], look: [-46.2, -3.4, 3.4] },     // hélice e leme
   ],
   scan: [
-    { part: 'proa', t: [79.0, 80.8] }, { part: 'caixa', t: [80.9, 82.6] },
-    { part: 'leme', t: [83.3, 84.35] }, { part: 'helice', t: [84.35, 85.6] },
+    { part: 'proa', t: [rel('s2.2', 1.11), rel('s2.2', 2.11)] }, { part: 'caixa', t: [rel('s2.2', 2.17), rel('s2.2', 3.11)] },
+    { part: 'leme', t: [rel('s2.2', 3.5), rel('s2.2', 4.08)] }, { part: 'helice', t: [rel('s2.2', 4.08), rel('s2.2', 4.78)] },
   ],
 };
 // ROV no instante t: posição e alvo (locais do navio), visível ou não; anda devagar de a para b e balança um pouco
@@ -330,92 +335,96 @@ const SL = (x, y, z) => shipToWorld(x, y, z);   // chave de câmera dada no navi
 const AIM = (t, pos, subj, fov, d = 1.4) => { const P = SL(...pos), Q = SL(...subj), v = Q.map((q, i) => q - P[i]), l = Math.hypot(...v); return [t, P, P.map((p, i) => p + v[i] * Math.max(1, d / l)), fov]; };
 const CAM = [
   // Ato 1 · debaixo d'água desde o início (coberto pelo preto da abertura); em 0:08 a linha do símbolo vira a superfície
-  [0, [64, -1.6, -38], [58, -1.7, 10], 50],
-  [8, [64, -1.6, -36], [56, -1.8, 10], 50],
-  [9.4, [60, -5.5, -33], [52, 3, -14], 48],       // desce e inclina para a luz
-  [11, [56, -9, -30], [48, 2, -22], 48],           // olhando para cima: a proa desliza sobre a janela de luz
-  [12.6, [55, -8, -27], [47, 3, -26], 47],         // o costado de boreste passa por cima, contra a superfície
-  [13.6, [62, -3, -20], [46, 0, -4], 46],
-  [14.5, [62.5, -0.5, -16], [44, 1, -2], 46],     // rompe a superfície devagar (a linha d'água atravessa o quadro)
-  [15.3, [63.5, 0.5, -11], [40, 2, 0], 46],
-  [16.4, [70, 10, 2], [20, 3, -2], 44],            // sobe e recua para o sul
-  [19.6, [36, 62, 140], [-6, 0, 0], 40],           // aéreo do estaleiro ao amanhecer; o navio encosta
+  [rel('sonar'), [64, -1.6, -38], [58, -1.7, 10], 50],
+  [rel('under-open'), [64, -1.6, -36], [56, -1.8, 10], 50],
+  [rel('under-open', 1.633), [60, -5.5, -33], [52, 3, -14], 48],       // desce e inclina para a luz
+  [rel('under-open', 3.5), [56, -9, -30], [48, 2, -22], 48],           // olhando para cima: a proa desliza sobre a janela de luz
+  [rel('under-open', 5.367), [55, -8, -27], [47, 3, -26], 47],         // o costado de boreste passa por cima, contra a superfície
+  [rel('under-open', 6.533), [62, -3, -20], [46, 0, -4], 46],
+  [rel('surface', 0.833), [62.5, -0.5, -16], [44, 1, -2], 46],     // rompe a superfície devagar (a linha d'água atravessa o quadro)
+  [rel('surface', 2.167), [63.5, 0.5, -11], [40, 2, 0], 46],
+  [rel('dock'), [70, 10, 2], [20, 3, -2], 44],            // sobe e recua para o sul
+  [rel('dock', 7.111), [36, 62, 140], [-6, 0, 0], 40],           // aéreo do estaleiro ao amanhecer; o navio encosta
   // Ato 2 · o cais conecta
-  [22.0, [-30, 11, 64], [-3, 3.6, 38], 42],        // 3.1 caminhão-tanque → bordo (caminhão inteiro no quadro)
-  [23.8, [-22, 7, 46], [0, 4, 29], 42],
-  [25.4, [-16, 5.2, 24], [0, 3.6, 12], 40],        // 3.2 água com medição
-  [26.8, [-14, 4.8, 19], [0, 3.6, 11], 40],
-  [28.4, [-22, 9, 6], [4, 9, -10], 42],            // 3.4 energia de terra; as chaminés param
-  [30.6, [-20, 12, -2], [6, 13, -12], 42],
-  [31.5, [-17, 11, 31], [-2, 6, 26], 42],          // passa a leste do guindaste, sob a lança
-  [32.4, [-34, 10, 88], [-10, 3, 70], 42],         // 3.3 resíduos segregados
-  [35.8, [-75, 52, 78], [0, 2, 20], 40],           // recua: os 4 fluxos como rede
+  [rel('s3.1', 2.25), [-30, 11, 64], [-3, 3.6, 38], 42],        // 3.1 caminhão-tanque → bordo (caminhão inteiro no quadro)
+  [rel('s3.1', 4.275), [-22, 7, 46], [0, 4, 29], 42],
+  [rel('s3.2', 1.633), [-16, 5.2, 24], [0, 3.6, 12], 40],        // 3.2 água com medição
+  [rel('s3.2', 3.267), [-14, 4.8, 19], [0, 3.6, 11], 40],
+  [rel('s3.4', 1.4), [-22, 9, 6], [4, 9, -10], 42],            // 3.4 energia de terra; as chaminés param
+  [rel('s3.4', 3.6), [-20, 12, -2], [6, 13, -12], 42],
+  [rel('s3.3', 0.6), [-17, 11, 31], [-2, 6, 26], 42],          // passa a leste do guindaste, sob a lança
+  [rel('s3.3', 1.68), [-34, 10, 88], [-10, 3, 70], 42],         // 3.3 resíduos segregados
+  [rel('s3.3', 5.76), [-75, 52, 78], [0, 2, 20], 40],           // recua: os 4 fluxos como rede
   // Ato 3 · raio-X
-  [38.0, [-60, 34, 40], [10, 6, 0], 40],           // a varredura atravessa o navio
-  [40.2, [-1.2, 6.6, 36.2], [3.0, 4.3, 40.4], 34], // 1.1 soldagem (macro, por vante: o través de popa fica atrás da cena)
-  [43.6, [-0.8, 6.3, 37.4], [3.0, 4.3, 40.2], 34],
+  [rel('section', 1.5), [-60, 34, 40], [10, 6, 0], 40],           // a varredura atravessa o navio
+  [rel('s1.1', 0.15), [-1.2, 6.6, 36.2], [3.0, 4.3, 40.4], 34], // 1.1 soldagem (macro, por vante: o través de popa fica atrás da cena)
+  [rel('s1.1', 2.6), [-0.8, 6.3, 37.4], [3.0, 4.3, 40.2], 34],
   // no raio-X a câmera entra no casco (xray > 0,5): planos fechados de cada sistema, por dentro da rede de incêndio (x 5)
-  [44.4, [6.2, 5.4, 33.2], [11.8, 1.3, 28.6], 40], // 1.2 praça de máquinas em corte (vista explodida)
-  [47.6, [6.0, 4.4, 24.5], [11.8, 1.3, 27.5], 40],
-  [48.4, [6.2, 2.4, 14.6], [10, 1.6, 14.0], 38],   // 1.3 quadro elétrico, de frente (portas abertas vistas de quina)
-  [50.8, [6.4, 2.5, 13.6], [10, 1.5, 13.9], 38],
-  [51.6, [6.2, 2.6, 7.0], [10, 1.1, 9.0], 38],     // 1.4 hidráulica: unidade e cilindro
-  [53.8, [6.0, 3.6, 8.4], [10, 1.1, 9.3], 38],   // sobe antes de sair: a passagem cruza a rede de incêndio (y 2,85)
-  [54.8, [-30, 22, 18], [12, 3, 4], 42],           // 6.1 rede de incêndio, navio inteiro
-  [57.6, [-32, 26, 4], [12, 4, 0], 42],
-  [58.4, [3.8, 4.4, -4.2], [10, 2.8, -8.0], 38],   // 6.2 tanque em corte: técnico, vigia e ventilação (acima da rede de incêndio)
-  [61.6, [4.2, 4.2, -5.6], [10, 2.7, -8.3], 38],
-  [62.4, [2.6, 14.8, -18.5], [10, 12.8, -22.4], 40], // 6.3 ventilação e climatização (passa por fora da prumada de incêndio, x 6,4)
-  [64.6, [3.2, 14.4, -21.0], [10, 12.9, -23.0], 40],
-  [65.4, [4.5, 21.2, -35.0], [10, 20.2, -38.2], 40], // 6.4 automação: da tela de supervisão…
-  [67.6, [-22, 34, -16], [10, 8, -12], 42],        // …à rede inteira de sensores
-  [68.6, [-12, 6.0, -2], [1.4, 4.6, -12], 40],     // 2.3 anticorrosivo no costado (plataforma e frente do tratamento)
-  [70.6, [-10, 6.0, -6], [1.4, 4.8, -14.5], 40],
-  [71.6, [-2.6, 7.9, -13.0], [1.4, 7.0, -16.5], 34], // 2.1 pintura (macro da névoa, por cima do ombro do pintor)
-  [73.6, [-2.2, 8.1, -17.0], [1.4, 7.0, -20.2], 34],
-  [74.4, [1, 10, 42], [10, 3.4, 36], 40],          // 2.4 convés: piso → base → escada e defensa (desliza para vante)
-  [75.2, [4, 10, 38], [14, 3.6, 32], 40],
-  [76.0, [1, 13, 31], [13, 4.5, 23], 40],
-  [77.0, [34, 7, 20], [20, 0, 4], 42],             // contorna por ré até boreste
-  [77.7, [33.6, 0.6, 2], [26, -1, -24], 44],       // mergulha devagar pela linha d'água
-  [78.5, [33, -0.6, -14], [26, -3, -32], 44],
-  [79.6, [30, -4.5, -32], [16, -3, -44], 44],      // 2.2 túnel do propulsor de proa (parado)
-  [81.4, [29, -6, -12], [22, -3.5, 0], 44],        // caixas de mar
-  [83.2, [27, -6, 30], [14, -4, 44], 44],
-  [84.8, [25, -4, 58], [12, -3, 48], 44],          // hélice e leme, mergulhador e ROV
-  [85.7, [24.5, -0.2, 63], [10, 2, 44], 44],       // volta à superfície atrás da popa (fora d'água antes do mergulhador sair de cena)
-  [86.4, [24, 0.6, 67], [8, 4, 44], 44],
+  [rel('s1.2', 0.4), [6.2, 5.4, 33.2], [11.8, 1.3, 28.6], 40], // 1.2 praça de máquinas em corte (vista explodida)
+  [rel('s1.2', 3.6), [6.0, 4.4, 24.5], [11.8, 1.3, 27.5], 40],
+  [rel('s1.3', 0.4), [6.2, 2.4, 14.6], [10, 1.6, 14.0], 38],   // 1.3 quadro elétrico, de frente (portas abertas vistas de quina)
+  [rel('s1.3', 2.8), [6.4, 2.5, 13.6], [10, 1.5, 13.9], 38],
+  [rel('s1.4', 0.6), [6.2, 2.6, 7.0], [10, 1.1, 9.0], 38],     // 1.4 hidráulica: unidade e cilindro
+  [rel('s1.4', 2.8), [6.0, 3.6, 8.4], [10, 1.1, 9.3], 38],   // sobe antes de sair: a passagem cruza a rede de incêndio (y 2,85)
+  [rel('s6.1', 0.6), [-30, 22, 18], [12, 3, 4], 42],           // 6.1 rede de incêndio, navio inteiro
+  [rel('s6.1', 2.7), [-32, 26, 4], [12, 4, 0], 42],
+  [rel('s6.2', 0.3), [3.8, 4.4, -4.2], [10, 2.8, -8.0], 38],   // 6.2 tanque em corte: técnico, vigia e ventilação (acima da rede de incêndio)
+  [rel('s6.2', 2.7), [4.2, 4.2, -5.6], [10, 2.7, -8.3], 38],
+  [rel('s6.3', 0.4), [2.6, 14.8, -18.5], [10, 12.8, -22.4], 40], // 6.3 ventilação e climatização (passa por fora da prumada de incêndio, x 6,4)
+  [rel('s6.3', 2.6), [3.2, 14.4, -21.0], [10, 12.9, -23.0], 40],
+  [rel('s6.4', 0.4), [4.5, 21.2, -35.0], [10, 20.2, -38.2], 40], // 6.4 automação: da tela de supervisão…
+  [rel('s6.4', 2.6), [-22, 34, -16], [10, 8, -12], 42],        // …à rede inteira de sensores
+  [rel('s2.3', 0.6), [-12, 6.0, -2], [1.4, 4.6, -12], 40],     // 2.3 anticorrosivo no costado (plataforma e frente do tratamento)
+  [rel('s2.3', 2.6), [-10, 6.0, -6], [1.4, 4.8, -14.5], 40],
+  [rel('s2.1', 0.6), [-2.6, 7.9, -13.0], [1.4, 7.0, -16.5], 34], // 2.1 pintura (macro da névoa, por cima do ombro do pintor)
+  [rel('s2.1', 2.6), [-2.2, 8.1, -17.0], [1.4, 7.0, -20.2], 34],
+  [rel('s2.4', 0.4), [1, 10, 42], [10, 3.4, 36], 40],          // 2.4 convés: piso → base → escada e defensa (desliza para vante)
+  [rel('s2.4', 1.2), [4, 10, 38], [14, 3.6, 32], 40],
+  [rel('s2.4', 2), [1, 13, 31], [13, 4.5, 23], 40],
+  [rel('s2.2'), [34, 7, 20], [20, 0, 4], 42],             // contorna por ré até boreste
+  [rel('s2.2', 0.389), [33.6, 0.6, 2], [26, -1, -24], 44],       // mergulha devagar pela linha d'água
+  [rel('s2.2', 0.833), [33, -0.6, -14], [26, -3, -32], 44],
+  [rel('s2.2', 1.33), [30, -4.5, -32], [16, -3, -44], 44],      // 2.2 túnel do propulsor de proa (parado)
+  [rel('s2.2', 2.5), [29, -6, -12], [22, -3.5, 0], 44],        // caixas de mar
+  [rel('s2.2', 3.444), [27, -6, 30], [14, -4, 44], 44],
+  [rel('s2.2', 4.333), [25, -4, 58], [12, -3, 48], 44],          // hélice e leme, mergulhador e ROV
+  [rel('s2.2', 4.833), [24.5, -0.2, 63], [10, 2, 44], 44],       // volta à superfície atrás da popa (fora d'água antes do mergulhador sair de cena)
+  [rel('s4.1', 0.3), [24, 0.6, 67], [8, 4, 44], 44],
   // Ato 4 · simultaneidade
-  [87.6, [-8, 14, 78], [-4, 10, 34], 42],
-  [89.6, [-44, 26, 64], [-6, 14, 30], 42],         // 4.1 içamento com área isolada
-  [90.6, [6, 24, 58], [8, 4, 36], 40],             // 4.2 instalação com guias (do alto, por ré)
-  [92.8, [12, 21.5, 49.5], [6.5, 4, 34], 40],     // segura o verde do pouso
-  [93.8, [9, 15, 39], [1.5, 5.5, 23], 40],         // 4.3 desce por ré e vira para o cais: reach stacker e módulo sobre a borda falsa
-  [95.2, [12, 10, 31], [0, 5.5, 20], 40],
-  [96.3, [11.5, 8.6, 28], [5, 4.2, 20.5], 40],     // pouso do módulo no convés
-  [97.2, [-0.2, 11, 16], [-7, 2.5, 2], 42],        // 4.4 empilhadeira chega ao costado com o palete (sobre a beira do cais, por cima da lança)
-  [98.8, [-1.2, 7.5, 8.5], [-6.5, 2.4, 2], 40],
-  [100.4, [-9, 17, 41], [6, 3, 8], 42],            // clímax: sobe pelo cais passando sob a lança do guindaste de esteiras (as zonas acendem uma a uma)
-  [103.0, [-6, 52, 96], [8, 5, 4], 40],            // recua pelo sul: cais e navio lado a lado, zonas em fila
-  [105.6, [62, 78, 92], [4, 6, 2], 40],            // contorna a popa por cima da água
-  [108.0, [100, 92, 34], [2, 6, -2], 38],          // aérea pelo lado da água: navio de través, cais e estaleiro atrás
+  [rel('s4.1', 1.2), [-8, 14, 78], [-4, 10, 34], 42],
+  [rel('s4.1', 2.7), [-44, 26, 64], [-6, 14, 30], 42],         // 4.1 içamento com área isolada
+  [rel('s4.2', 0.6), [6, 24, 58], [8, 4, 36], 40],             // 4.2 instalação com guias (do alto, por ré)
+  [rel('s4.2', 2.8), [12, 21.5, 49.5], [6.5, 4, 34], 40],     // segura o verde do pouso
+  [rel('s4.3', 0.8), [9, 15, 39], [1.5, 5.5, 23], 40],         // 4.3 desce por ré e vira para o cais: reach stacker e módulo sobre a borda falsa
+  [rel('s4.3', 2.2), [12, 10, 31], [0, 5.5, 20], 40],
+  [rel('s4.4', 0.3), [11.5, 8.6, 28], [5, 4.2, 20.5], 40],     // pouso do módulo no convés
+  [rel('s4.4', 1.2), [-0.2, 11, 16], [-7, 2.5, 2], 42],        // 4.4 empilhadeira chega ao costado com o palete (sobre a beira do cais, por cima da lança)
+  [rel('s4.4', 2.8), [-1.2, 7.5, 8.5], [-6.5, 2.4, 2], 40],
+  [rel('climax', 1.33), [-9, 17, 41], [6, 3, 8], 42],            // clímax: sobe pelo cais passando sob a lança do guindaste de esteiras (as zonas acendem uma a uma)
+  [rel('climax', 3.8), [-6, 52, 96], [8, 5, 4], 40],            // recua pelo sul: cais e navio lado a lado, zonas em fila
+  [rel('climax', 6.27), [62, 78, 92], [4, 6, 2], 40],            // contorna a popa por cima da água
+  [rel('tide', 0.55), [100, 92, 34], [2, 6, -2], 38],          // aérea pelo lado da água: navio de través, cais e estaleiro atrás
   // Ato 5 · corte por forma (esfera → ponto do ensaio) em 1:48; até 1:59 a câmera anda com o navio (rideShip)
-  AIM(108.0, [-40.42, 4.38, -8.84], NDT_AT.crack, 24),          // 5.1 macro: yoke na solda do 1.1, partículas convergem para a trinca
-  AIM(109.7, [-40.39, 4.36, -8.95], NDT_AT.crack, 20),
-  AIM(109.7, [-39.2, 4.38, -8.55], NDT_AT.screen, 14),          // corte por forma: linha da trinca → linha de base do ultrassom
-  AIM(110.1, [-39.2, 4.46, -8.45], NDT_AT.screen, 16),          // o eco da falha sobe quando a sonda chega à trinca
-  AIM(110.75, [-39.9, 7.1, -7.85], [-39.85, 3.7, -9.15], 26),   // sobe no corredor de bombordo: tela, cabo, sonda na solda e o yoke na trinca
-  AIM(111.45, [-34, 8.6, -7.0], [-26, 4.5, -4.0], 30),          // por cima dos contêineres, virando para o guindaste de ré
-  AIM(112.05, [-24.5, 8.2, -3.5], [-15.8, 5.0, 4.6], 24),       // 5.2 teste de carga: bolsa d'água no gancho, área isolada
-  AIM(113.6, [-23.0, 7.6, -2.4], [-15.8, 5.05, 4.6], 24),
-  AIM(114.4, [-26.45, 5.35, -8.4], NDT_AT.gauge, 24),           // 5.3 calibração (macro, pelo corredor de bombordo)
-  AIM(115.6, [-26.4, 5.13, -8.2], NDT_AT.gauge, 20),          // acima do cabeço de amarração de ré (convés + 0,85 m)
-  AIM(117.0, [-14.5, 12.8, -13.5], [-7.6, 11.0, -5.4], 36),     // 5.4 baleeira e turco (por fora do costado de bombordo)
-  AIM(118.8, [-13.2, 12.4, -12.3], [-7.7, 11.0, -5.2], 34),
-  [120.6, [40, 26, 110], [14, 6, 0], 40],          // selos (mundo claro por cima); a câmera vai para a partida
-  [124.0, [80, 20, 112], [16, 6, -4], 40],
-  [128.0, [96, 16, 86], [34, 6, -18], 40],
-  [135.0, [112, 14, 52], [40, 8, -40], 38],        // o navio sai ao entardecer
+  AIM(rel('tide', 0.55), [-40.42, 4.38, -8.84], NDT_AT.crack, 24),          // 5.1 macro: yoke na solda do 1.1, partículas convergem para a trinca
+  AIM(NDT_CUT, [-40.39, 4.36, -8.95], NDT_AT.crack, 20),
+  AIM(NDT_CUT, [-39.2, 4.38, -8.55], NDT_AT.screen, 14),          // corte por forma: linha da trinca → linha de base do ultrassom
+  AIM(rel('s5.1', 3.365), [-39.2, 4.46, -8.45], NDT_AT.screen, 16),          // o eco da falha sobe quando a sonda chega à trinca
+  AIM(rel('s5.1', 4.546), [-39.9, 7.1, -7.85], [-39.85, 3.7, -9.15], 26),   // sobe no corredor de bombordo: tela, cabo, sonda na solda e o yoke na trinca
+  AIM(rel('s5.2', 0.45), [-34, 8.6, -7.0], [-26, 4.5, -4.0], 30),          // por cima dos contêineres, virando para o guindaste de ré
+  AIM(rel('s5.2', 1.05), [-24.5, 8.2, -3.5], [-15.8, 5.0, 4.6], 24),       // 5.2 teste de carga: bolsa d'água no gancho, área isolada
+  AIM(rel('s5.2', 2.6), [-23.0, 7.6, -2.4], [-15.8, 5.05, 4.6], 24),
+  AIM(rel('s5.3', 0.25), [-22.8, 7.55, -2.3], [-15.8, 5.05, 4.6], 24),        // Eclipse: corte para a calibração
+  AIM(rel('s5.3', 0.25), [-26.48, 5.4, -8.42], NDT_AT.gauge, 24),
+  AIM(rel('s5.3', 0.7), [-26.45, 5.35, -8.4], NDT_AT.gauge, 24),           // 5.3 calibração (macro, pelo corredor de bombordo)
+  AIM(rel('s5.3', 2.8), [-26.4, 5.13, -8.2], NDT_AT.gauge, 20),          // acima do cabeço de amarração de ré (convés + 0,85 m)
+  AIM(rel('s5.4', 0.25), [-26.38, 5.1, -8.18], NDT_AT.gauge, 20),            // Eclipse: corte para a salvatagem
+  AIM(rel('s5.4', 0.25), [-14.9, 12.9, -13.9], [-7.6, 11.0, -5.4], 36),
+  AIM(rel('s5.4', 1.333), [-14.5, 12.8, -13.5], [-7.6, 11.0, -5.4], 36),     // 5.4 baleeira e turco (por fora do costado de bombordo)
+  AIM(rel('s5.4', 3.733), [-13.2, 12.4, -12.3], [-7.7, 11.0, -5.2], 34),
+  [rel('dossier', 1.12), [40, 26, 110], [14, 6, 0], 40],          // selos (mundo claro por cima); a câmera vai para a partida
+  [rel('undock'), [80, 20, 112], [16, 6, -4], 40],
+  [rel('depart', 2.733), [96, 16, 86], [34, 6, -18], 40],
+  [rel('sign', 4.4), [112, 14, 52], [40, 8, -40], 38],        // o navio sai ao entardecer
 ];
 // segmentos contínuos: um corte é um tempo repetido em duas chaves seguidas
 const SEGS = (() => { const out = [[]]; CAM.forEach((k, i) => { if (i && k[0] === CAM[i - 1][0]) out.push([]); out[out.length - 1].push(k); }); return out; })();
@@ -458,7 +467,7 @@ function camAt(t) {
 }
 
 // ---------- navio: chega pelo sul rumo norte, para no través do cais, desliza de lado; sai ao entardecer ----------
-const LANE_X = 42, ARRIVE = [2, 16], SLIDE = [16, 20], UNMOOR = [124, 127.5];
+const LANE_X = 42, ARRIVE = [rel('sonar', 0.75), rel('surface', 3.33)], SLIDE = [rel('surface', 3.33), rel('boom')], UNMOOR = [rel('undock'), rel('depart', 2.02)];
 function shipAt(t) {
   let x = BERTH.x, z = BERTH.z, v = 0;
   if (t < SLIDE[0]) {
@@ -470,19 +479,19 @@ function shipAt(t) {
     x = lerp(BERTH.x, LANE_X - 2, smoother(range(t, UNMOOR[0], UNMOOR[1])));
     const d = Math.max(0, t - (UNMOOR[1] - 0.5)); z = -0.6 * d * d; v = Math.min(1, d / 6);
   }
-  const moored = smooth(range(t, 19.4, 20)) * (1 - smooth(range(t, 123.4, 124)));
+  const moored = smooth(range(t, rel('dock', 6.67), rel('boom'))) * (1 - smooth(range(t, rel('dossier', 3.08), rel('undock'))));
   return { x, z, ry: BERTH.ry, moored, v };
 }
 // rebocador: encosta a boreste e empurra o navio para o cais; na saída, puxa por boreste
 function tugAt(t, ship) {
-  const active = win(t, 13, 14.5, 21, 23) + win(t, 121, 122.5, 130, 132);
-  if (t < 60) {
-    const k = smoother(range(t, 13, 15.6));                              // chega do sudeste e encosta a 2/3 da popa
+  const active = win(t, rel('under-open', 5.83), rel('surface', 0.83), rel('boom', 1), rel('boom', 3)) + win(t, rel('dossier', 1.4), rel('dossier', 2.45), rel('sign'), rel('sign', 1.76));
+  if (t < rel('section')) {
+    const k = smoother(range(t, rel('under-open', 5.83), rel('surface', 2)));                              // chega do sudeste e encosta a 2/3 da popa
     const x = ship.x + SHIP.beam / 2 + 12.6 + lerp(26, 0, k), z = ship.z + lerp(70, 18, k);
-    const back = smoother(range(t, 20.2, 22.6));
+    const back = smoother(range(t, rel('boom', 0.2), rel('boom', 2.6)));
     return { x: x + back * 30, z: z + back * 20, ry: Math.PI, active };   // proa para o casco (oeste)
   }
-  const k = smoother(range(t, 121, 123.6));
+  const k = smoother(range(t, rel('dossier', 1.4), rel('dossier', 3.22)));
   return { x: ship.x + SHIP.beam / 2 + lerp(60, 26, k), z: ship.z + 20, ry: 0, active };   // à frente, puxando para leste
 }
 
@@ -496,17 +505,17 @@ const climaxLevel = (t, code) => { const z = zoneOf(code); return z ? win(t, z.t
 const climaxSafety = (t, code) => { const z = zoneOf(code); return z ? win(t, z.t - 0.6, z.t, CLX.t1, CLX.t1 + 0.6) : 0; };
 
 function flowsAt(t) {
-  const off = (t0) => win(t, t0, t0 + 1.2, 35.4, 36.6);
-  const clx = win(t, 99.4, 100.6, 107.2, 108);
-  return { diesel: off(20.2), water: Math.max(off(24.2), clx), power: Math.max(off(27.2), clx), waste: Math.max(off(31.2), clx) };
+  const off = (t0) => win(t, t0, t0 + 1.2, rel('s3.3', 5.28), rel('section', 0.45));
+  const clx = win(t, rel('climax', 0.38), rel('climax', 1.52), rel('climax', 7.79), rel('tide', 0.55));
+  return { diesel: off(rel('s3.1', 0.2)), water: Math.max(off(rel('s3.2', 0.2)), clx), power: Math.max(off(rel('s3.4', 0.2)), clx), waste: Math.max(off(rel('s3.3', 0.2)), clx) };
 }
 
 // ---------- costado (2.3 e 2.1): frentes em x local do navio (popa −49 → proa +44) ----------
 // ferrugem onde x > treat; primer onde paint < x < treat; pintura nova onde x < paint. Cada frente cruza o navio rápido fora do
 // enquadramento e anda devagar (no passo do pintor na plataforma) no trecho que a câmera mostra.
 const easeOut = u => 1 - (1 - clamp01(u)) ** 2, easeIn = u => clamp01(u) ** 2;
-export const COAT = { treat: { fast0: [68.5, 69.0], slow: [69.0, 70.6], fast1: [70.6, 71.0], x: [12, 15] },
-                      paint: { fast0: [71.0, 71.6], slow: [71.6, 73.6], fast1: [73.6, 74.0], x: [15.5, 19.5] }, hull: [-50, 50] };
+export const COAT = { treat: { fast0: [rel('s2.3', 0.5), rel('s2.3', 1)], slow: [rel('s2.3', 1), rel('s2.3', 2.6)], fast1: [rel('s2.3', 2.6), rel('s2.1')], x: [12, 15] },
+                      paint: { fast0: [rel('s2.1'), rel('s2.1', 0.6)], slow: [rel('s2.1', 0.6), rel('s2.1', 2.6)], fast1: [rel('s2.1', 2.6), rel('s2.4')], x: [15.5, 19.5] }, hull: [-50, 50] };
 function frontAt(t, F) {
   const [h0, h1] = COAT.hull;
   if (t < F.fast0[0]) return -1e4;
@@ -520,13 +529,13 @@ export const hullCoatAt = (t) => ({ treat: frontAt(t, COAT.treat), paint: frontA
 // ---------- 5.1–5.4 inspeções e ensaios (ndt.js) ----------
 export const INSPECT = {
   at: NDT_AT,
-  show: [107.0, 121.0],                                    // peças do ato 5 no convés (fora disso nada é desenhado)
-  ride: [108.0, 118.8, 119.6],                             // a câmera anda com o navio (macros sem tremer com o balanço)
-  pm: { conv: [108.25, 109.45] },                          // partículas magnéticas convergem para a trinca
-  ut: { cut: CUTS.find(c => c > 109 && c < 110.2), scan: [109.75, 110.45], flaw: [0.5, 0.86] },   // sonda anda pela solda; eco sobe na trinca
-  load: { fill: [111.6, 113.2], hold: [113.2, 113.45] },   // bolsa d'água enche; carga mantida
-  gauge: { pump: [114.15, 114.55], step: 114.3, target: 0.625, zeta: 0.35, omega: 14, ok: [115.25, 115.5] },
-  davit: { scan: [116.3, 117.95], ok: [118.0, 118.3] },
+  show: [rel('climax', 7.6), rel('dossier', 1.4)],                                    // peças do ato 5 no convés (fora disso nada é desenhado)
+  ride: [rel('tide', 0.55), rel('s5.4', 3.73), rel('dossier', 0.42)],                             // a câmera anda com o navio (macros sem tremer com o balanço)
+  pm: { conv: [rel('s5.1'), rel('s5.1', 2.18)] },                          // partículas magnéticas convergem para a trinca
+  ut: { cut: NDT_CUT, scan: [rel('s5.1', 2.91), rel('s5.1', 4.18)], flaw: [0.5, 0.86] },   // sonda anda pela solda; eco sobe na trinca
+  load: { fill: [rel('s5.2', 0.6), rel('s5.2', 2.2)], hold: [rel('s5.2', 2.2), rel('s5.2', 2.45)] },   // bolsa d'água enche; carga mantida
+  gauge: { pump: [rel('s5.3', 0.26), rel('s5.3', 0.96)], step: rel('s5.3', 0.53), target: 0.625, zeta: 0.35, omega: 14, ok: [rel('s5.3', 2.19), rel('s5.3', 2.63)] },
+  davit: { scan: [rel('s5.4', 0.4), rel('s5.4', 2.6)], ok: [rel('s5.4', 2.67), rel('s5.4', 3.07)] },
 };
 export function inspectAt(t) {
   const P = INSPECT, sm = (a) => smoother(range(t, a[0], a[1]));
@@ -549,32 +558,34 @@ export function stateAt(t) {
   const bob = { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) };
   const cam = camAt(t), R = INSPECT.ride, ride = t >= R[0] && t < R[2] ? 1 - smooth(range(t, R[1], R[2])) : 0;
   if (ride > 0) for (const k of ['pos', 'target']) { const q = rideShip(cam[k], ship, bob); cam[k] = cam[k].map((v, i) => lerp(v, q[i], ride)); }
-  const xray = win(t, 37, 39.6, 67.4, 69), sweepX = t < 36.2 ? -1e4 : t > 39.8 ? 1e4 : lerp(-70, 70, smoother(range(t, 36.2, 39.8)));
+  const SW = [rel('section', 0.15), rel('section', 2.85)];   // varredura do corte de seção
+  const xray = win(t, rel('section', 0.75), rel('section', 2.7), rel('s6.4', 2.4), rel('s2.3', 1)), sweepX = t < SW[0] ? -1e4 : t > SW[1] ? 1e4 : lerp(-70, 70, smoother(range(t, ...SW)));
   const svc = {}, safety = {};
   for (const b of SERVICES) {
     svc[b.code] = Math.max(beatLevel(t, b), climaxLevel(t, b.code));
     if (RISKY.includes(b.code)) safety[b.code] = Math.max(safetyLevel(t, b), climaxSafety(t, b.code));
   }
-  safety['3.1'] = Math.max(safety['3.1'], win(t, 19.6, 20.2, 36.6, 37.2));   // contenção e kit de emergência enquanto o diesel flui
-  safety['4.1'] = Math.max(safety['4.1'], win(t, 83.6, 84.2, 92.4, 93.0));    // área isolada enquanto o guincho está suspenso
-  safety['4.3'] = Math.max(safety['4.3'], win(t, 91.8, 92.4, 96.8, 97.4));    // área de operação da reach stacker
-  const thrusters = win(t, 15.4, 16, 19.6, 20.2) + smooth(range(t, 123.6, 124.2));
+  safety['3.1'] = Math.max(safety['3.1'], win(t, rel('s3.1', -0.4), rel('s3.1', 0.2), rel('section', 0.45), rel('section', 0.9)));   // contenção e kit de emergência enquanto o diesel flui
+  safety['4.1'] = Math.max(safety['4.1'], win(t, rel('s2.2', 3.67), rel('s2.2', 4), rel('s4.2', 2.4), rel('s4.3')));    // área isolada enquanto o guincho está suspenso
+  safety['4.3'] = Math.max(safety['4.3'], win(t, rel('s4.2', 1.8), rel('s4.2', 2.4), rel('s4.4', 0.8), rel('s4.4', 1.4)));    // área de operação da reach stacker
+  const thrusters = win(t, rel('surface', 2.33), rel('surface', 3.33), rel('dock', 7.11), rel('boom', 0.2)) + smooth(range(t, rel('dossier', 3.22), rel('undock', 0.29)));
   return {
-    t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 5,
+    t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 8,
     cam,
     ship, tug, crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
     bob,
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)
-    xray, neon: win(t, 36.2, 36.8, 39.4, 40.6),                         // brilho do wireframe durante a varredura
+    xray, neon: win(t, SW[0], rel('section', 0.6), rel('section', 2.55), rel('s1.1', 0.45)),                         // brilho do wireframe durante a varredura
     sweepX, sweepDir: [0, 0, -1],                                       // a varredura anda da popa para a proa
     // corte do casco (só no navio): real onde d·p >= hullCut, raio-X onde d·p <= hullCut; na volta (1:07,4–1:09) o real
     // reaparece da proa para a popa, e fora do raio-X o corte fica longe (o navio pode sair do berço sem ser cortado)
-    hullCut: t < 36.2 ? -1e4 : t <= 39.8 ? sweepX : xray > 0.0005 ? lerp(-70, 70, xray) : -1e4,
-    dusk: smoother(range(t, 119, 129)), dawn: 1 - smooth(range(t, 24, 40)),
+    hullCut: t < SW[0] ? -1e4 : t <= SW[1] ? sweepX : xray > 0.0005 ? lerp(-70, 70, xray) : -1e4,
+    dusk: smoother(range(t, rel('dossier'), rel('depart', 4.17))), dawn: 1 - smooth(range(t, rel('s3.2'), rel('s1.1'))),
     hullCoat: hullCoatAt(t),
     flows, svc, safety, thrusters, inspect: inspectAt(t),
-    climax: win(t, 99, 100.2, 107.4, 108.4), seals: win(t, 119, 119.6, 123.6, 124.4), sign: smooth(range(t, 130, 131)),
+    climax: win(t, rel('climax'), rel('climax', 1.14), rel('climax', 7.98), rel('s5.1', 0.28)),
+    seals: win(t, rel('dossier'), rel('dossier', 0.42), rel('dossier', 3.22), rel('undock', 0.57)), sign: smooth(range(t, rel('sign'), rel('sign', 0.88))),
   };
 }
 export { arcPath, poseOn, timedPath, trapezoid };

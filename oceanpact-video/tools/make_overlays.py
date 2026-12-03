@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # python3 tools/make_overlays.py — motion graphics HyperFrames do vídeo (spec §5 Tipografia/Movimento, §6 Roteiro).
 # Lê hf/assets/timeline.json (beats e textos, de timeline.js) e hf/assets/tracks.json (pontos 3D projetados) e escreve:
-#   • hf/index.html — raiz de 135 s: a camada 3D (assets/world.mp4, Task 16), uma composição por momento e a trilha
-#     (assets/audio/trilha.wav, tools/make_audio.py);
-#   • hf/compositions/*.html — abertura (faísca → símbolo → linha d'água), frases-tese palavra por palavra, corte por
-#     forma de 1:48 (esfera de zona → ponto do ensaio), mundo claro dos selos, pilares e cortina com a assinatura;
+#   • hf/index.html — raiz com a duração de timeline.json (v2: 145 s): a camada 3D (assets/world.mp4), uma composição por
+#     momento e a trilha (assets/audio/trilha.wav, tools/make_audio.py);
+#   • hf/compositions/*.html — abertura (faísca → símbolo → linha d'água), frases-tese palavra por palavra, pilares e
+#     cortina com a assinatura (o corte por forma de 1:48 e o mundo dos selos ficam desligados até as Tasks 18 e 19);
 #   • hf/assets/brand/stripes/s*.png — as faixas do símbolo OceanPact separadas (para esticarem uma a uma);
 #   • em hf/assets/timeline.json: titles (palavras e tempos), reserved (áreas dos títulos, que o HUD evita),
-#     motionEvents (cada entrada de palavra, selo, cortina etc., para o áudio da Task 15) e cut108.
+#     motionEvents (cada entrada de palavra, selo, cortina etc., para o áudio).
 # Tudo é função do tempo da timeline (render paralelo e determinístico): nada de relógio, aleatório ou rede.
 import json, math
 from collections import deque
@@ -94,12 +94,20 @@ def lines_for(words, size, maxw, upper=False, track=0.0, weight=300):
 def js(v): return json.dumps(v, ensure_ascii=False)
 def r3(v): return round(v, 3)
 
+# tempos do roteiro (timeline.json, carregado em main): rel(id, dt) = início do beat + dt, como em timeline.js
+BEATS = {}
+def rel(bid, dt=0.0):
+    if bid not in BEATS: raise KeyError(f'beat desconhecido: {bid}')
+    return round(BEATS[bid]['t0'] + dt, 3)
+def DUR(): return BEATS['__duration']
+
 class TL:
     """Monta o script GSAP de uma composição: fromTo sempre; só a primeira animação de cada alvo aplica o estado inicial."""
-    def __init__(self, t0):
-        self.t0, self.lines, self.seen = t0, [], set()
+    def __init__(self, t0, k=1.0):
+        self.t0, self.k, self.lines, self.seen = t0, k, [], set()   # k: escala de tempo (at e dur multiplicados por k)
     def ft(self, sel, a, b, at, dur, ease='power2.out', **kw):
         first = sel not in self.seen; self.seen.add(sel)
+        at, dur = at * self.k, dur * self.k
         to = dict(b, duration=r3(dur), ease=ease, **kw)
         if not first: to['immediateRender'] = False
         self.lines.append(f'tl.fromTo({js(sel)}, {js(a)}, {js(to)}, {r3(at - self.t0)});')
@@ -171,18 +179,19 @@ def stripes():
     return boxes, (xs0, ys0, xs1 - xs0, ys1 - ys0)
 
 # =====================================================================================================================
-# Abertura (0:00–0:08): faísca desce e acende → abre no símbolo → as faixas esticam e viram a linha d'água → a linha se
-# abre e revela o 3D (já debaixo d'água): match cut por forma em 0:08.
+# Abertura: faísca desce e acende → abre no símbolo → as faixas esticam e viram a linha d'água → a linha se abre e revela
+# o 3D (já debaixo d'água). Desenhada em 8 s e comprimida para caber antes de `under-open` (v2: 3 s; refeita na Task 17).
 # =====================================================================================================================
 LINE_Y = 540
 def make_open():
-    cid, t0, t1 = 'open', 0.0, 8.7
+    K = rel('under-open') / 8.0                      # escala de tempo da abertura (os tempos abaixo são da versão de 8 s)
+    cid, t0, t1 = 'open', 0.0, r3(8.7 * K)
     boxes, (bx, by, bw, bh) = stripes()
     S = 0.86                                         # escala do símbolo na tela
     cx, cy = 960, 520                                # centro do símbolo
     ox, oy = cx - bw * S / 2, cy - bh * S / 2
     SPX, SPY = 960, 515                              # onde a faísca pousa e acende (centro do símbolo)
-    tl = TL(t0)
+    tl = TL(t0, K)
     stripes_html = []
     order = sorted(range(len(boxes)), key=lambda i: (boxes[i][1] + boxes[i][3] / 2 - (bx + bw / 2)) ** 2 + (boxes[i][2] + boxes[i][4] / 2 - (by + bh / 2)) ** 2)
     for i, (f, x0, y0, ww, hh) in enumerate(boxes):
@@ -217,7 +226,7 @@ def make_open():
     tl.ft('#op-bot', {'y': 0}, {'y': H - LINE_Y + 20}, 7.6, 0.8, 'power3.inOut')
     tl.ft('#op-line', {'scaleY': 1, 'opacity': 1}, {'scaleY': 6, 'opacity': 0}, 7.72, 0.5, 'power2.out')
     tl.ft('#op-grain', {'x': 0, 'y': 0}, {'x': -36, 'y': 22}, 0, 8.6, 'steps(103)')
-    for t, k in ((0.45, 'spark'), (2.95, 'ignite'), (4.05, 'symbol'), (6.15, 'stretch'), (6.55, 'line'), (7.6, 'reveal')): ev(t, k, cid)
+    for t, k in ((0.45, 'spark'), (2.95, 'ignite'), (4.05, 'symbol'), (6.15, 'stretch'), (6.55, 'line'), (7.6, 'reveal')): ev(r3(t * K), k, cid)
     css = f'''#op-black {{ position: absolute; inset: 0; }}
     .op-pan {{ position: absolute; left: 0; width: {W}px; background: #020a0d; overflow: hidden; }}
     #op-top {{ top: 0; height: {LINE_Y}px; }}
@@ -266,11 +275,13 @@ def make_open():
 # Frases-tese sobre o 3D: palavra por palavra (desfoque → nítido), uma palavra em Instrument Serif itálico, escurecimento
 # suave atrás do texto (legibilidade sobre o 3D claro do amanhecer). Saída palavra por palavra, mais curta que a entrada.
 # =====================================================================================================================
-PHRASE = {   # beat → composição, janela (s) e posição; janelas pelos quadros do 3D (o texto entra quando o plano assenta)
-    'under-open': {'cid': 't-under', 'win': (8.3, 13.95), 'cy': 520, 'scrim': 'center'},
-    'yard': {'cid': 't-yard', 'win': (16.75, 19.92), 'cy': 870, 'scrim': 'bottom'},
-    'xray-in': {'cid': 't-xray', 'win': (36.55, 39.85), 'cy': 905, 'scrim': 'bottom'},
-    'climax': {'cid': 't-climax', 'win': (103.1, 107.25), 'cy': 905, 'scrim': 'bottom'},
+PHRASE = {   # beat → composição, janela ((beat, dt), (beat, dt)) e posição; o texto entra quando o plano assenta
+    'under-open': {'cid': 't-under', 'win': (('under-open', 0.3), ('surface', -0.4)), 'cy': 520, 'scrim': 'center'},
+    'dock': {'cid': 't-dock', 'win': (('dock', 1.0), ('dock', 7.4)), 'cy': 870, 'scrim': 'bottom'},
+    'boom': {'cid': 't-boom', 'win': (('boom', 1.5), ('boom', 8.5)), 'cy': 870, 'scrim': 'bottom'},
+    'section': {'cid': 't-section', 'win': (('section', 0.3), ('s1.1', 0.15)), 'cy': 905, 'scrim': 'bottom'},
+    'climax': {'cid': 't-climax', 'win': (('climax', 3.0), ('climax', 7.84)), 'cy': 905, 'scrim': 'bottom'},
+    'dossier': {'cid': 't-dossier', 'win': (('dossier', 0.2), ('undock', 0.15)), 'cy': 905, 'scrim': 'bottom'},
 }
 SIZE, EMS = 64, 1.18
 def phrase_css(color=ICE, size=SIZE, weight=300):
@@ -298,7 +309,7 @@ def text_block(pid, words, cy, size=SIZE, maxw=1340):
     return f'<div class="ph-txt" style="top:{top:.1f}px">{"".join(html)}</div>', rect
 
 def make_phrase(beat):
-    P = PHRASE[beat['id']]; cid = P['cid']; a, b = P['win']
+    P = PHRASE[beat['id']]; cid = P['cid']; a, b = (rel(*w) for w in P['win'])
     parts = parse(beat['text']); sch = schedule(parts, a, b)
     t0 = r3(sch[0]['t_in'] - 0.1); t1 = r3(sch[-1]['t_out'] + 0.05)
     tl = TL(t0); body = []
@@ -455,12 +466,13 @@ def make_seals(beat, tracks):
 def make_pillars(beat):
     cid = 'pillars'
     words = parse(beat['text'])[0]
-    ts = [r3(124.9 + 0.45 * i) for i in range(len(words))]
-    tex, tout = 129.62, 129.88
-    t0, t1 = 124.75, 129.95
+    D = rel('depart') - 124.75                       # desenhados para 124,75 s; deslocados para o beat depart
+    ts = [r3(124.9 + D + 0.45 * i) for i in range(len(words))]
+    tex, tout = r3(129.62 + D), r3(129.88 + D)
+    t0, t1 = r3(124.75 + D), r3(129.95 + D)
     tl = TL(t0)
     size, track = 34, 0.2
-    tl.ft('#pl-sc', {'opacity': 0}, {'opacity': 1}, 124.8, 0.8, 'power2.out')
+    tl.ft('#pl-sc', {'opacity': 0}, {'opacity': 1}, 124.8 + D, 0.8, 'power2.out')
     tl.ft('#pl-sc', {'opacity': 1}, {'opacity': 0}, tex, tout - tex, 'power2.in')
     spans = []
     for i, (w, t) in enumerate(zip(words, ts)):
@@ -504,10 +516,11 @@ def bezier_len(p0, c1, c2, p1, n=200):
 
 def make_endcard(beat):
     cid = 'endcard'
-    t0, t1 = 129.78, 135.0
+    D, END = rel('sign') - 129.8, DUR()              # desenhada para 129,8 s; deslocada para o beat sign (cartela até o fim)
+    t0, t1 = r3(129.78 + D), END
     tl = TL(t0)
     ribbons = []
-    for i, (d, col, sw, ts) in enumerate([(-470, '#0b5b79', 600, 129.8), (0, PETROLEO, 640, 129.95), (470, DEEP, 700, 130.1)]):
+    for i, (d, col, sw, ts) in enumerate([(-470, '#0b5b79', 600, 129.8 + D), (0, PETROLEO, 640, 129.95 + D), (470, DEEP, 700, 130.1 + D)]):
         a, c1, c2, m = [-420, 1320 + d], [260, 1240 + d], [520, 600 + d], [960, 560 + d]
         c3 = [2 * m[0] - c2[0], 2 * m[1] - c2[1]]; c4, b = [1660, -100 + d], [2360, -240 + d]
         L = bezier_len(a, c1, c2, m) + bezier_len(m, c3, c4, b)
@@ -515,20 +528,20 @@ def make_endcard(beat):
         ribbons.append(f'<path id="ec-r{i}" d="{path}" stroke="{col}" stroke-width="{sw}" stroke-dasharray="{L:.0f}" stroke-dashoffset="{L:.0f}"/>')
         tl.ft(f'#ec-r{i}', {'strokeDashoffset': round(L)}, {'strokeDashoffset': 0}, ts, 0.85, 'power2.inOut')
         ev(ts, 'curtain', f'faixa{i + 1}')
-    tl.ft('#ec-fill', {'opacity': 0}, {'opacity': 1}, 130.72, 0.25, 'power1.inOut')
+    tl.ft('#ec-fill', {'opacity': 0}, {'opacity': 1}, 130.72 + D, 0.25, 'power1.inOut')
     tl.ft('#ec-logo', {'opacity': 0, 'clipPath': 'inset(0% 100% 0% 0%)', 'filter': 'blur(8px)', 'scale': 0.965},
-          {'opacity': 1, 'clipPath': 'inset(0% 0% 0% 0%)', 'filter': 'blur(0px)', 'scale': 1}, 130.65, 1.0, 'power3.out')
-    ev(130.65, 'logo', cid)
-    tl.ft('#ec-rule', {'scaleX': 0}, {'scaleX': 1}, 131.25, 0.5, 'expo.out')
+          {'opacity': 1, 'clipPath': 'inset(0% 0% 0% 0%)', 'filter': 'blur(0px)', 'scale': 1}, 130.65 + D, 1.0, 'power3.out')
+    ev(r3(130.65 + D), 'logo', cid)
+    tl.ft('#ec-rule', {'scaleX': 0}, {'scaleX': 1}, 131.25 + D, 0.5, 'expo.out')
     words = parse(beat['text'])[0]
-    s = schedule([words], 131.45, 135.0, final=True)[0]
+    s = schedule([words], 131.45 + D, END, final=True)[0]
     pid = 'ec-p'
     txt, _ = text_block(pid, s['words'], 700, size=36)
     words_in(tl, pid, s['words'], blur=8)
     for w in s['words']: ev(w['t'], 'word', beat['id'])
     TITLES.append({'id': beat['id'], 'beat': beat['id'], 'file': f'compositions/{cid}.html', 'words': s['words'], 'word_dur': WD,
-                   't_in': s['t_in'], 't_out': 135.0, 'rect': [0, 0, W, H]})
-    RESERVED.append({'id': beat['id'], 't0': 129.8, 't1': 135.0, 'rect': [0, 0, W, H]})
+                   't_in': s['t_in'], 't_out': END, 'rect': [0, 0, W, H]})
+    RESERVED.append({'id': beat['id'], 't0': r3(129.8 + D), 't1': END, 'rect': [0, 0, W, H]})
     LW = 780; LH = round(LW * 667 / 2000)
     css = f'''#ec-c {{ position: absolute; inset: 0; }}
     #ec-svg {{ position: absolute; inset: 0; }}
@@ -553,16 +566,19 @@ def main():
     T = json.loads(tlj.read_text())
     TR = json.loads((HF / 'assets' / 'tracks.json').read_text())
     beats = {b['id']: b for b in T['beats']}
+    BEATS.clear(); BEATS.update(beats); BEATS['__duration'] = T['duration']
     comps = [make_open()]
     for bid in PHRASE: comps.append(make_phrase(beats[bid]))
-    cid, t0, t1, html, cut = make_cut(TR); comps.append((cid, t0, t1, html))
-    comps.append(make_seals(beats['seals'], TR))
+    # v2: o corte por forma de 1:48 (make_cut) e o mundo dos selos (make_seals) ficam desligados até as Tasks 18 e 19,
+    # que os refazem como Maré/Eclipse e dossiê; as funções continuam aqui como referência
     comps.append(make_pillars(beats['depart']))
     comps.append(make_endcard(beats['sign']))
     (HF / 'compositions').mkdir(exist_ok=True)
     for cid, _, _, html in comps: (HF / 'compositions' / f'{cid}.html').write_text(html)
+    for old in (HF / 'compositions').glob('*.html'):   # composições de versões anteriores (geradas) saem
+        if old.stem not in {c[0] for c in comps}: old.unlink()
     # raiz: camada 3D + composições (pintura por z-index; faixas do Studio sem sobreposição dentro de cada uma)
-    Z = {'cut108': 5, 't-under': 6, 't-yard': 6, 't-xray': 6, 't-climax': 6, 'seals': 7, 'pillars': 8, 'endcard': 9, 'open': 10}
+    Z = {'cut108': 5, 't-under': 6, 't-dock': 6, 't-boom': 6, 't-section': 6, 't-climax': 6, 't-dossier': 6, 'seals': 7, 'pillars': 8, 'endcard': 9, 'open': 10}
     lanes, hosts = [], []
     for cid, t0, t1, _ in sorted(comps, key=lambda c: c[1]):
         lane = next((i for i, end in enumerate(lanes) if end <= t0), None)
@@ -602,7 +618,7 @@ def main():
     T['titles'] = sorted(TITLES, key=lambda t: t['t_in'])
     T['reserved'] = sorted(RESERVED, key=lambda z: z['t0'])
     T['motionEvents'] = sorted(EVENTS, key=lambda e: (e['t'], e['kind']))
-    T['cut108'] = cut
+    T.pop('cut108', None)
     # inteiros como inteiros (466, não 466.0): o mesmo formato do export_timeline.mjs, para o arquivo não oscilar entre os dois
     ints = lambda v: {k: ints(x) for k, x in v.items()} if isinstance(v, dict) else [ints(x) for x in v] if isinstance(v, list) else int(v) if isinstance(v, float) and v.is_integer() else v
     tlj.write_text(json.dumps(ints(T), ensure_ascii=False, indent=2) + '\n')

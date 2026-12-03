@@ -3,7 +3,7 @@
 // gerado por tools/probe_collider.cjs). Entrar no casco só é permitido no raio-X (xray > 0,5).
 import fs from 'node:fs';
 import { stateAt, toShipLocal, boomSegment, QUAY, TUG_BOX, BUILDINGS, QUAY_GEAR, cargoAt, stackerAt, forkliftAt, shipToWorld, STACKER, CARGO, SHIP, SPOTS, INSPECT, rideShip } from '../hf/assets/world/director.js';
-import { DURATION } from '../hf/assets/world/timeline.js';
+import { DURATION, rel } from '../hf/assets/world/timeline.js';
 
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('PASS', msg); };
@@ -61,9 +61,9 @@ const inFrame = (cam, p, m = 0.92) => { const f = nrm(v3.sub(cam.target, cam.pos
 const Y0 = QUAY.topY, kit = [], unseen = [];
 const FOUND = shipToWorld(-32, SHIP.deckY + 0.44, 2);
 // (as passagens de câmera entre beats, 0,7–0,9 s, ficam fora das janelas)
-const SUBJECT = [[86.5, 90, '4.1 guincho', t => { const q = cargoAt(t).equip; return [q.x, q.y + 0.6, q.z]; }], [90.2, 92.8, '4.2 fundação', () => FOUND],
-  [93.6, 96.3, '4.3 módulo', t => { const b = stackerAt(t).box; return [b.x, b.y + 1.3, b.z]; }], [97.2, 99.2, '4.4 empilhadeira', t => { const f = forkliftAt(t); return [f.forks[0], Y0 + 0.8, f.forks[2]]; }]];
-for (let i = 78 * 30; i <= 104 * 30; i++) {
+const SUBJECT = [[rel('s4.1', 0.375), rel('s4.2'), '4.1 guincho', t => { const q = cargoAt(t).equip; return [q.x, q.y + 0.6, q.z]; }], [rel('s4.2', 0.2), rel('s4.2', 2.8), '4.2 fundação', () => FOUND],
+  [rel('s4.3', 0.6), rel('s4.4', 0.3), '4.3 módulo', t => { const b = stackerAt(t).box; return [b.x, b.y + 1.3, b.z]; }], [rel('s4.4', 1.2), rel('climax', 0.19), '4.4 empilhadeira', t => { const f = forkliftAt(t); return [f.forks[0], Y0 + 0.8, f.forks[2]]; }]];
+for (let i = Math.round(rel('s2.2') * 30); i <= Math.round(rel('climax', 4.75) * 30); i++) {
   const t = i / 30, s = stateAt(t), p = s.cam.pos, L = cargoAt(t).equip, st = stackerAt(t), f = forkliftAt(t);
   const c = Math.cos(st.ry), sn = Math.sin(st.ry), head = [st.spreader[0], st.spreader[1] + STACKER.hang, st.z], piv = [st.x + STACKER.pivot[0], Y0 + STACKER.pivot[1], st.z];
   const hit = inObb(p, [L.x, L.y + CARGO.equip.size[1] / 2, L.z], CARGO.equip.size.map(v => v / 2), L.ry) ? 'guincho'
@@ -74,19 +74,19 @@ for (let i = 78 * 30; i <= 104 * 30; i++) {
   const sub = SUBJECT.find(([a, b]) => t >= a && t <= b); if (sub && !inFrame(s.cam, sub[3](t))) unseen.push(`${t.toFixed(2)} (${sub[2]})`);
 }
 ok(kit.length === 0, `câmera fora das máquinas e cargas do ato 4 (${kit.length ? kit.length + ' amostras, a partir de ' + kit[0] : 'ok'})`);
-ok(unseen.length === 0, `assunto de cada beat do ato 4 no quadro (${unseen.length ? unseen.length + ' amostras, a partir de ' + unseen[0] + ' até ' + unseen[unseen.length - 1] : 'ok'})`);
+ok(unseen.length === 0, `assunto de cada beat do ato Simultaneidade no quadro (${unseen.length ? unseen.length + ' amostras, a partir de ' + unseen[0] + ' até ' + unseen[unseen.length - 1] : 'ok'})`);
 // 5.1–5.4: o ensaio de cada beat no quadro (câmera e ponto andam com o balanço do navio); 5.1 e 5.3 são macros (spec §Movimento)
-const SUB5 = INSPECT && rideShip ? [[108.1, INSPECT.ut.cut - 0.04, '5.1 trinca', SPOTS.ndt, 0.9], [INSPECT.ut.cut + 0.02, 110.1, '5.1 tela do ultrassom', SPOTS.utScreen, 1.4],
-  [111.9, 113.6, '5.2 célula de carga', SPOTS.loadTest, 30], [114.6, 115.6, '5.3 manômetro', SPOTS.gauge, 1.2], [117.0, 118.8, '5.4 turco', SPOTS.davit, 30]] : [];
+const SUB5 = INSPECT && rideShip ? [[rel('tide', 0.73), INSPECT.ut.cut - 0.04, '5.1 trinca', SPOTS.ndt, 0.9], [INSPECT.ut.cut + 0.02, rel('s5.1', 3.37), '5.1 tela do ultrassom', SPOTS.utScreen, 1.4],
+  [rel('s5.2', 0.9), rel('s5.2', 2.6), '5.2 célula de carga', SPOTS.loadTest, 30], [rel('s5.3', 1.05), rel('s5.3', 2.8), '5.3 manômetro', SPOTS.gauge, 1.2], [rel('s5.4', 1.33), rel('s5.4', 3.73), '5.4 turco', SPOTS.davit, 30]] : [];
 const unseen5 = [], far5 = [];
-for (let i = 108 * 30; i <= 119 * 30; i++) {
+for (let i = Math.round(rel('tide') * 30); i <= Math.round(rel('dossier') * 30); i++) {
   const t = i / 30, s = stateAt(t), sub = SUB5.find(([a, b]) => t >= a && t <= b); if (!sub) continue;
   const p = rideShip(sub[3], s.ship, s.bob);
   if (!inFrame(s.cam, p)) unseen5.push(`${t.toFixed(2)} (${sub[2]})`);
   if (Math.hypot(...v3.sub(p, s.cam.pos)) > sub[4]) far5.push(`${t.toFixed(2)} (${sub[2]} a ${Math.hypot(...v3.sub(p, s.cam.pos)).toFixed(2)} m)`);
 }
-ok(SUB5.length === 5 && unseen5.length === 0, `ensaio de cada beat do ato 5 no quadro (${unseen5.length ? unseen5.length + ' amostras, a partir de ' + unseen5[0] + ' até ' + unseen5[unseen5.length - 1] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
-ok(SUB5.length === 5 && far5.length === 0, `macros do ato 5: trinca a < 0,9 m, tela a < 1,4 m, manômetro a < 1,2 m (${far5.length ? far5.length + ' amostras, a partir de ' + far5[0] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
+ok(SUB5.length === 5 && unseen5.length === 0, `ensaio de cada beat do ato Prova no quadro (${unseen5.length ? unseen5.length + ' amostras, a partir de ' + unseen5[0] + ' até ' + unseen5[unseen5.length - 1] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
+ok(SUB5.length === 5 && far5.length === 0, `macros da Prova: trinca a < 0,9 m, tela a < 1,4 m, manômetro a < 1,2 m (${far5.length ? far5.length + ' amostras, a partir de ' + far5[0] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
 ok(hull.length === 0, `câmera fora do casco quando não há raio-X (${fmt(hull)})`);
 ok(under.length === 0, `câmera abaixo d’água só com under > 0,5 (${fmt(under)})`);
 ok(quay.length === 0, `câmera acima do cais (${fmt(quay)})`);

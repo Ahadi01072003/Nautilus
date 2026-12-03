@@ -13,7 +13,7 @@ import * as K from './kit.js';
 import * as fx from './fx.js';
 import { worker } from './equipment.js';
 import { SPOTS, BERTH, stateAt, shipToWorld } from './director.js';
-import { SERVICES } from './timeline.js';
+import { SERVICES, rel } from './timeline.js';
 
 export const FLOOR_Y = 0.4;                                   // piso de corte (acima da linha d'água com folga para o arfagem)
 const NEON = K.BRAND.neon, RED = 0xff2a1f, ACCENT = 0xff6a1a, ICE = 0xe8f6ff;
@@ -503,7 +503,7 @@ export function interior(tex = {}, opts = {}) {
       hydraulic: hFill > 0.05, rod: r3(rod), fire: r3(fFill), tank: tk2 > 0.5, slots: tk.slots, air: a > 0.3, fan: r3(fan), filter: r3(filter), sensors: lit, hmi: lit > 0, boxes };
   }
   update(stateAt(0));
-  const set = ({ t = 46 } = {}) => { update(stateAt(t)); root.visible = true; };   // model_shot: pose num instante, sempre visível
+  const set = ({ t = rel('s1.2', 2) } = {}) => { update(stateAt(t)); root.visible = true; };   // model_shot: pose num instante, sempre visível
   // âncoras do HUD em coordenadas do mundo (navio no berço; a arfagem de 4 cm não pesa no rótulo)
   // obstáculos para a câmera (teste): caixas na pose atual, no espaço do navio — sistemas, prumada e cada peça dos hidrantes
   const inv = new THREE.Matrix4(), bb = new THREE.Box3();
