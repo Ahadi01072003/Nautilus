@@ -8,10 +8,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FR="$1"; FPS="$2"; OUT="$3"; Q="${4:-looks}"
 [ -n "${SKIP_WORLD:-}" ] || ffmpeg -y -loglevel error -framerate "$FPS" -i "$FR/f%05d.jpg" -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p -r "$FPS" "$ROOT/hf/assets/world.mp4"
 ffprobe -v error -show_entries format=duration -of csv=p=0 "$ROOT/hf/assets/world.mp4"
-# o index-3d.html (harness do 3D) não pode ser descoberto como segunda raiz durante a montagem
-mv "$ROOT/hf/index-3d.html" "$ROOT/index-3d.html.hold"
-trap 'mv "$ROOT/index-3d.html.hold" "$ROOT/hf/index-3d.html" 2>/dev/null || true' EXIT
-cd "$ROOT/hf"
+# o index-3d.html (harness do 3D) não pode ser descoberto como segunda raiz durante a montagem: monta-se numa cópia
+# de hf/ feita com hardlinks (sem duplicar world.mp4 e os assets) e sem o harness — a árvore versionada fica intacta
+STAGE="$ROOT/out/.hf-stage"
+rm -rf "$STAGE"; mkdir -p "$STAGE"
+cp -al "$ROOT/hf/." "$STAGE/"
+rm -f "$STAGE/index-3d.html"
+trap 'rm -rf "$STAGE"' EXIT
+cd "$STAGE"
 rm -f "$OUT"
 # CLI do HyperFrames pela skill local do projeto (.claude/skills/hyperframes); log completo ao lado da saída
 node "$ROOT/.claude/skills/hyperframes/scripts/plugin-cli.mjs" render --fps "$FPS" --quality "$Q" --workers "${HF_WORKERS:-3}" -o "$OUT" > "$OUT.log" 2>&1 || true
