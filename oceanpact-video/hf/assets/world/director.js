@@ -6,6 +6,7 @@ import { DURATION, BEATS, SERVICES, CUTS, beat, rel } from './timeline.js';
 import { MOOR_T, MOORING, BOLLARD, lineOut, FLOW_START, crewAt, truckAt, RELEASE_T, eyeLift, liftK } from './choreo.js';
 import { wetFraction, crossingWindows, crossingAt } from './crossing.js';
 export { DURATION, CUTS };
+export { MOOR_T, RELEASE_T };   // tempos da amarração e da desatracação (áudio: timeline.js › audioEvents)
 // cortes de câmera: os das transições (CUTS); v2 Task 15: o 5.1 percorre o cordão sem corte (saiu o corte por forma)
 export const CAM_CUTS = [...CUTS].sort((a, b) => a - b);
 

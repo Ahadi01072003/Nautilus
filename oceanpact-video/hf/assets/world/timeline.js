@@ -111,7 +111,10 @@ export const CUTS = TRANSITIONS.map(x => x.cut);
 // tools/make_overlays.py), 'hud' (um tique por cartão de serviço que entra), 'beat' (roteiro: risers antes das revelações,
 // impacto do clímax, varreduras, ensaios do ato 5) e '3d' (mundo: água, solda, guindaste, mergulho, cabos, câmera).
 // O diretor entra como parâmetro D (timeline.js não importa o diretor: ele é que importa a timeline).
-export const SFX_KINDS = ['whoosh', 'tick', 'riser', 'impact', 'stamp', 'hum', 'bubbles', 'weld', 'crane', 'water', 'clank', 'splash', 'underwater_in', 'underwater_out'];
+export const SFX_KINDS = ['whoosh', 'tick', 'riser', 'impact', 'stamp', 'hum', 'bubbles', 'weld', 'crane', 'water', 'clank', 'splash', 'underwater_in', 'underwater_out',
+  // v2 (spec v2 §6.6): propulsores (ronco e espuma), amarração (retinida, rangido, baque no cabeço), carretel do barco (catraca e
+  // flutuadores), ping de sonar com cauda, cartão (ar curto e tique de vidro), Maré (onda), Eclipse (swish) e partida do motor
+  'thruster', 'mooring', 'boom_reel', 'sonar', 'card', 'tide', 'eclipse', 'engine_start'];
 export const MOTION_SFX = {
   spark: { kind: 'weld', gain: 0.2, dur: 2.4, variant: 'sizzle' },   // termina 0,1 s antes da ignição (respiro)
   ignite: { kind: 'impact', gain: 0.5, variant: 'soft' },
@@ -132,19 +135,18 @@ export const MOTION_SFX = {
   // v2 cartela (Task 19, spec v2 §10): o mar que sobe na entrada e as peças do símbolo que sobem dele (o impacto grave e o
   // acorde ficam antes da cartela, com a Task 20); o nome, a linha e o selo usam 'trace' e 'slot'
   curtain: { kind: 'whoosh', gain: 0.36, dur: 0.9, variant: 'long' },
-  logo: { kind: 'whoosh', gain: 0.3, dur: 1.0, variant: 'air' },
-  // v2 Motion I (Task 17, spec v2 §6.6): cartão = ar curto (o tique de vidro é o 'hud' da entrada); recuo do cartão; ping do
-  // anel de sonar; uma palavra do marcador de capítulo (provisórios até a Task 20 trazer o ping com cauda)
-  card: { kind: 'whoosh', gain: 0.22, dur: 0.4, variant: 'air' },
+  logo: { kind: 'whoosh', gain: 0.3, dur: 1.0, variant: 'long' },   // v2: o logo sobe do mar (sem batida: o impacto da cartela vem 0,2 s antes dela)
+  // v2 Motion I e II (Tasks 17–18) com o som da Task 20 (spec v2 §6.6): cartão = ar curto com tique de vidro; anel de sonar e
+  // ping da abertura = ping com cauda; Maré = onda que cobre a tela e segue subindo (crista no corte); Eclipse = swish que
+  // fecha no corte; recuo do cartão; uma palavra do marcador de capítulo; palavra-chave que assenta; painéis vivos (entrada e
+  // saída do vidro, checks, traços que se desenham, encaixes); dossiê (cartão de evidência, carimbo, pasta que fecha)
+  card: { kind: 'card', gain: 0.3 },
   'card-out': { kind: 'whoosh', gain: 0.1, dur: 0.45, variant: 'soft' },
-  sonar: { kind: 'tick', gain: 0.26, variant: 'ping' },
+  sonar: { kind: 'sonar', gain: 0.45 },
   chapter: { kind: 'tick', gain: 0.16, variant: 'word' },
-  // v2 Motion II (Task 18): ping da abertura; Maré (whoosh de onda) e Eclipse (swish curto) no corte; palavra-chave que
-  // assenta; painéis vivos (entrada e saída do vidro, checks, traços que se desenham, encaixes); dossiê (cartão de evidência,
-  // carimbo, pasta que fecha). Provisórios até a Task 20
-  ping: { kind: 'tick', gain: 0.4, variant: 'ping' },
-  tide: { kind: 'whoosh', gain: 0.45, dur: 1.1, variant: 'long' },
-  eclipse: { kind: 'whoosh', gain: 0.36, dur: 0.5, variant: 'air' },
+  ping: { kind: 'sonar', gain: 0.55 },
+  tide: { kind: 'tide', gain: 0.4, dur: 1.3 },
+  eclipse: { kind: 'eclipse', gain: 0.45, dur: 0.5 },
   keyword: { kind: 'tick', gain: 0.22, variant: 'node' },
   panel: { kind: 'whoosh', gain: 0.18, dur: 0.45, variant: 'soft' },
   'panel-out': { kind: 'whoosh', gain: 0.1, dur: 0.4, variant: 'soft' },
@@ -155,8 +157,17 @@ export const MOTION_SFX = {
   stamp: { kind: 'stamp', gain: 0.6 },
   folder: { kind: 'tick', gain: 0.4, variant: 'land' },
 };
-// [fim (revelação), duração]: corte de seção, impacto do clímax, Maré, dossiê e cartela
-const RISERS = [[rel('section', 0.15), 1.4], [rel('climax', 0.38), 1.9], [rel('tide', 0.55), 0.6], [rel('dossier'), 1.2], [rel('sign'), 1.0]];
+// na cartela (t ≥ sign), o som segue o spec v2 §10.8: o mar sobe (evento 'cartela:mar'), o logo sobe com um ar longo e só o
+// selo LOG e a palavra-chave clicam, no instante em que entram (§10.6–7); nome, linha e palavras do lema ficam quase mudos
+const CARTELA_SFX = {
+  curtain: { kind: 'whoosh', gain: 0.12, dur: 0.9, variant: 'soft' },
+  trace: { kind: 'tick', gain: 0.08, variant: 'line' },
+  word: { kind: 'tick', gain: 0.05, variant: 'word' },
+  slot: { kind: 'tick', gain: 0.36, variant: 'click' },
+  keyword: { kind: 'tick', gain: 0.32, variant: 'click' },
+};
+// [fim (revelação), duração]: corte de seção, impacto do clímax, Maré, dossiê e impacto da cartela (0,2 s antes dela, spec v2 §10.8)
+const RISERS = [[rel('section', 0.15), 1.4], [rel('climax', 0.38), 1.9], [rel('tide', 0.55), 0.6], [rel('dossier'), 1.2], [rel('sign', -0.2), 1.0]];
 
 // janelas em que f(t) > lim, amostrando a cada dt: [[t0, t1], ...]
 function windows(f, t0, t1, lim = 0.5, dt = 0.02) {
@@ -165,21 +176,53 @@ function windows(f, t0, t1, lim = 0.5, dt = 0.02) {
   if (a !== null) out.push([a, t1]);
   return out.map(([a, b]) => [+a.toFixed(3), +b.toFixed(3)]);
 }
+// janelas em que f(t) > lim na grade absoluta t = i·dt (f exata no instante), unindo pausas < 0,2 s: os sons contínuos que
+// seguem uma curva do diretor (propulsores, carretel) — tools/test_audio.py mede as mesmas janelas
+function gridWindows(f, t0, t1, lim, dt = 0.02) {
+  const out = []; let a = null;
+  for (let i = Math.ceil(t0 / dt - 1e-9); i <= Math.floor(t1 / dt + 1e-9); i++) {
+    const t = i * dt, on = f(t) > lim;
+    if (on && a === null) a = t;
+    if (!on && a !== null) { out.push([a, t]); a = null; }
+  }
+  if (a !== null) out.push([a, t1]);
+  return out.reduce((m, w) => { const l = m[m.length - 1]; if (l && w[0] - l[1] < 0.2) l[1] = w[1]; else m.push(w); return m; }, []);
+}
+// envelope [[dt, valor], ...] de f entre a e b (passo step, último ponto em b), relativo ao início do som
+function envOf(f, a, b, step) {
+  const out = [];
+  for (let k = 0; ; k++) { const dt = Math.min(k * step, b - a); out.push([+dt.toFixed(3), +f(a + dt).toFixed(3)]); if (dt >= b - a - 1e-9) break; }
+  return out;
+}
 
 export function audioEvents(motionEvents = [], D = null) {
   const ev = [];
   const add = (t, kind, o = {}) => { const e = { t: +(+t).toFixed(3), kind, gain: 0.5, ...o }; if (e.dur !== undefined) e.dur = +(+e.dur).toFixed(3); ev.push(e); };
   // 1) uma por animação de motion
-  for (const m of motionEvents) { const s = MOTION_SFX[m.kind]; if (s) add(m.t, s.kind, { ...s, src: 'motion', ref: `${m.kind}:${m.id}` }); }
+  // anéis de sonar em sequência (< 0,8 s do vizinho: o trem do clímax, um por tempo da música) usam o ping curto 'train'
+  const sonT = motionEvents.filter(m => m.kind === 'sonar').map(m => m.t);
+  const inTrain = (t) => sonT.some(u => u !== t && Math.abs(u - t) < 0.8);
+  for (const m of motionEvents) {
+    let s = (m.t >= rel('sign') - 0.01 && CARTELA_SFX[m.kind]) || MOTION_SFX[m.kind];
+    if (s && m.kind === 'sonar' && inTrain(m.t)) s = { ...s, gain: 0.32, variant: 'train' };
+    if (s) add(m.t, s.kind, { ...s, src: 'motion', ref: `${m.kind}:${m.id}` });
+  }
   // 2) o tique de vidro de cada cartão de serviço, em t0 + 0,2 s (hud.js › CARD_TIMES; o 5.3 e o 5.4 entram 0,15 s depois, logo
   //    após o corte do Eclipse — a Task 20 alinha o tique)
-  for (const b of SERVICES) add(b.t0 + 0.2, 'tick', { gain: 0.36, variant: 'hud', src: 'hud', ref: b.code });
+  //    (com cartão entrando no mesmo instante, o tique fica por baixo do vidro do cartão: os dois soavam como dois tiques)
+  const cardT = motionEvents.filter(m => m.kind === 'card').map(m => m.t);
+  for (const b of SERVICES) add(b.t0 + 0.2, 'tick', { gain: cardT.some(c => Math.abs(c - b.t0 - 0.2) < 0.15) ? 0.12 : 0.36, variant: 'hud', src: 'hud', ref: b.code });
   // 3) roteiro
   for (const [t, dur] of RISERS) add(t, 'riser', { gain: 0.42, dur, src: 'beat', ref: `riser@${t}` });
   add(rel('climax', 0.38), 'impact', { gain: 0.95, variant: 'deep', src: 'beat', ref: 'climax' });
   add(rel('section', 0.15), 'whoosh', { gain: 0.4, dur: 2.7, variant: 'scan', src: 'beat', ref: 'section' });   // varredura do corte de seção (diretor)
   add(rel('s6.4', 2.4), 'whoosh', { gain: 0.3, dur: 1.6, variant: 'scan', src: 'beat', ref: 'xray-out' });   // o casco se recompõe
   add(rel('under-open', -0.15), 'underwater_in', { gain: 0.5, src: 'beat', ref: 'abertura' });
+  // cartela (spec v2 §10.8; T = 0 em sign): impacto grave 0,2 s antes (o acorde de Ré com nona entra na música, make_audio.py),
+  // o mar sobe com as camadas e brilho quando o símbolo se completa (os cliques do LOG e da palavra-chave são os deles: CARTELA_SFX)
+  add(rel('sign', -0.2), 'impact', { gain: 0.9, variant: 'deep', src: 'beat', ref: 'cartela:impacto' });
+  add(rel('sign'), 'water', { gain: 0.42, variant: 'sea', dur: DURATION - rel('sign'), src: 'beat', ref: 'cartela:mar' });
+  add(rel('sign', 2.25), 'tick', { gain: 0.6, variant: 'chime', src: 'beat', ref: 'cartela:brilho' });
   if (!D) return ev.sort((a, b) => a.t - b.t);
   const { stateAt, ZONES, INSPECT: I, LIFTS, STACKER, FORKLIFT, CAM_CUTS = [] } = D;
   for (const c of CAM_CUTS.filter(c => !CUTS.includes(c))) add(c, 'whoosh', { gain: 0.26, dur: 0.4, variant: 'soft', src: 'beat', ref: 'cut-ut' });
@@ -204,7 +247,9 @@ export function audioEvents(motionEvents = [], D = null) {
   for (const [a, b] of flowW('diesel', rel('s3.1', -1), rel('section', 1))) add(a, 'water', { gain: 0.24, dur: +(Math.min(b, rel('s3.2')) - a).toFixed(3), variant: 'fuel', src: '3d', ref: '3.1' });
   for (const [a, b] of flowW('water', rel('s3.2', -1), rel('section', 1))) add(a, 'water', { gain: 0.3, dur: +(Math.min(b, rel('s3.4')) - a).toFixed(3), src: '3d', ref: '3.2' });
   for (const [a, b] of flowW('power', rel('s3.4', -1), rel('section', 1))) add(a, 'hum', { gain: 0.3, dur: +(Math.min(b, rel('s3.3')) - a).toFixed(3), variant: 'electric', src: '3d', ref: '3.4' });
-  for (const [a, b] of windows(t => st(t).thrusters, rel('dock'), DURATION, 0.5)) add(a, 'hum', { gain: 0.2, dur: +(b - a).toFixed(3), variant: 'engine', src: '3d', ref: 'maquinas' });
+  // propulsores: ronco e espuma enquanto ship.thrust > 0,05, com o volume seguindo a curva (atracação e saída)
+  const thrust = (t) => { const T = D.stateAt(t).ship.thrust; return Math.max(T.bow, T.stern); };
+  for (const [a, b] of gridWindows(thrust, 0, DURATION, 0.05)) add(a, 'thruster', { gain: 0.3, dur: b - a, env: envOf(thrust, a, b, 0.1), src: '3d', ref: 'propulsores' });
   // guindaste: janelas em que lança, giro ou gancho se movem
   const L = LIFTS.equip;
   const cm = (t) => { const a = st(t - 0.02).crane, b = st(t + 0.02).crane; return (30 * (Math.abs(b.slew - a.slew) + Math.abs(b.luff - a.luff)) + Math.abs(b.drop - a.drop)) / 0.04; };
@@ -213,13 +258,29 @@ export function audioEvents(motionEvents = [], D = null) {
   add(L.down[1], 'clank', { gain: 0.55, src: '3d', ref: '4.2:assenta' });
   add(STACKER.lower[1], 'clank', { gain: 0.6, variant: 'heavy', src: '3d', ref: '4.3:conteiner' });
   add(FORKLIFT.lower[1], 'clank', { gain: 0.4, variant: 'light', src: '3d', ref: '4.4:palete' });
-  for (const [a] of windows(t => st(t).ship.moored, rel('dock'), rel('boom', 8), 0.5)) add(a, 'clank', { gain: 0.42, variant: 'rope', src: '3d', ref: 'amarracao' });
-  for (const [, b] of windows(t => st(t).ship.moored, rel('climax'), DURATION, 0.5)) add(b, 'clank', { gain: 0.36, variant: 'rope', src: '3d', ref: 'desatraca' });
-  // barco de resposta: motor enquanto manobra; cabos das pontas da barreira amarrados no cais (Task 20 troca por popa e catraca)
+  // amarração (choreo.MOOR_T): retinida lançada, alça assentada no cabeço, cabo rangendo quando o guincho tensiona; na partida
+  // (choreo.RELEASE_T) o cabo folga rangendo e a alça sai do cabeço
+  const LID = D.LINE_IDS || [];
+  (D.MOOR_T || []).forEach((m, i) => {
+    add(m.throw, 'mooring', { gain: 0.34, variant: 'heave', src: '3d', ref: `retinida:${LID[i]}` });
+    add(m.seat[1], 'mooring', { gain: 0.4, variant: 'thud', src: '3d', ref: `cabeco:${LID[i]}` });
+    add(m.t0, 'mooring', { gain: 0.18, variant: 'creak', dur: 1.0, src: '3d', ref: `cabo:${LID[i]}` });
+  });
+  (D.RELEASE_T || []).forEach((r, i) => {
+    add(r.slack[0], 'mooring', { gain: 0.16, variant: 'creak', dur: r.slack[1] - r.slack[0], src: '3d', ref: `folga:${LID[i]}` });
+    add(r.lift[0], 'mooring', { gain: 0.24, variant: 'thud', src: '3d', ref: `solta:${LID[i]}` });
+  });
+  // partida do motor principal: o arranque pega no sopro de fumaça (UNDOCK.start, pico de smokePuff)
+  if (D.UNDOCK) add(D.UNDOCK.start, 'engine_start', { gain: 0.6, src: '3d', ref: 'motor' });
+  // barco de resposta: motor de popa enquanto manobra (volume pela velocidade); catraca do carretel e flutuadores batendo na
+  // água seguindo o giro do tambor (boat.reel, rad/s); pontas da barreira amarradas no cais
   if (D.BOOM_T) {
-    for (const [a, b] of windows(t => (st(t).boat?.active ? 1 : 0), rel('boom', -1), DURATION, 0.5)) add(a, 'hum', { gain: 0.14, dur: +(b - a).toFixed(3), variant: 'engine', src: '3d', ref: 'barco-resposta' });
-    add(rel('boom', 0.6), 'clank', { gain: 0.3, variant: 'rope', src: '3d', ref: 'barreira:proa' });
-    add(D.BOOM_T.deploy[1], 'clank', { gain: 0.32, variant: 'rope', src: '3d', ref: 'barreira:popa' });
+    const boatV = (t) => { const b = D.stateAt(t).boat; return 0.35 + 0.65 * Math.min(1, b.speed / 5); };
+    for (const [a, b] of windows(t => (st(t).boat?.active ? 1 : 0), rel('boom', -1), DURATION, 0.5)) add(a, 'hum', { gain: 0.5, dur: +(b - a).toFixed(3), variant: 'outboard', env: envOf(boatV, a, b, 0.1), src: '3d', ref: 'barco-resposta' });
+    const reelV = (t) => Math.abs(D.stateAt(t + 0.01).boat.reel - D.stateAt(t - 0.01).boat.reel) / 0.02;
+    for (const [a, b] of gridWindows(reelV, rel('boom', -1), DURATION, 0.3)) add(a, 'boom_reel', { gain: 0.42, dur: b - a, env: envOf(reelV, a, b, 0.05), src: '3d', ref: 'carretel' });
+    add(rel('boom', 0.6), 'mooring', { gain: 0.3, variant: 'thud', src: '3d', ref: 'barreira:proa' });
+    add(D.BOOM_T.deploy[1], 'mooring', { gain: 0.32, variant: 'thud', src: '3d', ref: 'barreira:popa' });
   }
   // whoosh nos movimentos rápidos de câmera: velocidade (posição e alvo) suavizada em 0,2 s; picos > 25 m/s que dominam ±0,6 s,
   // longe dos cortes e dos whooshes/impactos do roteiro
