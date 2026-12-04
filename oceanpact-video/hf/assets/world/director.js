@@ -590,8 +590,10 @@ const CAM = [
   AIM(rel('s5.1', 2.4), [-40.86, 4.38, -9.02], [-40.38, 4.00, -9.42], 33),  // PM: yoke, tinta fluorescente sob a UV
   AIM(rel('s5.1', 3.75), [-40.95, 4.46, -8.95], [-40.52, 4.10, -9.40], 36), // UT: gel, cabeçote andando e a tela pendurada ao lado
   AIM(rel('s5.1', 4.99), [-40.92, 4.50, -8.90], [-40.52, 4.10, -9.40], 37),
-  AIM(rel('s5.2', 0.45), [-34, 8.6, -7.0], [-26, 4.5, -4.0], 30),          // por cima dos contêineres, virando para o guindaste de ré
-  AIM(rel('s5.2', 1.05), [-24.5, 8.2, -3.5], [-15.8, 5.0, 4.6], 24),       // 5.2 teste de carga: bolsa d'água no gancho, área isolada
+  AIM(rel('s5.2', 0.2), [-41.45, 5.03, -8.24], [-37.74, 1.32, -12.87], 36),  // recua 1 m na linha do olhar e o foco corre para longe (sem girar): a macro abre antes de virar
+  AIM(rel('s5.2', 0.55), [-37.5, 6.6, -8.0], [-28.95, 1.55, -9.25], 33),   // sobe pelo costado olhando os contêineres do convés (giro em passo constante)
+  AIM(rel('s5.2', 0.95), [-34, 8.6, -7.0], [-22.5, 4.8, -0.8], 30),          // por cima dos contêineres, virando para o guindaste de ré
+  AIM(rel('s5.2', 1.45), [-24.5, 8.2, -3.5], [-15.8, 5.0, 4.6], 24),       // 5.2 teste de carga: bolsa d'água no gancho, área isolada
   AIM(rel('s5.2', 2.6), [-23.0, 7.6, -2.4], [-15.8, 5.05, 4.6], 24),
   AIM(rel('s5.3', 0.25), [-22.8, 7.55, -2.3], [-15.8, 5.05, 4.6], 24),        // Eclipse: corte para a calibração (no cais, sem balanço)
   [rel('s5.3', 0.25), LW(-9.0, 4.3, -1.4), LW(-3.4, 3.5, 0.1), 32],             //   o laboratório visto pela testa (porta fechada, técnico na maçaneta), reach stacker à esquerda e navio ao fundo
@@ -609,9 +611,8 @@ const CAM = [
   AIM(rel('s5.4', 2.3), [-10.8, 1.4, 16.6], [-5.0, 0.9, 12.6], 31),
   AIM(rel('s5.4', 2.6), [-9.4, 2.7, 15.9], [-6.6, 2.5, 12.6], 28),            // Liberação: o patrão puxa a alavanca vermelha e os gatos soltam
   AIM(rel('s5.4', 3.1), [-9.6, 2.8, 16.1], [-6.4, 2.4, 12.7], 28),            //   (a baleeira se afasta, volta e é engatada de novo)
-  AIM(rel('s5.4', 3.32), [2.0, 9.5, 21.0], [9.0, 12.6, 9.0], 34),             // Recolhimento: sobe pelo costado até as balsas em casulo no trilho
-  AIM(rel('s5.4', 3.62), [5.5, 13.8, 20.0], [12.0, 13.2, 8.6], 34),           //   (a baleeira sobe e gira para dentro fora do quadro)
-  AIM(rel('s5.4', 3.95), [1.0, 14.0, 20.5], [-5.2, 11.4, 7.6], 36),           //   e volta ao turco: baleeira estivada, braços recolhidos
+  AIM(rel('s5.4', 3.5), [-13.0, 7.6, 23.0], [-6.0, 8.0, 11.0], 32),          // Recolhimento: grua contínua subindo pelo costado com a baleeira à vista
+  AIM(rel('s5.4', 3.95), [-12.0, 13.5, 22.0], [4.0, 11.5, 9.0], 36),          //   até o turco; baleeira estivada à frente e balsas em casulo no trilho ao fundo
   [rel('dossier', 1.12), [40, 26, 110], [14, 6, 0], 40],          // selos (mundo claro por cima); a câmera vai para a partida
   [rel('undock'), [80, 20, 112], [16, 6, -4], 40],
   [rel('depart', 2.733), [96, 16, 86], [34, 6, -18], 40],
