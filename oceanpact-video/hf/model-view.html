@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Visor de modelo · Estaleiro OceanPact</title>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three/build/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }
+    </script>
+    <style>html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #1b2730; } canvas { display: block; }</style>
+  </head>
+  <body>
+    <canvas id="c" width="1920" height="1080"></canvas>
+    <script type="module">
+      // Visor isolado de um modelo (mesmos materiais triplanares, céu HDR e sol do vídeo), 4 vistas numa grade 2×2.
+      // URL: model-view.html?mod=vessels.js&fn=parcelDosReis&args=[...]&pick=group  (pick = campo do retorno que é o Object3D)
+      import * as THREE from 'three';
+      import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+      import * as K from './assets/world/kit.js';
+      const q = new URLSearchParams(location.search);
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1); renderer.setSize(1920, 1080, false);
+      renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92; renderer.outputColorSpace = THREE.SRGBColorSpace;
+      const tl = new THREE.TextureLoader();
+      const load = async (url, srgb = true, rep = true) => { const t = await tl.loadAsync(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+      const meanOf = (t) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(t.image, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let s = 0; for (let i = 0; i < d.length; i += 4) { const lin = v => Math.pow(v / 255, 2.2); s += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]); } return s / 256; };
+      const pbr = async (name) => { const [a, n, r] = await Promise.all([load(`assets/tex/${name}_Diffuse.jpg`), load(`assets/tex/${name}_nor_gl.jpg`, false), load(`assets/tex/${name}_Rough.jpg`, false)]); return { a, n, r, mean: Math.max(0.02, meanOf(a)) }; };
+      window.__ready = (async () => {
+        const [sheet, cont, plate, rusty, asph, conc, shutter] = await Promise.all(['box_profile_metal_sheet', 'container_side', 'metal_plate', 'rusty_painted_metal', 'aerial_asphalt_01', 'dirty_concrete', 'painted_metal_shutter'].map(pbr));
+        K.setTri('sheet', { ...sheet, scale: 2.4, aS: 0.55, nS: 1.4, rS: 0.7 }); K.setTri('container', { ...cont, scale: 2.6, aS: 0.6, nS: 1.3, rS: 0.6 });
+        K.setTri('hull', { ...plate, scale: 3.5, aS: 0.35, nS: 0.9, rS: 0.5 }); K.setTri('painted', { ...rusty, scale: 2.2, aS: 0.45, nS: 0.8, rS: 0.6 });
+        K.setTri('asphalt', { ...asph, scale: 9, aS: 0.85, nS: 1.0, rS: 0.5 }); K.setTri('concrete', { ...conc, scale: 4, aS: 0.7, nS: 1.0, rS: 0.6 }); K.setTri('shutter', { ...shutter, scale: 3, aS: 0.5, nS: 1.2, rS: 0.6 });
+        const [symbolWhite, logoLight, concreteT] = await Promise.all([load('assets/brand/symbol-white.png', true, false), load('assets/brand/logo-light.webp', true, false), load('assets/tex/concrete_floor_02.jpg')]);
+        const tex = { symbolWhite, logoLight };
+        K.setSweep(1e5, [1, 0, 0]);   // tudo no look realista
+        const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb4c2);
+        const hdr = await new HDRLoader().loadAsync('assets/tex/sky_1k.hdr'); hdr.mapping = THREE.EquirectangularReflectionMapping;
+        const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(hdr).texture; scene.environmentIntensity = 0.9;
+        scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x6b6248, 0.5));
+        const sun = new THREE.DirectionalLight(0xfff2dc, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05;
+        scene.add(sun, sun.target);
+        const mod = await import('./assets/world/' + q.get('mod'));
+        const args = JSON.parse(q.get('args') || '[]').map(a => a === '$tex' ? tex : a);
+        let out = mod[q.get('fn')](...args); window.__out = out; const obj = q.get('pick') ? out[q.get('pick')] : (out.isObject3D ? out : out.group);
+        if (out && typeof out.set === 'function' && q.get('set')) out.set(JSON.parse(q.get('set')));
+        if (out && typeof out.pose === 'function' && q.get('pose')) { const p = JSON.parse(q.get('pose')); out.pose(new THREE.Vector3(...p[0]), p[1]); }
+        scene.add(obj); obj.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(obj), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), R = Math.max(sz.x, sz.y, sz.z) * 0.62;
+        const g = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, R * 8).rotateX(-Math.PI / 2), K.mat(0x8f8b80, { tri: 'concrete', rough: 0.9 }));
+        g.position.set(c.x, bb.min.y - 0.02, c.z); g.receiveShadow = true; scene.add(g);
+        sun.position.set(c.x + R * 2.2, c.y + R * 3, c.z + R * 1.6); sun.target.position.copy(c);
+        Object.assign(sun.shadow.camera, { left: -R * 2, right: R * 2, top: R * 2, bottom: -R * 2, near: 1, far: R * 10 }); sun.shadow.camera.updateProjectionMatrix();
+        const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, R * 50);
+        const zoom = +(q.get('zoom') || 1), F = R * 2.1 / zoom;
+        // vistas: 3/4 de vante, través, 3/4 de ré alta, detalhe (q 'detail' = [x,y,z] alvo local opcional)
+        const det = q.get('detail') ? new THREE.Vector3(...JSON.parse(q.get('detail'))) : c.clone();
+        const views = [
+          [new THREE.Vector3(c.x + F * 0.8, c.y + F * 0.35, c.z + F * 0.75), c],
+          [new THREE.Vector3(c.x, c.y + F * 0.12, c.z + F * 1.05), c],
+          [new THREE.Vector3(c.x - F * 0.75, c.y + F * 0.7, c.z - F * 0.6), c],
+          [det.clone().addScaledVector(new THREE.Vector3(...JSON.parse(q.get('dview') || '[0.3,0.18,0.32]')), F), det],   // q 'dview' = direção·F da câmera de detalhe
+        ];
+        window.__render = () => {
+          renderer.setScissorTest(true);
+          views.forEach(([p, t], i) => {
+            const x = (i % 2) * 960, y = (1 - Math.floor(i / 2)) * 540;
+            renderer.setViewport(x, y, 960, 540); renderer.setScissor(x, y, 960, 540);
+            cam.position.copy(p); cam.lookAt(t); cam.updateProjectionMatrix(); renderer.render(scene, cam);
+          });
+          renderer.setScissorTest(false);
+          const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+          return { size: sz.toArray().map(v => +v.toFixed(2)), tris: renderer.info.render.triangles };
+        };
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,142 @@
+<template>
+  <style>
+    @font-face { font-family: 'Montserrat'; src: url('assets/fonts/Montserrat-400.woff2') format('woff2'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'Montserrat'; src: url('assets/fonts/Montserrat-600.woff2') format('woff2'); font-weight: 600; font-style: normal; }
+    @font-face { font-family: 'Montserrat'; src: url('assets/fonts/Montserrat-800.woff2') format('woff2'); font-weight: 800; font-style: normal; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .ch { position: absolute; inset: 0; }
+    .ch-sc { position: absolute; left: 0; top: 0; width: 980px; height: 320px; opacity: 0;   /* não alcança a linha dos pilares (y ≥ 160) */
+      background: radial-gradient(ellipse 600px 150px at 40px 30px, rgba(0,18,26,0.66) 0%, rgba(0,18,26,0.52) 55%, rgba(0,18,26,0) 100%); }
+    .ch-txt { position: absolute; left: 72px; top: 52px; white-space: nowrap; color: #FFFFFF; text-transform: uppercase;
+      font: 600 18px/22px 'Montserrat', sans-serif; letter-spacing: 0.22em; }
+    .ch-w { display: inline-block; }
+    .ch-bar { position: absolute; left: 72px; top: 84px; height: 2px; background: rgba(255,255,255,0.22); transform-origin: 0 50%; }
+    .ch-fill { position: absolute; inset: 0; background: linear-gradient(90deg, #8fc347, #3fd0e0); transform-origin: 0 50%;
+      box-shadow: 0 0 8px rgba(143,195,71,0.55); }
+  </style>
+  <div id="root" data-composition-id="chapters" data-width="1920" data-height="1080">
+    <div id="ch1" class="clip ch" data-start="0.2" data-duration="17.75" data-track-index="0">
+      <div id="ch1-sc" class="ch-sc"></div>
+      <div class="ch-txt"><span id="ch1-w0" class="ch-w">01</span> <span id="ch1-w1" class="ch-w">—</span> <span id="ch1-w2" class="ch-w">Chegada</span></div>
+      <div id="ch1-bar" class="ch-bar" style="width:185.56px"><div id="ch1-fill" class="ch-fill"></div></div>
+    </div>
+    <div id="ch2" class="clip ch" data-start="18.2" data-duration="17.75" data-track-index="0">
+      <div id="ch2-sc" class="ch-sc"></div>
+      <div class="ch-txt"><span id="ch2-w0" class="ch-w">02</span> <span id="ch2-w1" class="ch-w">—</span> <span id="ch2-w2" class="ch-w">Cais</span></div>
+      <div id="ch2-bar" class="ch-bar" style="width:125.383px"><div id="ch2-fill" class="ch-fill"></div></div>
+    </div>
+    <div id="ch3" class="clip ch" data-start="36.2" data-duration="27.75" data-track-index="0">
+      <div id="ch3-sc" class="ch-sc"></div>
+      <div class="ch-txt"><span id="ch3-w0" class="ch-w">03</span> <span id="ch3-w1" class="ch-w">—</span> <span id="ch3-w2" class="ch-w">Por</span> <span id="ch3-w3" class="ch-w">dentro</span></div>
+      <div id="ch3-bar" class="ch-bar" style="width:232.784px"><div id="ch3-fill" class="ch-fill"></div></div>
+    </div>
+    <div id="ch4" class="clip ch" data-start="64.2" data-duration="13.75" data-track-index="0">
+      <div id="ch4-sc" class="ch-sc"></div>
+      <div class="ch-txt"><span id="ch4-w0" class="ch-w">04</span> <span id="ch4-w1" class="ch-w">—</span> <span id="ch4-w2" class="ch-w">Casco</span> <span id="ch4-w3" class="ch-w">e</span> <span id="ch4-w4" class="ch-w">convés</span></div>
+      <div id="ch4-bar" class="ch-bar" style="width:288.514px"><div id="ch4-fill" class="ch-fill"></div></div>
+    </div>
+    <div id="ch5" class="clip ch" data-start="78.2" data-duration="19.75" data-track-index="0">
+      <div id="ch5-sc" class="ch-sc"></div>
+      <div class="ch-txt"><span id="ch5-w0" class="ch-w">05</span> <span id="ch5-w1" class="ch-w">—</span> <span id="ch5-w2" class="ch-w">Simultaneidade</span></div>
+      <div id="ch5-bar" class="ch-bar" style="width:290.921px"><div id="ch5-fill" class="ch-fill"></div></div>
+    </div>
+    <div id="ch6" class="clip ch" data-start="98.2" data-duration="19.75" data-track-index="0">
+      <div id="ch6-sc" class="ch-sc"></div>
+      <div class="ch-txt"><span id="ch6-w0" class="ch-w">06</span> <span id="ch6-w1" class="ch-w">—</span> <span id="ch6-w2" class="ch-w">Prova</span></div>
+      <div id="ch6-bar" class="ch-bar" style="width:153.702px"><div id="ch6-fill" class="ch-fill"></div></div>
+    </div>
+    <div id="ch7" class="clip ch" data-start="118.2" data-duration="8.35" data-track-index="0">
+      <div id="ch7-sc" class="ch-sc"></div>
+      <div class="ch-txt"><span id="ch7-w0" class="ch-w">07</span> <span id="ch7-w1" class="ch-w">—</span> <span id="ch7-w2" class="ch-w">Partida</span></div>
+      <div id="ch7-bar" class="ch-bar" style="width:177.904px"><div id="ch7-fill" class="ch-fill"></div></div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ch1-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.6, "ease": "power2.out"}, 0.05);
+    tl.fromTo("#ch1-w0", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 0.25);
+    tl.fromTo("#ch1-w1", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 0.31);
+    tl.fromTo("#ch1-w2", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 0.37);
+    tl.fromTo("#ch1-bar", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.6, "ease": "power3.out"}, 0.35);
+    tl.fromTo("#ch1-fill", {"scaleX": 0}, {"scaleX": 1, "duration": 17.3, "ease": "none"}, 0.25);
+    tl.fromTo("#ch1-w0", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 17.55);
+    tl.fromTo("#ch1-w1", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 17.58);
+    tl.fromTo("#ch1-w2", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 17.61);
+    tl.fromTo("#ch1-bar", {"opacity": 1}, {"opacity": 0, "duration": 0.35, "ease": "power2.in", "immediateRender": false}, 17.55);
+    tl.fromTo("#ch1-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.4, "ease": "power2.in", "immediateRender": false}, 17.55);
+    tl.fromTo("#ch2-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.6, "ease": "power2.out"}, 18.05);
+    tl.fromTo("#ch2-w0", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 18.25);
+    tl.fromTo("#ch2-w1", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 18.31);
+    tl.fromTo("#ch2-w2", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 18.37);
+    tl.fromTo("#ch2-bar", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.6, "ease": "power3.out"}, 18.35);
+    tl.fromTo("#ch2-fill", {"scaleX": 0}, {"scaleX": 1, "duration": 17.3, "ease": "none"}, 18.25);
+    tl.fromTo("#ch2-w0", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 35.55);
+    tl.fromTo("#ch2-w1", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 35.58);
+    tl.fromTo("#ch2-w2", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 35.61);
+    tl.fromTo("#ch2-bar", {"opacity": 1}, {"opacity": 0, "duration": 0.35, "ease": "power2.in", "immediateRender": false}, 35.55);
+    tl.fromTo("#ch2-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.4, "ease": "power2.in", "immediateRender": false}, 35.55);
+    tl.fromTo("#ch3-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.6, "ease": "power2.out"}, 36.05);
+    tl.fromTo("#ch3-w0", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 36.25);
+    tl.fromTo("#ch3-w1", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 36.31);
+    tl.fromTo("#ch3-w2", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 36.37);
+    tl.fromTo("#ch3-w3", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 36.43);
+    tl.fromTo("#ch3-bar", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.6, "ease": "power3.out"}, 36.35);
+    tl.fromTo("#ch3-fill", {"scaleX": 0}, {"scaleX": 1, "duration": 27.3, "ease": "none"}, 36.25);
+    tl.fromTo("#ch3-w0", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 63.55);
+    tl.fromTo("#ch3-w1", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 63.58);
+    tl.fromTo("#ch3-w2", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 63.61);
+    tl.fromTo("#ch3-w3", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 63.64);
+    tl.fromTo("#ch3-bar", {"opacity": 1}, {"opacity": 0, "duration": 0.35, "ease": "power2.in", "immediateRender": false}, 63.55);
+    tl.fromTo("#ch3-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.4, "ease": "power2.in", "immediateRender": false}, 63.55);
+    tl.fromTo("#ch4-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.6, "ease": "power2.out"}, 64.05);
+    tl.fromTo("#ch4-w0", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 64.25);
+    tl.fromTo("#ch4-w1", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 64.31);
+    tl.fromTo("#ch4-w2", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 64.37);
+    tl.fromTo("#ch4-w3", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 64.43);
+    tl.fromTo("#ch4-w4", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 64.49);
+    tl.fromTo("#ch4-bar", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.6, "ease": "power3.out"}, 64.35);
+    tl.fromTo("#ch4-fill", {"scaleX": 0}, {"scaleX": 1, "duration": 13.3, "ease": "none"}, 64.25);
+    tl.fromTo("#ch4-w0", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 77.55);
+    tl.fromTo("#ch4-w1", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 77.58);
+    tl.fromTo("#ch4-w2", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 77.61);
+    tl.fromTo("#ch4-w3", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 77.64);
+    tl.fromTo("#ch4-w4", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 77.67);
+    tl.fromTo("#ch4-bar", {"opacity": 1}, {"opacity": 0, "duration": 0.35, "ease": "power2.in", "immediateRender": false}, 77.55);
+    tl.fromTo("#ch4-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.4, "ease": "power2.in", "immediateRender": false}, 77.55);
+    tl.fromTo("#ch5-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.6, "ease": "power2.out"}, 78.05);
+    tl.fromTo("#ch5-w0", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 78.25);
+    tl.fromTo("#ch5-w1", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 78.31);
+    tl.fromTo("#ch5-w2", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 78.37);
+    tl.fromTo("#ch5-bar", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.6, "ease": "power3.out"}, 78.35);
+    tl.fromTo("#ch5-fill", {"scaleX": 0}, {"scaleX": 1, "duration": 19.3, "ease": "none"}, 78.25);
+    tl.fromTo("#ch5-w0", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 97.55);
+    tl.fromTo("#ch5-w1", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 97.58);
+    tl.fromTo("#ch5-w2", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 97.61);
+    tl.fromTo("#ch5-bar", {"opacity": 1}, {"opacity": 0, "duration": 0.35, "ease": "power2.in", "immediateRender": false}, 97.55);
+    tl.fromTo("#ch5-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.4, "ease": "power2.in", "immediateRender": false}, 97.55);
+    tl.fromTo("#ch6-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.6, "ease": "power2.out"}, 98.05);
+    tl.fromTo("#ch6-w0", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 98.25);
+    tl.fromTo("#ch6-w1", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 98.31);
+    tl.fromTo("#ch6-w2", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 98.37);
+    tl.fromTo("#ch6-bar", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.6, "ease": "power3.out"}, 98.35);
+    tl.fromTo("#ch6-fill", {"scaleX": 0}, {"scaleX": 1, "duration": 19.3, "ease": "none"}, 98.25);
+    tl.fromTo("#ch6-w0", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 117.55);
+    tl.fromTo("#ch6-w1", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 117.58);
+    tl.fromTo("#ch6-w2", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 117.61);
+    tl.fromTo("#ch6-bar", {"opacity": 1}, {"opacity": 0, "duration": 0.35, "ease": "power2.in", "immediateRender": false}, 117.55);
+    tl.fromTo("#ch6-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.4, "ease": "power2.in", "immediateRender": false}, 117.55);
+    tl.fromTo("#ch7-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.6, "ease": "power2.out"}, 118.05);
+    tl.fromTo("#ch7-w0", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 118.25);
+    tl.fromTo("#ch7-w1", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 118.31);
+    tl.fromTo("#ch7-w2", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 118.37);
+    tl.fromTo("#ch7-bar", {"scaleX": 0, "opacity": 0}, {"scaleX": 1, "opacity": 1, "duration": 0.6, "ease": "power3.out"}, 118.35);
+    tl.fromTo("#ch7-fill", {"scaleX": 0}, {"scaleX": 1, "duration": 7.9, "ease": "none"}, 118.25);
+    tl.fromTo("#ch7-w0", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 126.15);
+    tl.fromTo("#ch7-w1", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 126.18);
+    tl.fromTo("#ch7-w2", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -12, "filter": "blur(6px)", "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 126.21);
+    tl.fromTo("#ch7-bar", {"opacity": 1}, {"opacity": 0, "duration": 0.35, "ease": "power2.in", "immediateRender": false}, 126.15);
+    tl.fromTo("#ch7-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.4, "ease": "power2.in", "immediateRender": false}, 126.15);
+    window.__timelines["chapters"] = tl;
+  </script>
+</template>

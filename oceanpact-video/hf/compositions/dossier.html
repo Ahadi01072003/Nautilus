@@ -1,0 +1,115 @@
+<template>
+  <style>
+    @font-face { font-family: 'Montserrat'; src: url('assets/fonts/Montserrat-400.woff2') format('woff2'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'Montserrat'; src: url('assets/fonts/Montserrat-600.woff2') format('woff2'); font-weight: 600; font-style: normal; }
+    @font-face { font-family: 'Montserrat'; src: url('assets/fonts/Montserrat-800.woff2') format('woff2'); font-weight: 800; font-style: normal; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    * { box-sizing: border-box; }
+    #dv-w { position: absolute; inset: 0; }
+    #dv-sc { position: absolute; inset: 0; opacity: 0;
+      background: radial-gradient(ellipse 760px 520px at 960px 505px, rgba(0,18,26,0.55) 0%, rgba(0,18,26,0.32) 55%, rgba(0,18,26,0) 100%); }
+    #dv-all { position: absolute; inset: 0; }
+    .dv-folder { position: absolute; left: 680px; top: 340px; width: 560px; height: 360px; border-radius: 10px 14px 14px 14px;
+      background: linear-gradient(170deg, #0b5a73 0%, #01425C 45%, #00222F 100%); border: 1px solid rgba(63,208,224,0.35);
+      box-shadow: 0 30px 60px rgba(0,12,18,0.45); }
+    .dv-tab { position: absolute; left: -1px; top: -32px; width: 180px; height: 34px; border-radius: 10px 10px 0 0;
+      background: #0b5a73; border: 1px solid rgba(63,208,224,0.35); border-bottom: none; }
+    #dv-cover { transform-origin: 50% 100%; background: linear-gradient(170deg, #0d6f86 0%, #0b5a73 30%, #01425C 70%, #00222F 100%); }
+    .dv-card { position: absolute; width: 240px; height: 310px; border-radius: 12px; background: rgba(0,34,47,0.9);
+      border: 1px solid rgba(63,208,224,0.45); box-shadow: 0 16px 34px rgba(0,12,18,0.45); overflow: hidden; transform-origin: 50% 50%; }
+    .dv-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+    .dv-band { fill: #3fd0e0; opacity: 0.85; }
+    .dv-ico { fill: none; stroke: #3fd0e0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dv-bar { fill: rgba(238,243,245,0.22); }
+    .dv-st-o { fill: none; stroke: #8fc347; stroke-width: 3; }
+    .dv-st-i { fill: rgba(143,195,71,0.88); }
+    .dv-st-c { fill: none; stroke: #00222F; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    #dv-sym { position: absolute; left: 220px; top: 74px; width: 120px; height: auto;
+      clip-path: polygon(0 0, 100% 0, 100% 65.2%, 65.4% 65.2%, 65.4% 100%, 0 100%); }   /* só as ondas: o recorte do PNG trouxe o "Oc" do logotipo no canto */
+    #dv-name { position: absolute; left: 0; top: 226px; width: 560px; text-align: center; color: #FFFFFF;
+      font: 600 34px/40px 'Montserrat', sans-serif; letter-spacing: 0.02em; }
+  </style>
+  <div id="root" data-composition-id="dossier" data-width="1920" data-height="1080">
+    <div id="dv-w" class="clip" data-start="0" data-duration="3.65" data-track-index="0" data-layout-allow-overflow>
+      <div id="dv-sc"></div>
+      <div id="dv-all">
+        <div id="dv-back" class="dv-folder"><div class="dv-tab"></div></div>
+        <div id="dv-c0" class="dv-card" data-kind="relatorio" aria-label="Relatório" style="left:844px;top:350px">
+          <svg class="dv-svg" data-layout-ignore viewBox="0 0 240 310" width="240" height="310" xmlns="http://www.w3.org/2000/svg">
+            <rect class="dv-band" x="0" y="0" width="240" height="10"/><path class="dv-ico" transform="translate(76 40) scale(1.375)" d="M16 6h24l10 10v42H16z M40 6v10h10 M22 48v-8 M30 48v-14 M38 48v-10 M22 24h14"/><rect class="dv-bar" x="24" y="176" width="150" height="8" rx="4"/><rect class="dv-bar" x="24" y="198" width="182" height="8" rx="4"/><rect class="dv-bar" x="24" y="220" width="120" height="8" rx="4"/><rect class="dv-bar" x="24" y="242" width="164" height="8" rx="4"/>
+            <g id="dv-s0" class="dv-stamp" style="opacity:0"><circle class="dv-st-o" cx="178" cy="244" r="40"/><circle class="dv-st-i" cx="178" cy="244" r="32"/>
+              <path id="dv-k0" class="dv-st-c" d="M162 244l11 11 22-24" stroke-dasharray="49" stroke-dashoffset="49"/></g>
+          </svg>
+        </div>
+        <div id="dv-c1" class="dv-card" data-kind="certificado" aria-label="Certificado" style="left:833px;top:346px">
+          <svg class="dv-svg" data-layout-ignore viewBox="0 0 240 310" width="240" height="310" xmlns="http://www.w3.org/2000/svg">
+            <rect class="dv-band" x="0" y="0" width="240" height="10"/><path class="dv-ico" transform="translate(76 40) scale(1.375)" d="M32 8a14 14 0 1 0 0.01 0z M32 15a7 7 0 1 0 0.01 0z M24 33l-6 23 8-4 5 8 3-14 M40 33l6 23-8-4-5 8-3-14"/><rect class="dv-bar" x="24" y="176" width="150" height="8" rx="4"/><rect class="dv-bar" x="24" y="198" width="182" height="8" rx="4"/><rect class="dv-bar" x="24" y="220" width="120" height="8" rx="4"/><rect class="dv-bar" x="24" y="242" width="164" height="8" rx="4"/>
+            <g id="dv-s1" class="dv-stamp" style="opacity:0"><circle class="dv-st-o" cx="178" cy="244" r="40"/><circle class="dv-st-i" cx="178" cy="244" r="32"/>
+              <path id="dv-k1" class="dv-st-c" d="M162 244l11 11 22-24" stroke-dasharray="49" stroke-dashoffset="49"/></g>
+          </svg>
+        </div>
+        <div id="dv-c2" class="dv-card" data-kind="laudo-end" aria-label="Laudo de END" style="left:850px;top:342px">
+          <svg class="dv-svg" data-layout-ignore viewBox="0 0 240 310" width="240" height="310" xmlns="http://www.w3.org/2000/svg">
+            <rect class="dv-band" x="0" y="0" width="240" height="10"/><path class="dv-ico" transform="translate(76 40) scale(1.375)" d="M14 8h36v48H14z M18 42h6l3-18 3 18h6l2-8 2 8h10 M20 16h20"/><rect class="dv-bar" x="24" y="176" width="150" height="8" rx="4"/><rect class="dv-bar" x="24" y="198" width="182" height="8" rx="4"/><rect class="dv-bar" x="24" y="220" width="120" height="8" rx="4"/><rect class="dv-bar" x="24" y="242" width="164" height="8" rx="4"/>
+            <g id="dv-s2" class="dv-stamp" style="opacity:0"><circle class="dv-st-o" cx="178" cy="244" r="40"/><circle class="dv-st-i" cx="178" cy="244" r="32"/>
+              <path id="dv-k2" class="dv-st-c" d="M162 244l11 11 22-24" stroke-dasharray="49" stroke-dashoffset="49"/></g>
+          </svg>
+        </div>
+        <div id="dv-c3" class="dv-card" data-kind="calibracao" aria-label="Calibração" style="left:836px;top:338px">
+          <svg class="dv-svg" data-layout-ignore viewBox="0 0 240 310" width="240" height="310" xmlns="http://www.w3.org/2000/svg">
+            <rect class="dv-band" x="0" y="0" width="240" height="10"/><path class="dv-ico" transform="translate(76 40) scale(1.375)" d="M12 44a20 20 0 1 1 40 0 M32 44l11-12 M32 41a3 3 0 1 0 0.01 0z M16 44h4 M44 44h4 M32 24v4 M14 52h36"/><rect class="dv-bar" x="24" y="176" width="150" height="8" rx="4"/><rect class="dv-bar" x="24" y="198" width="182" height="8" rx="4"/><rect class="dv-bar" x="24" y="220" width="120" height="8" rx="4"/><rect class="dv-bar" x="24" y="242" width="164" height="8" rx="4"/>
+            <g id="dv-s3" class="dv-stamp" style="opacity:0"><circle class="dv-st-o" cx="178" cy="244" r="40"/><circle class="dv-st-i" cx="178" cy="244" r="32"/>
+              <path id="dv-k3" class="dv-st-c" d="M162 244l11 11 22-24" stroke-dasharray="49" stroke-dashoffset="49"/></g>
+          </svg>
+        </div>
+        <div id="dv-c4" class="dv-card" data-kind="registro-fotografico" aria-label="Registro fotográfico" style="left:847px;top:334px">
+          <svg class="dv-svg" data-layout-ignore viewBox="0 0 240 310" width="240" height="310" xmlns="http://www.w3.org/2000/svg">
+            <rect class="dv-band" x="0" y="0" width="240" height="10"/><path class="dv-ico" transform="translate(76 40) scale(1.375)" d="M10 20h11l4-7h14l4 7h11v30H10z M32 26a9 9 0 1 0 0.01 0z M47 26h2"/><rect class="dv-bar" x="24" y="176" width="150" height="8" rx="4"/><rect class="dv-bar" x="24" y="198" width="182" height="8" rx="4"/><rect class="dv-bar" x="24" y="220" width="120" height="8" rx="4"/><rect class="dv-bar" x="24" y="242" width="164" height="8" rx="4"/>
+            <g id="dv-s4" class="dv-stamp" style="opacity:0"><circle class="dv-st-o" cx="178" cy="244" r="40"/><circle class="dv-st-i" cx="178" cy="244" r="32"/>
+              <path id="dv-k4" class="dv-st-c" d="M162 244l11 11 22-24" stroke-dasharray="49" stroke-dashoffset="49"/></g>
+          </svg>
+        </div>
+        <div id="dv-c5" class="dv-card" data-kind="aceite" aria-label="Aceite do cliente" style="left:830px;top:330px">
+          <svg class="dv-svg" data-layout-ignore viewBox="0 0 240 310" width="240" height="310" xmlns="http://www.w3.org/2000/svg">
+            <rect class="dv-band" x="0" y="0" width="240" height="10"/><path class="dv-ico" transform="translate(76 40) scale(1.375)" d="M12 46c6-8 10-14 14-10s-4 10 2 8 8-10 12-6 4 6 10 4 M10 54h44 M38 14l6 6 12-12"/><rect class="dv-bar" x="24" y="176" width="150" height="8" rx="4"/><rect class="dv-bar" x="24" y="198" width="182" height="8" rx="4"/><rect class="dv-bar" x="24" y="220" width="120" height="8" rx="4"/><rect class="dv-bar" x="24" y="242" width="164" height="8" rx="4"/>
+            <g id="dv-s5" class="dv-stamp" style="opacity:0"><circle class="dv-st-o" cx="178" cy="244" r="40"/><circle class="dv-st-i" cx="178" cy="244" r="32"/>
+              <path id="dv-k5" class="dv-st-c" d="M162 244l11 11 22-24" stroke-dasharray="49" stroke-dashoffset="49"/></g>
+          </svg>
+        </div>
+        <div id="dv-cover" class="dv-folder">
+          <img id="dv-sym" src="assets/brand/symbol-white.png" alt="Símbolo OceanPact">
+          <div id="dv-name">Parcel dos Reis</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#dv-c0", {"opacity": 0, "x": 900, "y": -60, "rotationY": 55, "rotationZ": 12, "scale": 1.15, "filter": "blur(8px)", "transformPerspective": 1400}, {"opacity": 1, "x": 0, "y": 0, "rotationY": -8, "rotationZ": -2, "scale": 1, "filter": "blur(0px)", "transformPerspective": 1400, "duration": 0.5, "ease": "power3.out"}, 0.4);
+    tl.fromTo("#dv-s0", {"opacity": 0, "scale": 1.8, "rotation": -26, "transformOrigin": "50% 50%"}, {"opacity": 0.95, "scale": 1, "rotation": -12, "transformOrigin": "50% 50%", "duration": 0.22, "ease": "back.out(2)"}, 0.7);
+    tl.fromTo("#dv-k0", {"strokeDashoffset": 49}, {"strokeDashoffset": 0, "duration": 0.25, "ease": "power2.out"}, 0.75);
+    tl.fromTo("#dv-c1", {"opacity": 0, "x": 900, "y": -60, "rotationY": 55, "rotationZ": 12, "scale": 1.15, "filter": "blur(8px)", "transformPerspective": 1400}, {"opacity": 1, "x": 0, "y": 0, "rotationY": -8, "rotationZ": 3, "scale": 1, "filter": "blur(0px)", "transformPerspective": 1400, "duration": 0.5, "ease": "power3.out"}, 0.76);
+    tl.fromTo("#dv-s1", {"opacity": 0, "scale": 1.8, "rotation": -26, "transformOrigin": "50% 50%"}, {"opacity": 0.95, "scale": 1, "rotation": -12, "transformOrigin": "50% 50%", "duration": 0.22, "ease": "back.out(2)"}, 1.06);
+    tl.fromTo("#dv-k1", {"strokeDashoffset": 49}, {"strokeDashoffset": 0, "duration": 0.25, "ease": "power2.out"}, 1.11);
+    tl.fromTo("#dv-c2", {"opacity": 0, "x": 900, "y": -60, "rotationY": 55, "rotationZ": 12, "scale": 1.15, "filter": "blur(8px)", "transformPerspective": 1400}, {"opacity": 1, "x": 0, "y": 0, "rotationY": -8, "rotationZ": -4, "scale": 1, "filter": "blur(0px)", "transformPerspective": 1400, "duration": 0.5, "ease": "power3.out"}, 1.12);
+    tl.fromTo("#dv-s2", {"opacity": 0, "scale": 1.8, "rotation": -26, "transformOrigin": "50% 50%"}, {"opacity": 0.95, "scale": 1, "rotation": -12, "transformOrigin": "50% 50%", "duration": 0.22, "ease": "back.out(2)"}, 1.42);
+    tl.fromTo("#dv-k2", {"strokeDashoffset": 49}, {"strokeDashoffset": 0, "duration": 0.25, "ease": "power2.out"}, 1.47);
+    tl.fromTo("#dv-c3", {"opacity": 0, "x": 900, "y": -60, "rotationY": 55, "rotationZ": 12, "scale": 1.15, "filter": "blur(8px)", "transformPerspective": 1400}, {"opacity": 1, "x": 0, "y": 0, "rotationY": -8, "rotationZ": 2, "scale": 1, "filter": "blur(0px)", "transformPerspective": 1400, "duration": 0.5, "ease": "power3.out"}, 1.48);
+    tl.fromTo("#dv-s3", {"opacity": 0, "scale": 1.8, "rotation": -26, "transformOrigin": "50% 50%"}, {"opacity": 0.95, "scale": 1, "rotation": -12, "transformOrigin": "50% 50%", "duration": 0.22, "ease": "back.out(2)"}, 1.78);
+    tl.fromTo("#dv-k3", {"strokeDashoffset": 49}, {"strokeDashoffset": 0, "duration": 0.25, "ease": "power2.out"}, 1.83);
+    tl.fromTo("#dv-c4", {"opacity": 0, "x": 900, "y": -60, "rotationY": 55, "rotationZ": 12, "scale": 1.15, "filter": "blur(8px)", "transformPerspective": 1400}, {"opacity": 1, "x": 0, "y": 0, "rotationY": -8, "rotationZ": -3, "scale": 1, "filter": "blur(0px)", "transformPerspective": 1400, "duration": 0.5, "ease": "power3.out"}, 1.84);
+    tl.fromTo("#dv-s4", {"opacity": 0, "scale": 1.8, "rotation": -26, "transformOrigin": "50% 50%"}, {"opacity": 0.95, "scale": 1, "rotation": -12, "transformOrigin": "50% 50%", "duration": 0.22, "ease": "back.out(2)"}, 2.14);
+    tl.fromTo("#dv-k4", {"strokeDashoffset": 49}, {"strokeDashoffset": 0, "duration": 0.25, "ease": "power2.out"}, 2.19);
+    tl.fromTo("#dv-c5", {"opacity": 0, "x": 900, "y": -60, "rotationY": 55, "rotationZ": 12, "scale": 1.15, "filter": "blur(8px)", "transformPerspective": 1400}, {"opacity": 1, "x": 0, "y": 0, "rotationY": -8, "rotationZ": 4, "scale": 1, "filter": "blur(0px)", "transformPerspective": 1400, "duration": 0.5, "ease": "power3.out"}, 2.2);
+    tl.fromTo("#dv-s5", {"opacity": 0, "scale": 1.8, "rotation": -26, "transformOrigin": "50% 50%"}, {"opacity": 0.95, "scale": 1, "rotation": -12, "transformOrigin": "50% 50%", "duration": 0.22, "ease": "back.out(2)"}, 2.5);
+    tl.fromTo("#dv-k5", {"strokeDashoffset": 49}, {"strokeDashoffset": 0, "duration": 0.25, "ease": "power2.out"}, 2.55);
+    tl.fromTo("#dv-back", {"opacity": 0, "y": 60, "filter": "blur(8px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.5, "ease": "power3.out"}, 0.05);
+    tl.fromTo("#dv-sc", {"opacity": 0}, {"opacity": 1, "duration": 0.5, "ease": "power2.out"}, 0.05);
+    tl.fromTo("#dv-cover", {"opacity": 0, "rotationX": -100, "transformPerspective": 1400}, {"opacity": 1, "rotationX": 0, "transformPerspective": 1400, "duration": 0.45, "ease": "power3.inOut"}, 2.7);
+    tl.fromTo("#dv-name", {"opacity": 0, "y": 22, "filter": "blur(6px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.45, "ease": "power3.out"}, 3.0);
+    tl.fromTo("#dv-all", {"opacity": 1, "y": 0, "filter": "blur(0px)"}, {"opacity": 0, "y": -30, "filter": "blur(8px)", "duration": 0.3, "ease": "power2.in"}, 3.3);
+    tl.fromTo("#dv-sc", {"opacity": 1}, {"opacity": 0, "duration": 0.3, "ease": "power2.in", "immediateRender": false}, 3.3);
+    window.__timelines["dossier"] = tl;
+  </script>
+</template>

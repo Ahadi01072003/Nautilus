@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "./assets/vendor/three/build/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }</script></head>
+<body><script type="module">
+// Sonda de colisão: mapa de alturas (topo e fundo) de um modelo numa grade XZ local, por raios verticais.
+// URL: collider-probe.html?mod=vessels.js&fn=parcelDosReis&args=["$tex"]&step=2
+import * as THREE from 'three';
+import * as K from './assets/world/kit.js';
+const q = new URLSearchParams(location.search);
+window.__probe = (async () => {
+  const tl = new THREE.TextureLoader();
+  const load = async (u) => { const t = await tl.loadAsync(u); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const tex = { symbolWhite: await load('assets/brand/symbol-white.png'), logoLight: await load('assets/brand/logo-light.webp') };
+  const mod = await import('./assets/world/' + q.get('mod'));
+  const args = JSON.parse(q.get('args') || '[]').map(a => a === '$tex' ? tex : a);
+  const out = mod[q.get('fn')](...args); const obj = out.isObject3D ? out : out.group;
+  obj.updateMatrixWorld(true);
+  const meshes = []; obj.traverse(o => { if (o.isMesh && o.visible && !(o.material && o.material.transparent && o.material.opacity < 0.3)) meshes.push(o); });
+  const bb = new THREE.Box3().setFromObject(obj), step = +(q.get('step') || 2);
+  const rc = new THREE.Raycaster(); const xs = [], zs = [], top = [], bot = [];
+  for (let x = Math.floor(bb.min.x); x <= bb.max.x + step; x += step) xs.push(x);
+  for (let z = Math.floor(bb.min.z); z <= bb.max.z + step; z += step) zs.push(z);
+  for (const x of xs) { const rt = [], rb = [];
+    for (const z of zs) {
+      rc.set(new THREE.Vector3(x, bb.max.y + 5, z), new THREE.Vector3(0, -1, 0)); let h = rc.intersectObjects(meshes, false);
+      rt.push(h.length ? +h[0].point.y.toFixed(2) : null);
+      rc.set(new THREE.Vector3(x, bb.min.y - 5, z), new THREE.Vector3(0, 1, 0)); h = rc.intersectObjects(meshes, false);
+      rb.push(h.length ? +h[0].point.y.toFixed(2) : null);
+    } top.push(rt); bot.push(rb); }
+  return { min: bb.min.toArray().map(v => +v.toFixed(2)), max: bb.max.toArray().map(v => +v.toFixed(2)), step, xs, zs, top, bot };
+})();
+</script></body></html>

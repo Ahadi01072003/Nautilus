@@ -1,0 +1,32 @@
+<template>
+  <style>
+    
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .ec { position: absolute; inset: 0; overflow: hidden; }
+    .ec-h { position: absolute; overflow: visible; will-change: transform; }
+    .ec-rim { fill: none; stroke: rgba(63,208,224,0.55); stroke-width: 2; }
+  </style>
+  <div id="root" data-composition-id="eclipse" data-width="1920" data-height="1080">
+    <div id="ec-0" class="clip ec" data-start="0" data-duration="0.5" data-track-index="0" data-layout-allow-overflow>
+      <svg id="ec0-t" class="ec-h" data-layout-ignore viewBox="0 0 2800 1400" style="left:-440px;top:0;width:2800px;height:1400px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ec0-gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00222F"/><stop offset="0.72" stop-color="#01425C"/><stop offset="1" stop-color="#0b5a73"/></linearGradient></defs><path d="M0 0 A1400 1400 0 0 0 2800 0 Z" fill="url(#ec0-gt)"/><path class="ec-rim" d="M0 0 A1400 1400 0 0 0 2800 0"/></svg>
+      <svg id="ec0-b" class="ec-h" data-layout-ignore viewBox="0 0 2800 1400" style="left:-440px;top:0;width:2800px;height:1400px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ec0-gb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#010f15"/><stop offset="0.7" stop-color="#073a4c"/><stop offset="1" stop-color="#01425C"/></linearGradient></defs><path d="M0 1400 A1400 1400 0 0 1 2800 1400 Z" fill="url(#ec0-gb)"/><path class="ec-rim" d="M0 1400 A1400 1400 0 0 1 2800 1400"/></svg>
+    </div>
+    <div id="ec-1" class="clip ec" data-start="3.5" data-duration="0.5" data-track-index="0" data-layout-allow-overflow>
+      <svg id="ec1-t" class="ec-h" data-layout-ignore viewBox="0 0 2800 1400" style="left:-440px;top:0;width:2800px;height:1400px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ec1-gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00222F"/><stop offset="0.72" stop-color="#01425C"/><stop offset="1" stop-color="#0b5a73"/></linearGradient></defs><path d="M0 0 A1400 1400 0 0 0 2800 0 Z" fill="url(#ec1-gt)"/><path class="ec-rim" d="M0 0 A1400 1400 0 0 0 2800 0"/></svg>
+      <svg id="ec1-b" class="ec-h" data-layout-ignore viewBox="0 0 2800 1400" style="left:-440px;top:0;width:2800px;height:1400px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ec1-gb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#010f15"/><stop offset="0.7" stop-color="#073a4c"/><stop offset="1" stop-color="#01425C"/></linearGradient></defs><path d="M0 1400 A1400 1400 0 0 1 2800 1400 Z" fill="url(#ec1-gb)"/><path class="ec-rim" d="M0 1400 A1400 1400 0 0 1 2800 1400"/></svg>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ec0-t", {"y": -1420}, {"y": -400, "duration": 0.2, "ease": "power2.in"}, 0.0);
+    tl.fromTo("#ec0-b", {"y": 1100}, {"y": 80, "duration": 0.2, "ease": "power2.in"}, 0.0);
+    tl.fromTo("#ec0-t", {"y": -400}, {"y": -1420, "duration": 0.2, "ease": "power2.out", "immediateRender": false}, 0.3);
+    tl.fromTo("#ec0-b", {"y": 80}, {"y": 1100, "duration": 0.2, "ease": "power2.out", "immediateRender": false}, 0.3);
+    tl.fromTo("#ec1-t", {"y": -1420}, {"y": -400, "duration": 0.2, "ease": "power2.in"}, 3.5);
+    tl.fromTo("#ec1-b", {"y": 1100}, {"y": 80, "duration": 0.2, "ease": "power2.in"}, 3.5);
+    tl.fromTo("#ec1-t", {"y": -400}, {"y": -1420, "duration": 0.2, "ease": "power2.out", "immediateRender": false}, 3.8);
+    tl.fromTo("#ec1-b", {"y": 80}, {"y": 1100, "duration": 0.2, "ease": "power2.out", "immediateRender": false}, 3.8);
+    window.__timelines["eclipse"] = tl;
+  </script>
+</template>

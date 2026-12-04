@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>OceanPact LOG · Serviços de estaleiro</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; }
+      #world { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 1; }
+    </style>
+  </head>
+  <body>
+    <!-- gerado por tools/make_overlays.py: edite o gerador, não este arquivo -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="145" data-width="1920" data-height="1080">
+      <video id="world" class="clip" src="assets/world.mp4" muted playsinline data-start="0" data-duration="145" data-track-index="0"></video>
+      <div id="open" data-composition-id="open" data-composition-src="compositions/open.html" data-start="0.0" data-duration="3.1" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:10"></div>
+      <div id="phrases" data-composition-id="phrases" data-composition-src="compositions/phrases.html" data-start="3.2" data-duration="129.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:6"></div>
+      <div id="chapters" data-composition-id="chapters" data-composition-src="compositions/chapters.html" data-start="14" data-duration="126.6" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:11"></div>
+      <div id="cards" data-composition-id="cards" data-composition-src="compositions/cards.html" data-start="32.1" data-duration="96.6" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:5"></div>
+      <div id="sonar" data-composition-id="sonar" data-composition-src="compositions/sonar.html" data-start="32.15" data-duration="97.0" data-track-index="4" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:4"></div>
+      <div id="panels" data-composition-id="panels" data-composition-src="compositions/panels.html" data-start="44.3" data-duration="84.65" data-track-index="5" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:5"></div>
+      <div id="tide" data-composition-id="tide" data-composition-src="compositions/tide.html" data-start="112" data-duration="1.3" data-track-index="6" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:10"></div>
+      <div id="eclipse" data-composition-id="eclipse" data-composition-src="compositions/eclipse.html" data-start="121" data-duration="4" data-track-index="6" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:10"></div>
+      <div id="dossier" data-composition-id="dossier" data-composition-src="compositions/dossier.html" data-start="128.55" data-duration="3.65" data-track-index="6" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:7"></div>
+      <div id="pillars" data-composition-id="pillars" data-composition-src="compositions/pillars.html" data-start="135.0" data-duration="5.32" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:8"></div>
+      <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="140.6" data-duration="4.4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:9"></div>
+      <audio id="trilha" src="assets/audio/trilha.wav" data-start="0" data-duration="145" data-track-index="7" data-volume="1"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

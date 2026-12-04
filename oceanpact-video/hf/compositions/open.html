@@ -1,0 +1,45 @@
+<template>
+  <style>
+    
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #op-v { position: absolute; inset: 0; }
+    #op-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+    #op-ring { fill: none; stroke: #3fd0e0; stroke-width: 2; }
+    #op-echo { fill: none; stroke: #3fd0e0; stroke-width: 1.5; }
+    #op-glow { fill: none; stroke: rgba(63,208,224,0.22); stroke-width: 14; }
+    #op-dot { position: absolute; left: 920px; top: 500px; width: 80px; height: 80px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(220,250,255,0.95) 0%, rgba(63,208,224,0.55) 18%, rgba(63,208,224,0.12) 45%, rgba(63,208,224,0) 70%); }
+  </style>
+  <div id="root" data-composition-id="open" data-width="1920" data-height="1080">
+    <div id="op-v" class="clip" data-start="0" data-duration="3.1" data-track-index="0" data-layout-allow-overflow>
+      <svg id="op-svg" data-layout-ignore viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="op-hg"><stop offset="0" stop-color="#000"/><stop offset="0.86" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+          <mask id="op-m" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><rect width="1920" height="1080" fill="#fff"/><circle id="op-hole" cx="960" cy="540" r="0" fill="url(#op-hg)"/></mask>
+        </defs>
+        <rect id="op-black" width="1920" height="1080" fill="#000" mask="url(#op-m)"/>
+        <circle id="op-glow" cx="960" cy="540" r="0" style="opacity:0"/>
+        <circle id="op-echo" cx="960" cy="540" r="0" style="opacity:0"/>
+        <circle id="op-ring" cx="960" cy="540" r="0" style="opacity:0"/>
+      </svg>
+      <div id="op-dot" style="opacity:0"></div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#op-dot", {"opacity": 0, "scale": 0.4}, {"opacity": 1, "scale": 1, "duration": 0.65, "ease": "sine.inOut"}, 0.45);
+    tl.fromTo("#op-dot", {"opacity": 1, "scale": 1}, {"opacity": 0, "scale": 2.4, "duration": 0.6, "ease": "power2.out", "immediateRender": false}, 1.1);
+    tl.fromTo("#op-hole", {"attr": {"r": 0}}, {"attr": {"r": 1260}, "duration": 1.85, "ease": "power2.out"}, 1.1);
+    tl.fromTo("#op-ring", {"attr": {"r": 0}}, {"attr": {"r": 1260}, "duration": 1.85, "ease": "power2.out"}, 1.1);
+    tl.fromTo("#op-ring", {"opacity": 0}, {"opacity": 1.0, "duration": 0.15, "ease": "power1.out", "immediateRender": false}, 1.1);
+    tl.fromTo("#op-ring", {"opacity": 1.0}, {"opacity": 0, "duration": 1.7, "ease": "power1.in", "immediateRender": false}, 1.25);
+    tl.fromTo("#op-echo", {"attr": {"r": 0}}, {"attr": {"r": 1260}, "duration": 1.63, "ease": "power2.out"}, 1.32);
+    tl.fromTo("#op-echo", {"opacity": 0}, {"opacity": 0.45, "duration": 0.15, "ease": "power1.out", "immediateRender": false}, 1.32);
+    tl.fromTo("#op-echo", {"opacity": 0.45}, {"opacity": 0, "duration": 1.48, "ease": "power1.in", "immediateRender": false}, 1.47);
+    tl.fromTo("#op-glow", {"attr": {"r": 0}}, {"attr": {"r": 1260}, "duration": 1.85, "ease": "power2.out"}, 1.1);
+    tl.fromTo("#op-glow", {"opacity": 0}, {"opacity": 0.8, "duration": 0.15, "ease": "power1.out", "immediateRender": false}, 1.1);
+    tl.fromTo("#op-glow", {"opacity": 0.8}, {"opacity": 0, "duration": 1.7, "ease": "power1.in", "immediateRender": false}, 1.25);
+    window.__timelines["open"] = tl;
+  </script>
+</template>
