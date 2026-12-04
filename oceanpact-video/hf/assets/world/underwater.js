@@ -550,7 +550,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   const sonarRing = new THREE.Mesh(new THREE.BufferGeometry(), sonarM); sonarRing.name = 'anel-sonar'; sonarRing.userData.fx = true; sonarRing.userData.noEdges = true; sonarRing.frustumCulled = false; sonarRing.visible = false; ship.add(sonarRing);
 
   // ---- mergulhador (v2): pessoa articulada em pé no referencial dela; o diretor dá posição, guinada, inclinação e mãos
-  const dvState = { ok: !!diver, handKey: '' };
+  const dvState = { ok: !!diver, handKey: '' }, dvInner = diver ? diver.children[0] : null;   // dvInner: a figura (pés na origem)
   const tmpM2 = new THREE.Matrix4(), tmpM3 = new THREE.Matrix4(), tmpM4 = new THREE.Matrix4();
   const TORCH_DIR = V(0, 0.95, 0.3).normalize();   // lanterna na mão direita, para a frente das mãos erguidas
   let torchLight = null, torchGlow = null, torchMesh = null, HELMET_EX = V(0, 1.86, -0.05), HELMET_UMB = V(-0.19, 1.75, 0.02);
@@ -562,7 +562,9 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   };
   const NDVB = 110, dvBubPts = pointCloud(NDVB, softPointsMat(hot(0xcfefff, 1.6), 1, true)); dvBubPts.name = 'bolhas-mergulhador'; dvBubPts.userData.fx = true; dvBubPts.visible = false; group.add(dvBubPts);
   if (diver) {
-    const inner = diver.children[0]; inner.rotation.set(0, 0, 0); inner.position.set(0, 0, 0); inner.updateMatrix();   // v1 deitava a figura; agora o diretor inclina
+    // v1 deitava a figura; agora o diretor inclina. A origem do 'mergulhador' fica na pelve (pivô do diretor, 1 m acima dos pés):
+    // é ela que o portão "nada do nada" acompanha — os pés varrem um arco quando ele vira de bruços
+    const inner = dvInner; inner.rotation.set(0, 0, 0); inner.position.set(0, -1, 0); inner.updateMatrix();
     diver.matrixAutoUpdate = false;
     diver.traverse(o => { if (o.name === 'umbilical' || o.name === 'lanterna-mergulho') o.visible = false; });   // umbilical e lanterna desenhados aqui, seguindo o corpo
     torchMesh = mesh(new THREE.BufferGeometry(), MAT.dark(), 'lanterna-mergulho-v2', false); inner.add(torchMesh);
@@ -729,7 +731,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     last.dvOn = !!diver && d.visible;
     if (diver) {
       diver.visible = d.visible;
-      const M = new THREE.Matrix4().makeTranslation(...d.pos).multiply(tmpM2.makeRotationY(d.yaw)).multiply(tmpM3.makeRotationX(d.tilt)).multiply(tmpM4.makeTranslation(0, -1, 0));
+      const M = new THREE.Matrix4().makeTranslation(...d.pos).multiply(tmpM2.makeRotationY(d.yaw)).multiply(tmpM3.makeRotationX(d.tilt));
       const parentInv = diver.parent ? tmpM.copy(diver.parent.matrixWorld).invert() : tmpM.identity();
       diver.matrix.copy(parentInv).multiply(M); diver.matrixWorldNeedsUpdate = true;
       const hk = d.hands.l.join() + d.hands.r.join();
@@ -738,8 +740,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
       const hR = V(...d.hands.r), tb = hR.clone().add(V(0, 0.03, 0.03)), tl = tb.clone().add(TORCH_DIR.clone().multiplyScalar(0.16));
       torchMesh.geometry.dispose(); torchMesh.geometry = cylAt(0.03, tb, tl, 12);
       torchLight.position.copy(tl); torchGlow.group.position.copy(tl);
-      diver.updateMatrixWorld(true);
-      torchLight.target.position.copy(diver.worldToLocal(V(...DIVE.hub)));
+      diver.updateMatrixWorld(true); torchLight.target.position.copy(dvInner.worldToLocal(V(...DIVE.hub)));
       torchLight.intensity = d.visible ? 14 * d.torch : 0; torchGlow.update(d.visible ? 0.8 * d.torch : 0);
       // exaustão do capacete: cada bolha sai de onde o capacete estava quando ela nasceu e sobe até a superfície ou o casco
       const bubOn = d.visible && d.inWater; last.dvLevel = bubOn ? 1 : 0;
@@ -759,7 +760,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
       // umbilical: lateral do capacete → atrás das costas → por fora do flutuador de boreste → mãos do auxiliar → bobina
       umb.visible = d.visible && bOn;
       if (umb.visible) {
-        const toW = (p) => p.clone().applyMatrix4(diver.matrixWorld);
+        const toW = (p) => p.clone().applyMatrix4(dvInner.matrixWorld);
         const e0 = toW(HELMET_UMB), ext = toW(HELMET_UMB.clone().add(V(-0.05, -0.25, -0.45)));
         const B = (x, y, z) => boat.group.localToWorld(V(x, y, z));
         const kW = K.smooth((0.6 - d.pos[1]) / 1.0);   // 0 no convés (umbilical direto às mãos do auxiliar), 1 na água

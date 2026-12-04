@@ -161,10 +161,12 @@ function applyPost(s, sw = s) {
   // passe de travessia: divisão por pixel com a lente parte molhada; depois de subir, só as gotas
   world.camera.updateMatrixWorld();
   const split = !CROSS_OFF && s.wet > 1e-4 && s.wet < 1 - 1e-4;
-  cross.setState(s, world.camera, width / height);
+  // a máscara da lente usa a câmera do quadro (s.cam), não a deslocada do desenho seco/molhado
+  maskCam.position.set(...s.cam.pos); maskCam.lookAt(...s.cam.target); maskCam.fov = s.cam.fov; maskCam.updateMatrixWorld();
+  cross.setState(s, maskCam, width / height);
   cross.enabled = !CROSS_OFF && (split || (s.crossing?.drops ?? 0) > 0.002);
   grade.uniforms.uSplit.value = split ? 1 : 0;
-  if (split) setCrossingUniforms(grade.uniforms, world.camera, s.wt ?? s.t, width / height);
+  if (split) setCrossingUniforms(grade.uniforms, maskCam, s.wt ?? s.t, width / height);
   // os feixes saem da janela de Snell: na travessia o mundo molhado os desenha inteiros, e o nível segue a fração molhada
   const sh = world.underwater?.shafts, lvl = sh ? sh.level * (split ? s.wet : 1) : 0;
   shaft.enabled = lvl > 0.001;
@@ -177,12 +179,19 @@ function applyPost(s, sw = s) {
 
 // quadro: na travessia (lente parte molhada) o mundo é desenhado seco no compositor seco e depois molhado no principal;
 // o passe de travessia compõe os dois por pixel. Fora dela, um desenho só.
+// O plano d'água do mundo é plano (y = 0) e a lente vê a onda: com o centro óptico abaixo de 0 a parte seca da lente veria o
+// mundo de baixo do plano (casco submerso "no ar"). O seco é desenhado de pelo menos CROSS_LIFT acima da água e o molhado de pelo
+// menos CROSS_LIFT abaixo (mesma direção de olhar); o deslocamento só vale para a faixa que ainda é fina e some nas pontas da janela.
+const CROSS_LIFT = 0.03;
+const maskCam = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 10);
+const camAtY = (st, y) => (y === st.cam.pos[1] ? st : { ...st, cam: { ...st.cam, pos: [st.cam.pos[0], y, st.cam.pos[2]], target: [st.cam.target[0], st.cam.target[1] + y - st.cam.pos[1], st.cam.target[2]] } });
 function renderFrame(s) {
   if (!CROSS_OFF && s.wet > 1e-4 && s.wet < 1 - 1e-4) {
-    applyPost(s, { ...s, wet: 0 });
+    const y = s.cam.pos[1];
+    applyPost(s, camAtY({ ...s, wet: 0 }, Math.max(y, CROSS_LIFT)));
     composerDry.render();
     cross.uniforms.tDry.value = composerDry.readBuffer.texture;
-    applyPost(s, { ...s, wet: 1 });
+    applyPost(s, camAtY({ ...s, wet: 1 }, Math.min(y, -CROSS_LIFT)));
     hud.update(s, world.project);
   } else applyPost(s);
   composer.render();

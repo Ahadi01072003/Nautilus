@@ -158,6 +158,25 @@ export async function createWorld(renderer, { width, height, quality }) {
   // ---- água (do kit): física, espelhada no céu, normal animada (vista de baixo: underwater.js) ----
   waterNormal.repeat.set(60, 60);
   const waterM = K.realize(new THREE.MeshPhysicalMaterial({ color: 0x0b4d63, roughness: 0.06, metalness: 0, normalMap: waterNormal, normalScale: new THREE.Vector2(0.4, 0.4), clearcoat: 0.35, clearcoatRoughness: 0.12, side: THREE.FrontSide }));   // de baixo quem desenha é underwater.js
+  // ondulação fina junto da câmera (v2, travessia §9.4): o mapa de normais em ladrilhos de 100 m fica liso a 1 m da lente e a
+  // água rasante vira um espelho branco; duas amostras finas (≈4 m e ≈1,7 m) somem com a distância (8–60 m)
+  waterM.onBeforeCompile = (sh) => {
+    sh.uniforms.wOff = { value: waterNormal.offset };
+    sh.vertexShader = 'varying vec2 vWXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'varying vec2 vWXZ; uniform vec2 wOff;\n' + sh.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+  {
+    float nearK = 1.0 - smoothstep(8.0, 60.0, length(vViewPosition));
+    if (nearK > 0.0) {
+      vec2 duv = vWXZ * 0.25 + wOff * 7.0;
+      vec2 d1 = texture2D(normalMap, duv).xy * 2.0 - 1.0, d2 = texture2D(normalMap, duv * 2.3 + vec2(0.37, 0.71) - wOff * 11.0).xy * 2.0 - 1.0;
+      vec2 dd = (d1 + d2 * 0.7) * 0.45 * nearK;
+      vec3 tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), tz = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+      normal = normalize(normal + tx * dd.x + tz * dd.y);
+      clearcoatNormal = normalize(clearcoatNormal + tx * dd.x * 0.6 + tz * dd.y * 0.6);
+    }
+  }`);
+  };
+  waterM.customProgramCacheKey = () => 'water-detail';
   const water = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), waterM); water.receiveShadow = true; water.position.set(1500, 0, 0); scene.add(water);
 
   // ---- estaleiro ----
@@ -246,7 +265,9 @@ export async function createWorld(renderer, { width, height, quality }) {
     // câmera: plano de recorte próximo acompanha a distância ao alvo (macros a 4 m e aéreas a 200 m)
     camera.position.set(...s.cam.pos); camera.lookAt(...s.cam.target);
     const dist = Math.hypot(...s.cam.target.map((v, i) => v - s.cam.pos[i]));
-    camera.near = THREE.MathUtils.clamp(dist * 0.05, 0.15, 2.0); camera.fov = s.cam.fov; camera.updateProjectionMatrix();
+    // rente à água o plano próximo também acompanha a altura da câmera: senão corta a superfície logo abaixo da lente e o
+    // casco submerso aparece por baixo (saída d'água da abertura e do 2.2)
+    camera.near = THREE.MathUtils.clamp(Math.min(dist * 0.05, 0.15 + 0.6 * Math.abs(s.cam.pos[1])), 0.15, 2.0); camera.fov = s.cam.fov; camera.updateProjectionMatrix();
     camera.updateMatrixWorld();   // project() (HUD) roda antes do render: sem isto usaria a câmera do quadro anterior
     // navio, esteira, espuma dos propulsores, cabos
     placeShip(parcel, s.ship, s.bob);
