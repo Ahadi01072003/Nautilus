@@ -138,5 +138,20 @@ span(rel('boom', -1), rel('depart', 1), 1 / 30, (t) => {
 });
 ok(camIn === null, `câmera fora do barco de resposta${camIn === null ? '' : ` (entra em ${camIn.toFixed(2)} s)`}`);
 
+// §6.5 e §9.6 (Task 9b): o time-lapse do lançamento só acontece com a câmera no alto. No plano fechado do carretel, com a
+// equipe no cais, o barco anda em velocidade natural, e a água acelera junto no zenital (relógio da água stateAt(t).wt).
+const LAPSE0 = D.BOOM_T.fast[0];
+let closeFast = null;
+span(B.t0, LAPSE0, 1 / 30, (t) => { const v = stateAt(t).boat.speed; if (closeFast === null && v > 2.5) closeFast = `${t.toFixed(2)} s (${v.toFixed(1)} m/s)`; });
+ok(closeFast === null && LAPSE0 >= rel('boom', 2.7), `plano fechado do carretel: barco a ≤ 2,5 m/s até o time-lapse (${LAPSE0.toFixed(2)} s)${closeFast ? ` (${closeFast})` : ''}`);
+let lowLapse = null;
+span(B.t0, B.t1, 1 / 30, (t) => { const s = stateAt(t); if (lowLapse === null && s.boat.speed > 12 && s.cam.pos[1] < 15) lowLapse = `${t.toFixed(2)} s (${s.boat.speed.toFixed(1)} m/s, câmera a ${s.cam.pos[1].toFixed(1)} m)`; });
+ok(lowLapse === null, `time-lapse do barco (> 12 m/s) só com a câmera a ≥ 15 m de altura${lowLapse ? ` (${lowLapse})` : ''}`);
+const wt = (t) => stateAt(t).wt, wRate = (t) => (wt(t + 1e-3) - wt(t - 1e-3)) / 2e-3, LMID = (D.BOOM_T.fast[0] + D.BOOM_T.fast[1]) / 2;
+let wBad = null;
+span(0, DURATION - 1 / 30, 1 / 30, (t) => { const d = wt(t + 1 / 30) - wt(t); if (wBad === null && !(d > 0 && d <= 10 / 30 + 1e-9)) wBad = `${t.toFixed(2)} s (Δ ${d})`; });
+ok(isN(wt(0)) && Math.abs(wRate(rel('boom', 1)) - 1) < 1e-3 && Math.abs(wRate(rel('s3.1', 1)) - 1) < 1e-3 && wRate(LMID) >= 5 && wBad === null,
+  `água acelera junto no time-lapse: ritmo ${isN(wt(0)) ? wRate(rel('boom', 1)).toFixed(2) : '—'} no carretel, ${isN(wt(0)) ? wRate(LMID).toFixed(1) : '—'}× no zenital, 1 depois; contínuo${wBad ? ` (${wBad})` : ''}`);
+
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK');
 process.exit(fails ? 1 : 0);

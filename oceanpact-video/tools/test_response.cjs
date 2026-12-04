@@ -47,6 +47,15 @@ srv.listen(0, async () => {
       for (const [k, t] of Object.entries(T)) { M.update(D.stateAt(t)); out.st[k] = M.status(); }
       // flutuadores ao longo do tempo (ondas) com a barreira inteira
       out.fy = []; for (let i = 0; i <= 40; i++) { M.update(D.stateAt(T.full + i * 0.1)); out.fy.push(M.status().floatY); }
+      // conectores das pontas contínuos do fim da espera até o time-lapse (§9.6: a ponta não salta do rolo para a água)
+      const THREE = await import('three'), conns = []; M.group.traverse(o => { if (o.name === 'conector') conns.push(o); });
+      out.connN = conns.length; out.connStep = 0; out.connAt = null; let prev = null;
+      for (let t = T.before; t <= D.BOOM_T.fast[0]; t += 1 / 30) {
+        M.update(D.stateAt(t)); M.group.updateMatrixWorld(true);
+        const cur = conns.map(c => c.getWorldPosition(new THREE.Vector3()));
+        if (prev) cur.forEach((p, i) => { const d = p.distanceTo(prev[i]); if (d > out.connStep) { out.connStep = d; out.connAt = t; } });
+        prev = cur;
+      }
       M.update(D.stateAt(T.full)); out.modOpen = open(M.group);
       return out;
     } catch (e) { return { err: e.message + '\n' + e.stack }; }
@@ -71,6 +80,7 @@ srv.listen(0, async () => {
   ok(S.rec.floats < S.full.floats && S.after.floats === 0, `recolhida na partida (${S.rec.floats} → ${S.after.floats})`);
   ok(S.early.reel !== S.mid.reel && S.mid.reel > S.early.reel, `carretel gira ao pagar (${S.early.reel?.toFixed(2)} → ${S.mid.reel?.toFixed(2)})`);
   ok(S.mid.guide > 0 && S.full.guide === 0, `linha ciano à frente do barco no lançamento, apagada depois (${S.mid.guide} / ${S.full.guide})`);
+  ok(r.connN === 2 && r.connStep <= 0.2, `conectores das pontas sem salto até o time-lapse (passo máx. ${r.connStep?.toFixed(3)} m em ${r.connAt?.toFixed(2)} s)`);
   ok(r.modOpen.length === 0, `módulo inteiro fechado no portão${r.modOpen.length ? ` (${r.modOpen.slice(0, 6).map(([n, k]) => `${n}:${k}`).join(', ')})` : ''}`);
   console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK'); process.exit(fails ? 1 : 0);
 });

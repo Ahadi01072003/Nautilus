@@ -597,14 +597,18 @@ function natLen(tau, V, d0, d1) {
 }
 const B0 = rel('boom'), UN = rel('undock'), S_HAND = BOOM.hand * ARC.L;
 export const BOOM_T = {
-  deploy: [B0, rel('boom', 7.6)], fast: [rel('boom', 2.3), rel('boom', 6.2)], hand: rel('boom', 6.2), park: [rel('boom', 6.2), rel('boom', 9.0)],
+  deploy: [B0, rel('boom', 7.6)], fast: [rel('boom', 2.8), rel('boom', 6.2)], hand: rel('boom', 6.2), park: [rel('boom', 6.2), rel('boom', 9.0)],
   fetch: [rel('dossier', 0.8), rel('undock', -0.1)], recover: [UN, rel('undock', 3)], pickup: rel('undock', 1.1),
 };
 const NAT_D = { V: 1.1, d0: 6.2, d1: 7.6 }, NAT_R = { V: 1.3, d0: 0.6, d1: 1.05 };
+// time-lapse do lançamento (§6.5): começa com a câmera já subindo (no plano fechado do carretel, com a equipe no cais, o barco anda
+// em velocidade natural) e a água acelera junto: relógio da água wt = t + (K − 1)·∫forma, com a forma em trapézio do trecho rápido
+const LAPSE_K = 8, LAPSE_RAMP = 1.2;
+const waterClock = (t) => t + (LAPSE_K - 1) * trapezoid(t, ...BOOM_T.fast, BOOM_T.fast[1] - BOOM_T.fast[0] - LAPSE_RAMP, LAPSE_RAMP);
 const paidLen = (t) => {   // comprimento lançado (m) da ponta da proa até a ponta livre
   if (t >= BOOM_T.deploy[1]) return ARC.L;
   const nat = (u) => natLen(u - B0, NAT_D.V, NAT_D.d0, NAT_D.d1), NH = nat(BOOM_T.hand);
-  return nat(t) + trapezoid(t, ...BOOM_T.fast, S_HAND - NH, 1.2) + trapezoid(t, BOOM_T.hand, BOOM_T.deploy[1], ARC.L - S_HAND - (nat(1e9) - NH), 0.45);
+  return nat(t) + trapezoid(t, ...BOOM_T.fast, S_HAND - NH, LAPSE_RAMP) + trapezoid(t, BOOM_T.hand, BOOM_T.deploy[1], ARC.L - S_HAND - (nat(1e9) - NH), 0.45);
 };
 const leftLen = (t) => {   // comprimento ainda na água durante o recolhimento
   if (t <= UN) return ARC.L; if (t >= BOOM_T.recover[1]) return 0;
@@ -729,7 +733,7 @@ export function stateAt(t) {
   return {
     t, act: BEATS.find(b => t >= b.t0 && t < b.t1)?.act ?? 8,
     cam,
-    ship, fenders: fendersAt(ship), lines, crew: crewAt(t), truck: truckAt(t), boat: boatAt(t), boom: boomAt(t), crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
+    ship, fenders: fendersAt(ship), lines, crew: crewAt(t), truck: truckAt(t), boat: boatAt(t), boom: boomAt(t), wt: waterClock(t), crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
     bob,
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
     wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)

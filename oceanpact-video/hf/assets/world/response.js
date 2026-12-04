@@ -12,7 +12,7 @@ import { lib } from './materials.js';
 import { roundedBox, sweep, circle, hoseAlong, bolts } from './parts.js';
 import { BOOM, BOOM_T, QUAY, stateAt } from './director.js';
 import { rel } from './timeline.js';
-import { pullAt } from './choreo.js';
+import { pullAt, BOOM_TIE } from './choreo.js';
 
 const TAU = Math.PI * 2;
 const shade = (m) => { m.castShadow = true; m.receiveShadow = true; m.userData.solid = true; return m; };
@@ -87,7 +87,7 @@ function hullPaint() {
 
 const UNIT_CYL_Z = new THREE.CylinderGeometry(1, 1, 1, 36).rotateX(Math.PI / 2);
 export function responseBoat(tex = {}) {
-  const L = lib(tex), g = new THREE.Group(); g.name = 'barco-resposta'; g.userData.prop = 'barco-resposta'; g.userData.vmax = 45;   // lançamento em tempo comprimido
+  const L = lib(tex), g = new THREE.Group(); g.name = 'barco-resposta'; g.userData.prop = 'barco-resposta'; g.userData.vmax = 70;   // limite declarado: o time-lapse do lançamento no zenital (§6.5, pico ~65 m/s)
   const deckMat = L.paint(0x5f676b), white = K.realize(new THREE.MeshPhysicalMaterial({ color: 0xeef1f0, roughness: 0.32, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.12 })), teal = L.paint(K.BRAND.teal), yellow = L.canvas(0xf2c230);
   const galv = L.galv(), inox = L.inox(), rubber = L.rubber();
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x14232b, roughness: 0.06, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4 });
@@ -214,7 +214,7 @@ export function boomModel() {
   const cable = named(sweep(BN, circle(0.022, 6).map(([n, b]) => [n + BOOM_SECTION.cable, b]), cableM), 'cabo');
   [sleeve, skirt, cable].forEach(m => { m.frustumCulled = false; group.add(m); });
   const conn = [0, 1].map(i => { const c = named(roundedBox(0.28, 0.86, 0.3, 0.05, alu), 'conector'); group.add(c); return c; });
-  conn[1].userData.prop = 'barreira-ponta'; conn[1].userData.vmax = 45;   // a ponta livre anda com o barco no lançamento comprimido
+  conn[1].userData.prop = 'barreira-ponta'; conn[1].userData.vmax = 70;   // a ponta livre anda com o barco no time-lapse do zenital (§6.5)
   const P = Array.from({ length: BN }, () => new THREE.Vector3()), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), S1 = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3();
   let st = { floats: 0, floatY: 0, skirtTop: 0, skirtBottom: 0, cable: false, connectors: 0, length: 0, tip: null, tipT: null, end0T: null };
 
@@ -323,7 +323,7 @@ export function response(tex = {}, opts = {}) {
   // cabos das pontas até os cunhos no cais
   const cleats = BOOM.ends.map(([, z], i) => { const c = named(put(roundedBox(0.5, 0.16, 0.18, 0.05, galv), QUAY.edgeX - 0.55, QY + 0.08, z), 'cunho-barreira'); group.add(c); return c; });
   // cabo da ponta de proa: a1 o leva do conector ao cunho (choreo: agachado no cunho 24,0–25,2); a ponta de popa fica no cabo de puxar
-  const TIE0 = [24.0, 24.8], CLEAT0 = new THREE.Vector3(QUAY.edgeX - 0.55, QY + 0.18, BOOM.ends[0][1]);
+  const TIE0 = BOOM_TIE, CLEAT0 = new THREE.Vector3(QUAY.edgeX - 0.55, QY + 0.18, BOOM.ends[0][1]);
   const endRope = named(sweep(12, circle(0.025, 6), rope), 'cabo-ponta'); endRope.frustumCulled = false; endRope.visible = false; group.add(endRope);
   // linha ciano (zenital): núcleo e halo sobre a água, traços correndo no sentido do lançamento
   const dash = dashTexture();
@@ -352,10 +352,11 @@ export function response(tex = {}, opts = {}) {
     // barreira visível: do extremo fixo até a fração lançada (menos o recolhido)
     const f = Math.min(B.deploy, 1 - B.recover), pts = BOOM.pointsAt(f);
     const bs = bm.set(B.deploy, B.recover, pts, t);
-    // antes do lançamento (e depois da retomada) as pontas ficam no rolo de popa, prontas
-    const roller = worldOf(-8.95, HULL.sheer(0) + 0.3, 0), stowed = !(bs.length > 0.05);
-    if (stowed) bm.conn.forEach((c, i) => { c.position.copy(worldOf(-8.95 + 0.32 * i, HULL.sheer(0) + 0.2, 0)); c.rotation.set(0, b.ry, 0); });
-    const tipV = stowed ? roller : new THREE.Vector3(...bs.tip);
+    // antes do lançamento (e depois da retomada) o barco espera de popa para o cais no início do arco, com a ponta da barreira já na
+    // água junto ao cais: os conectores ficam ali (onde o lançamento os encontra, sem salto) e o trecho sobe pelo rolo até o tambor
+    const stowed = !(bs.length > 0.05), A0 = BOOM.at(0);
+    if (stowed) bm.conn.forEach((c, i) => { const d = i ? -1 : 1; c.position.set(A0.p[0] - A0.T[0] * 0.12 * d, waveY(0, t) - 0.22, A0.p[1] - A0.T[1] * 0.12 * d); c.rotation.set(0, Math.atan2(-A0.T[1], A0.T[0]), 0); });
+    const tipV = stowed ? new THREE.Vector3(A0.p[0], waveY(0, t), A0.p[1]) : new THREE.Vector3(...bs.tip);
     // trecho de lançamento: da ponta, sobe pelo rolo de popa até o tambor; ao largar a ponta ele corre para a água (e volta na retomada)
     const kc = t < BOOM_T.hand ? 0 : t < BOOM_T.pickup ? K.smooth(K.range(t, BOOM_T.hand, BOOM_T.hand + 0.6)) : 1 - K.smooth(K.range(t, BOOM_T.pickup, BOOM_T.pickup + 0.6));
     const held = kc < 0.999;

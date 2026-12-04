@@ -299,7 +299,7 @@ export async function createWorld(renderer, { width, height, quality }) {
     renderer.getDrawingBufferSize(sz);
     fx.setPointScale(sz.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
     K.WIRE_MATS.forEach(m => m.resolution.copy(sz));
-    waterNormal.offset.set(t * 0.012, t * 0.007);
+    const wt = s.wt ?? t; waterNormal.offset.set(wt * 0.012, wt * 0.007);   // relógio da água: acelera no time-lapse do cerco (§6.5)
   }
 
   const pv = new THREE.Vector3();

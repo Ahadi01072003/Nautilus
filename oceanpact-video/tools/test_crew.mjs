@@ -70,6 +70,11 @@ ok(col(W.down?.[0] - 0.01)?.frame === 'ship' && col(W.down?.[1] + 0.5)?.frame ==
   `3.3: coleta desce o portaló (${W.down}), chega à lixeira em 3.3+1,4 (${dep ? dep.pos.map(r2) : '—'} ↔ ${stance.map(r2)}) e volta a bordo (${W.aboard})`);
 ok(typeof CH.bagAt === 'function' && CH.bagAt(W.bag?.[0] - 0.1)?.frame === 'ship' && CH.bagAt(rel('s3.3', 3))?.frame === 'bin', 'saco: no convés antes de ser pego, dentro da lixeira depois do depósito');
 
+// cerco: a1 chega ao cunho de proa e amarra a ponta da barreira logo no começo do lançamento, antes do time-lapse (§9.6)
+const TIE = CH.BOOM_TIE || [], a1t = TIE.length ? crewAt(TIE[0] + 0.05).a1 : null;
+ok(TIE.length === 2 && TIE[0] <= rel('boom', 1.3) && TIE[1] <= D.BOOM_T.fast[0] - 0.5 && a1t?.pose.name === 'crouch' && dist2(a1t.pos, [-1.2, 0, -60]) < 0.4,
+  `cerco: a1 amarra a ponta da barreira no cunho de proa em ${TIE.map(r2)} (time-lapse em ${r2(D.BOOM_T.fast[0])}; a1 ${a1t ? `${a1t.pose.name} em ${a1t.pos.map(r2)}` : '—'})`);
+
 // 6) ninguém dentro do caminhão nem dos equipamentos do cais; folga de 2 m da empilhadeira e da reach stacker
 const inBox = (p, [[x0, , z0], [x1, , z1]], m = 0.25) => p[0] > x0 - m && p[0] < x1 + m && p[2] > z0 - m && p[2] < z1 + m;
 let hit = null;

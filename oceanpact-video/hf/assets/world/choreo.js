@@ -230,6 +230,9 @@ const SOCKET = boxPt([1.42, 0.6, 0]);
 const DRAG_P = [[-2.0, QY, -6.3], [-4.8, QY, -6.6], P_KNEEL];
 
 // portaló: dobradiça na alheta de bombordo (no topo da borda falsa), pousa no cais; guardado em pé
+// cerco: a1 amarra a ponta de proa da barreira no cunho logo depois que o barco começa a pagar, antes do time-lapse (response.js
+// desenha o cabo da ponta crescendo do conector ao cunho nesse intervalo)
+export const BOOM_TIE = [rel('boom', 1.15), rel('boom', 1.85)];
 export const GANGWAY = { hinge: [-46, 4.94, -10.2], land: [-51.5, QY, -13.0], len: 0 };
 GANGWAY.len = D3(GANGWAY.hinge, GANGWAY.land);
 export function gangwayAt(t) {   // 0 = em pé (guardado), 1 = pousado no cais
@@ -266,14 +269,14 @@ const build = () => {
     S.move(m.seat[0], m.seat[1], SEATPOS[i], { pose: 'crouch', face: [bol[0], QY, bol[2]], blend: 0.3,
       hands: (t, u, s) => { const e = L3(eyeNear(i), [bol[0], BOLLARD.top, bol[2]], smooth(range(t, m.seat[0] + 0.2, m.seat[1] - 0.1))); return { r: e, l: [e[0], e[1], e[2] + 0.18 * sgnOf(i)] }; },
       hw: (t) => Math.min(smooth(range(t, m.seat[0], m.seat[0] + 0.25)), 1 - smooth(range(t, m.seat[1] - 0.05, m.seat[1] + 0.25))) });
-    S.move(m.seat[1], m.seat[1] + 0.7, [-1.85, QY, SEATPOS[i][2] - 0.3 * sgnOf(i)], { pose: 'idle', face: [fair[0], QY, fair[2]], blend: 0.6 });
+    if (id !== 'a1') S.move(m.seat[1], m.seat[1] + 0.7, [-1.85, QY, SEATPOS[i][2] - 0.3 * sgnOf(i)], { pose: 'idle', face: [fair[0], QY, fair[2]], blend: 0.6 });   // a1 segue direto para a barreira
     A[id] = S;
   });
   // depois de amarrar: a1 amarra a ponta de proa da barreira; a6 recebe o cabo da ponta de popa; a3, a4 e a5 vão ao Ato 3
   const CLEAT0 = [-0.55, QY + 0.16, -60], CLEAT1 = [-0.55, QY + 0.16, 72];
-  A.a1.walk(21.0, 24.0, [[-2.0, QY, -61.6], [-1.2, QY, -60.0]], { face: [1, QY, -60] })
-    .stand(24.0, 25.2, { pose: 'crouch', face: [1, QY, -60], hands: () => ({ r: CLEAT0, l: [CLEAT0[0], CLEAT0[1], CLEAT0[2] - 0.2] }) })
-    .move(25.2, 25.9, [-1.7, QY, -59.4], { pose: 'idle', face: [6, QY, -40], blend: 0.6 });
+  A.a1.walk(MOOR_T[0].seat[1] + 0.05, BOOM_TIE[0] - 0.05, [[-2.0, QY, -61.6], [-1.2, QY, -60.0]], { face: [1, QY, -60] })
+    .stand(BOOM_TIE[0] - 0.05, BOOM_TIE[1] + 0.4, { pose: 'crouch', face: [1, QY, -60], hands: () => ({ r: CLEAT0, l: [CLEAT0[0], CLEAT0[1], CLEAT0[2] - 0.2] }) })
+    .move(BOOM_TIE[1] + 0.4, BOOM_TIE[1] + 1.1, [-1.7, QY, -59.4], { pose: 'idle', face: [6, QY, -40], blend: 0.6 });
   A.a2.stand(21.3, 22.5, { face: [6, QY, -48] });
   const PULL_CATCH = [-1.0, QY + 1.8, 73.2];
   A.a6.walk(21.8, 26.8, [[-2.2, QY, 69.0], [-1.25, QY, 73.2]], { face: [8, QY, 78] })
