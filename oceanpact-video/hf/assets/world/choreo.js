@@ -162,8 +162,32 @@ export function lineOut(i, t) {
   return 0.85 * smoother(range(t, ...m.haul)) + 0.15 * smooth(range(t, m.seat[0] + 0.2, m.seat[1] - 0.1));
 }
 
+// ---------- partida (v2 Task 16; spec §8, §6.5 e §9.6) ----------
+// Para cada cabo: o guincho de bordo folga (slack) → o amarrador pega a pinha no chão (pick) → agacha no cabeço com as duas
+// mãos na alça → tira a alça por cima do topo e a joga para fora do cais (lift; solta no fim) → o guincho recolhe o cabo
+// pela água até a buzina (haul; o diretor desenha o caminho em eyeWorld). Do lançante de proa ao de popa, 0,06 s entre eles.
+export const RELEASE_T = MOORING.map((_, i) => {
+  const a = rel('depart', 0.15 + 0.06 * i);
+  return { a, slack: [a, a + 0.45], pick: [a - 0.3, a + 0.2], lift: [a + 0.5, a + 1.0], haul: [a + 1.0, a + 2.5] };
+});
+// fração da subida da alça no instante t (acelera: a mão tira a alça e a lança; 1 = solta)
+export const liftK = (i, t) => range(t, ...RELEASE_T[i].lift) ** 2;
+// alça saindo do cabeço (k ∈ [0, 1]): do assento no cabeço, sobe por cima do topo até onde as mãos a soltam, à frente do peito
+export function eyeLift(i, k) {
+  const zb = MOORING[i][1], s = sgnOf(i), u = 1 - k;
+  const P0 = [BOLLARD.x, BOLLARD.y, zb], C = [-0.9, BOLLARD.top + 0.65, zb + 0.05 * s], P1 = [-0.45, BOLLARD.top + 0.42, zb + 0.2 * s];
+  return [0, 1, 2].map(j => u * u * P0[j] + 2 * u * k * C[j] + k * k * P1[j]);
+}
+// cabos das pontas da barreira na retomada: a1 desamarra a ponta de proa do cunho; a6 desamarra o cabo de puxar do cunho de
+// popa e o joga de volta ao marinheiro do barco, que o passa pelo rolo de popa (o guincho do barco puxa a ponta)
+export const BOOM_UNTIE = [rel('dossier', 2.4), rel('dossier', 3.0)];
+export const PULL_BACK = { untie: [rel('dossier', -0.4), rel('dossier', 0.2)], throw: rel('dossier', 1.3), catch: rel('dossier', 2.2), roller: rel('dossier', 2.8) };
+const BOAT_CATCH = [-6.55, 3.25, 1.5], BOAT_ROLLER = [-8.85, 1.8, 0];   // mãos erguidas do marinheiro e rolo de popa (local do barco)
+const PICKPOS = MOORING.map(([, zb], i) => [-1.6, QY, zb - 0.8 * sgnOf(i)]);    // onde o amarrador agacha para pegar a pinha
+const BACKPOS = MOORING.map(([, zb], i) => [-2.6, QY, zb - 1.0 * sgnOf(i)]);    // um passo para trás depois de jogar a alça
+
 // mãos (no referencial da pessoa: x esquerda, y cima, z frente)
-const HOLD_R = [-0.2, 1.0, 0.3], HOLD_L = [0.2, 1.0, 0.3];
+const HOLD_R = [-0.2, 1.0, 0.3], HOLD_L = [0.2, 1.0, 0.3], HANG_L = [0.2, 0.8, 0.08];
 export function throwHand(te) {   // te = t − instante do lançamento: segura → arma atrás → solta à frente e acima → acompanha
   const K = [[-0.7, HOLD_R], [-0.15, [-0.32, 1.55, -0.38]], [0, [-0.3, 1.78, 0.55]], [0.35, [-0.25, 1.25, 0.45]], [0.9, [-0.23, 0.86, 0.04]]];
   if (te <= K[0][0]) return K[0][1];
@@ -400,6 +424,46 @@ const build = () => {
     .stand(26.4, 28.3, { pose: 'throw', u: (te) => te - 0.8 })
     .stand(28.3, 29.0, {});
   A['marinheiro-resposta'] = mr;
+
+  // ---- partida: retomada das pontas da barreira (a6 na popa, a1 na proa) e saída das alças dos cabeços ----
+  const CLEAT1W = [-0.55, QY + 0.16, 72], CLEAT0W = [-0.55, QY + 0.16, -60], P6 = [-1.25, QY, 73.0], TOSS6 = [22.4, QY, 64.1];   // TOSS6: marinheiro no barco em espera
+  const PB = PULL_BACK;
+  A.a6.move(PB.untie[0] - 1.1, PB.untie[0], [-1.15, QY, 72.45], { pose: 'crouch', face: [1, QY, 72.2], blend: 0.3 })
+    .stand(PB.untie[0], PB.untie[1], { pose: 'crouch', face: [1, QY, 72.2],
+      hands: (t, u, st) => { const k = smooth(range(t, PB.untie[1] - 0.25, PB.untie[1])); return { r: L3(CLEAT1W, body(st.pos, st.ry, HOLD_R), k), l: L3([CLEAT1W[0], CLEAT1W[1], CLEAT1W[2] + 0.2], body(st.pos, st.ry, HANG_L), k) }; },
+      hw: (t) => smooth(range(t, PB.untie[0], PB.untie[0] + 0.2)) })
+    .move(PB.untie[1], PB.throw - 0.7, P6, { pose: 'idle', face: TOSS6, blend: 0.4, hands: (t, u, st) => ({ r: body(st.pos, st.ry, HOLD_R) }), hw: () => 1 })
+    .stand(PB.throw - 0.7, PB.throw + 0.9, { pose: 'throw', face: TOSS6, u: (te) => te - 0.7, hands: (t) => ({ r: body(P6, yawTo(P6, TOSS6), throwHand(t - PB.throw)) }),
+      hw: (t) => 1 - smooth(range(t, PB.throw + 0.5, PB.throw + 0.9)) });
+  A.a1.move(BOOM_UNTIE[0] - 0.9, BOOM_UNTIE[0], [-1.2, QY, -60.0], { pose: 'crouch', face: [1, QY, -60], blend: 0.3 })
+    .stand(BOOM_UNTIE[0], BOOM_UNTIE[1], { pose: 'crouch', face: [1, QY, -60], hands: () => ({ r: CLEAT0W, l: [CLEAT0W[0], CLEAT0W[1], CLEAT0W[2] - 0.2] }) })
+    .move(BOOM_UNTIE[1], BOOM_UNTIE[1] + 0.6, [-1.6, QY, -60.6], { pose: 'idle', face: [-1, QY, -64], blend: 0.5 });
+  const mr2 = A['marinheiro-resposta'];
+  mr2.stand(PB.catch - 0.9, PB.catch + 0.15, { pose: 'reach', blend: 0.35 })          // ergue os braços para o cabo que vem do cais
+    .stand(PB.catch + 0.15, PB.roller + 0.2, { pose: 'haul', blend: 0.3 })            // passa o cabo pelo rolo de popa
+    .stand(PB.roller + 0.2, PB.roller + 0.9, {});
+  // cada amarrador: anda até o cabeço, agacha e pega a pinha, assenta as mãos na alça, tira e joga a alça, recua um passo
+  const release = (S, i, w0, via) => {
+    const R = RELEASE_T[i], zb = MOORING[i][1], s = sgnOf(i), bolF = [BOLLARD.x, QY, zb], dropF = [DROP[i][0], QY, DROP[i][2]];
+    const grab = R.pick[0] + 0.25, ground = [DROP[i][0], DROP[i][1] + 0.05, DROP[i][2]], e0 = eyeLift(i, 0);
+    S.walk(w0, R.pick[0] - 0.05, [...via, PICKPOS[i]], { face: dropF })
+      .stand(R.pick[0] - 0.05, R.pick[1], { pose: 'crouch', face: dropF, blend: 0.3,
+        hands: (t, u, st) => ({ r: L3(body(st.pos, st.ry, HOLD_R), ground, smooth(range(t, R.pick[0], grab)) * (1 - smooth(range(t, grab + 0.05, R.pick[1])))) }),
+        hw: (t) => smooth(range(t, R.pick[0] - 0.05, R.pick[0] + 0.15)) })
+      .move(R.pick[1], R.lift[0], SEATPOS[i], { pose: 'crouch', face: bolF, blend: 0.3,
+        hands: (t, u, st) => { const k = smooth(range(t, R.pick[1], R.lift[0] - 0.04)); return { r: L3(body(st.pos, st.ry, HOLD_R), e0, k), l: L3(body(st.pos, st.ry, HANG_L), [e0[0], e0[1], e0[2] + 0.18 * s], k) }; },
+        hw: () => 1 })
+      .stand(R.lift[0], R.lift[1] + 0.35, { pose: 'reach', face: [0.5, QY, zb + 0.3 * s], blend: 0.25,
+        hands: (t) => { const e = eyeLift(i, Math.min(1, liftK(i, t))); return { r: e, l: [e[0], e[1], e[2] + 0.18 * s] }; },
+        hw: (t) => 1 - smooth(range(t, R.lift[1], R.lift[1] + 0.3)) })
+      .move(R.lift[1] + 0.35, R.lift[1] + 1.3, BACKPOS[i], { pose: 'idle', face: [6, QY, zb], blend: 0.6 });
+  };
+  release(A.a1, 0, BOOM_UNTIE[1] + 0.65, [[-2.1, QY, -62.6]]);
+  release(A.a2, 1, rel('undock', 1.6), [[-1.7, QY, -48.8]]);
+  release(A.a3, 2, rel('dossier', 3.3), [[-2.2, QY, 15.4]]);
+  release(A.a4, 3, rel('s5.4', 2.5), [[-3.8, QY, -8.6], [-3.8, QY, -15.4]]);
+  release(A.a5, 4, rel('s5.4', 3.7), [[-4.9, QY, 40.45], [-4.6, QY, 43.4], [-3.8, QY, 46.6]]);   // contorna a frente do caminhão
+  release(A.a6, 5, PB.throw + 1.0, [[-2.2, QY, 69.0], [-2.1, QY, 66.4]]);
   return A;
 };
 const SCRIPTS = build();
@@ -446,6 +510,14 @@ export function heaveAt(i, t) {
   } else if (t < m.seat[0]) {
     const up = body(ca.pos, ca.ry, [-0.18, 1.86, 0.22]);
     B = { frame: 'quay', p: ca.hands?.r && ca.hw?.r > 0 ? L3(up, ca.hands.r, ca.hw.r) : up };
+  } else if (t >= RELEASE_T[i].lift[1]) {
+    // partida: a pinha sai com a alça jogada pelo amarrador e sobe a bordo com ela (o diretor dá a alça: eyeWorld)
+    const R = RELEASE_T[i];
+    B = { frame: 'eye', off: [0, -0.25 * smooth(range(t, R.lift[1], R.lift[1] + 0.4)), 0] };
+  } else if (t >= RELEASE_T[i].pick[0] + 0.2) {
+    // partida: a mão direita do amarrador pega a pinha no chão e a leva junto com a alça
+    const R = RELEASE_T[i], h = ca.hands?.r && ca.hw?.r > 0 ? ca.hands.r : null, k = smooth(range(t, R.pick[0] + 0.2, R.pick[0] + 0.27));
+    B = { frame: 'quay', p: h ? L3(DROP[i], h, k) : DROP[i] };
   } else {
     const r = body(SEATPOS[i], yawTo(SEATPOS[i], [BOLLARD.x, QY, MOORING[i][1]]), [-0.2, 1.0, 0.3]);
     const k = smooth(range(t, m.seat[0], m.seat[0] + 0.45));
@@ -460,7 +532,18 @@ export function pullAt(t) {
   const P = PULL_T, C = crewAt(t);
   if (t < P.throw) return { frame: 'boat', p: [-6.6, 2.35, 1.5] };
   if (t < P.catch) { const k = range(t, P.throw, P.catch); return { frame: 'blend', a: { frame: 'boat', p: [-6.4, 2.9, 1.5] }, b: { frame: 'quay', p: PULL_CATCH0 }, k: k * (2 - k) * 0.35 + k * 0.65, arc: 2.6 * 4 * k * (1 - k) }; }
-  const a6 = C.a6;
+  const a6 = C.a6, B = PULL_BACK;
+  if (t >= B.untie[0]) {
+    // retomada: a6 desamarra do cunho e o joga ao marinheiro, que o passa pelo rolo de popa do barco
+    const hr = a6.hands?.r && a6.hw?.r > 0 ? a6.hands.r : body(a6.pos, a6.ry, HOLD_R);
+    if (t < B.untie[1]) return { frame: 'quay', p: L3([-0.55, QY + 0.16, 72], hr, smooth(range(t, B.untie[1] - 0.3, B.untie[1]))) };
+    if (t < B.throw) return { frame: 'quay', p: hr };
+    if (t < B.catch) {
+      const st = SCRIPTS.a6.at(B.throw), r0 = st.hands?.r || body(st.pos, st.ry, [-0.3, 1.78, 0.55]), k = range(t, B.throw, B.catch);
+      return { frame: 'blend', a: { frame: 'quay', p: r0 }, b: { frame: 'boat', p: BOAT_CATCH }, k: k * (2 - k) * 0.35 + k * 0.65, arc: 3.4 * 4 * k * (1 - k) };
+    }
+    return { frame: 'boat', p: L3(BOAT_CATCH, BOAT_ROLLER, smooth(range(t, B.catch + 0.1, B.roller))) };
+  }
   if (t < 29.6) return { frame: 'quay', p: a6.hands?.r && a6.hw?.r > 0 ? L3(body(a6.pos, a6.ry, [-0.2, 1.8, 0.25]), a6.hands.r, a6.hw.r) : body(a6.pos, a6.ry, [-0.2, 1.8, 0.25]) };
   return { frame: 'quay', p: L3(a6.hands?.r || [-0.55, QY + 0.16, 72], [-0.55, QY + 0.16, 72], smooth(range(t, 29.6, 30.4))) };
 }

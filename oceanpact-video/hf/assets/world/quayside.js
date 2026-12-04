@@ -15,7 +15,7 @@ import { lib } from './materials.js';
 import { roundedBox, hoseAlong, sweep, circle } from './parts.js';
 import { truck } from './equipment.js';
 import { wheelieBin, wasteBins } from './bins.js';
-import { SPOTS, BERTH, QUAY, stateAt } from './director.js';
+import { SPOTS, BERTH, QUAY, stateAt, mainEngineAt, smokePuffAt } from './director.js';
 import { rel } from './timeline.js';
 import { truckAt, DOOR, HOSE_PATHS, hoseAt, ACT3, FLOW_START } from './choreo.js';
 
@@ -26,8 +26,8 @@ const toLocal = ([x, y, z]) => [-(z - BERTH.z), y, x - BERTH.x];
 
 // energia de terra: os quatro checks acendem um a um depois que o cabo conecta; os motores param no quarto
 export const POWER_CHECKS = Object.freeze([['TENSÃO', 0.35], ['FREQUÊNCIA', 0.75], ['ATERRAMENTO', 1.15], ['CONEXÃO', 1.55]].map(([label, d]) => Object.freeze({ label, t: rel('s3.4', d) })));
-const POWER_ON = POWER_CHECKS[3].t;
-const engineOn = (te) => te < POWER_ON || te > 121.6;
+// motor principal (director.mainEngineAt): para no quarto check e volta a funcionar na partida (Task 16)
+const engineOn = (te) => mainEngineAt(te) === 1;
 
 // mangotes e cabos (spec §9.6): estendidos pela mão de quem os puxa (choreo.hoseAt): o trecho já no chão segue o trajeto a
 // partir do lado que paga, e uma alça curta vai do fim do trecho até a mão; recolhidos pelo mesmo caminho no fim
@@ -322,8 +322,13 @@ export function quayside(tex = {}, opts = {}) {
   const cables = HOSE_PATHS.power.map((path, i) => { const c = liveHose(path, 0.055, M.cable, 'cabo-energia'); group.add(c.mesh); return { ...c, path, i }; });
   const powerFlow = fx.flowLine([...cables[1].path].reverse(), FLOW_COLORS.power, { width: 0.064, pulses: 6 }); group.add(powerFlow.group);
   // fumaça das três descargas da chaminé (coordenadas locais do navio; o vento leva para ré e para boreste)
-  const smoke = fx.smoke({ seed: 11, origins: [-1.15, 0, 1.15].map((z, i) => [6.75, 23.55 + i * 0.25 - Math.abs(z) * 0.1, z]), dir: [-1, 0.35, 0], drift: [-1.6, 0, 0.7], emit: engineOn });
-  onShip.add(smoke.group);
+  const STACKS = [-1.15, 0, 1.15].map((z, i) => [6.75, 23.55 + i * 0.25 - Math.abs(z) * 0.1, z]);
+  const smoke = fx.smoke({ seed: 11, origins: STACKS, dir: [-1, 0.35, 0], drift: [-1.6, 0, 0.7], emit: engineOn });
+  // partida do motor (director.smokePuffAt): um sopro escuro e denso sobe das três descargas, abre e se dissipa; a fumaça
+  // normal segue depois
+  const puff = fx.smoke({ seed: 23, origins: STACKS, dir: [-0.6, 1, 0], speed: 5, rise: 2.2, drift: [-1.6, 0, 0.7], rate: 16, life: 4.5,
+    size0: 1.2, size1: 9, color: 0x2b2826, alpha: 0.75, emit: (te) => smokePuffAt(te) > 0.3 });
+  onShip.add(smoke.group, puff.group);
 
   // ---- 3.3 resíduos: estação de coleta seletiva com as 10 lixeiras (frentes para o lado de terra, fila ao longo do cais) ----
   const [sx, , sz] = SPOTS.skips;
@@ -346,7 +351,7 @@ export function quayside(tex = {}, opts = {}) {
     dieselFlow.update(Math.min(f.diesel, links.diesel), t); waterFlow.update(Math.min(f.water, links.water), t); powerFlow.update(Math.min(f.power, links.power), t);
     wasteFlow.update(K.clamp01(f.waste * 1.3), t);
     zone.update(s.safety['3.1'], t);
-    smoke.update(1, t);
+    smoke.update(1, t); puff.update(1, t);
     const checks = links.power > 0.99 ? POWER_CHECKS.filter(c => t >= c.t).length : 0; box.setChecks(checks);
     station.update(s);
     const m = meterAt(t); wp.draw(m);

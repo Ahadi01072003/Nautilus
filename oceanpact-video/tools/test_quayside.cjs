@@ -8,7 +8,7 @@ const path = require('path');
 const { rel } = require('../hf/assets/world/timeline.js');   // v2: tempos pelos beats do roteiro
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
 const CK = [0.5, 0.9, 1.3, 1.7].map(d => rel('s3.4', d));
-const T = [rel('dock', 5.778), rel('s3.1', 2.25), rel('s3.2', 1.75), rel('s3.2', 2.333), rel('s3.4'), ...CK, rel('s3.4', 2), rel('s3.4', 3.6), rel('s3.3', 3.6), rel('s1.3', 2), rel('climax', 4.75), rel('undock', 1.433)];
+const T = [rel('dock', 5.778), rel('s3.1', 2.25), rel('s3.2', 1.75), rel('s3.2', 2.333), rel('s3.4'), ...CK, rel('s3.4', 2), rel('s3.4', 3.6), rel('s3.3', 3.6), rel('s1.3', 2), rel('climax', 4.75), rel('undock', 1.433), rel('depart', 1.433)];
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'quayside.js', 'quayside', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 300000 }); }
 catch (e) { log = (e.stdout || '') + (e.stderr || ''); }
@@ -25,9 +25,9 @@ ok(on(rel('s1.3', 2)) === '', `Por dentro: fluxos do cais apagados (${on(rel('s1
 ok(on(rel('climax', 4.75)) === 'power,waste,water', `clímax: água, energia e resíduos; diesel parado (${on(rel('climax', 4.75))})`);
 ok(S[rel('s3.1', 2.25)]?.containment && !S[rel('dock', 5.778)]?.containment && !S[rel('climax', 4.75)]?.containment, 'contenção e kit de emergência só com o diesel');
 ok(S[rel('s3.1', 2.25)]?.hoses.diesel > 0.99 && S[rel('s1.3', 2)]?.hoses.diesel < 0.01 && S[rel('s1.3', 2)]?.hoses.water > 0.99 && S[rel('s1.3', 2)]?.hoses.power > 0.99, 'mangote de diesel solto depois do abastecimento; água e energia seguem conectadas');
-ok(S[rel('dock', 5.778)]?.hoses && Object.values(S[rel('dock', 5.778)].hoses).every(v => v < 0.01) && Object.values(S[rel('undock', 1.433)]?.hoses || { x: 1 }).every(v => v < 0.01), 'nada conectado antes da atracação e na saída');
+ok(S[rel('dock', 5.778)]?.hoses && Object.values(S[rel('dock', 5.778)].hoses).every(v => v < 0.01) && Object.values(S[rel('depart', 1.433)]?.hoses || { x: 1 }).every(v => v < 0.01), 'nada conectado antes da atracação e na saída');
 ok(S[rel('s3.2', 1.75)]?.meter !== S[rel('s3.2', 2.333)]?.meter && typeof S[rel('s3.2', 2.333)]?.meter === 'number', `medidor de água gira (${S[rel('s3.2', 1.75)]?.meter} → ${S[rel('s3.2', 2.333)]?.meter})`);
-ok(S[rel('s3.4')]?.smoke && S[rel('s3.4', 2)] && !S[rel('s3.4', 2)].smoke && !S[rel('s1.3', 2)].smoke && S[rel('undock', 1.433)]?.smoke, 'chaminés soltam fumaça até a energia de terra, param, e voltam na saída');
+ok(S[rel('s3.4')]?.smoke && S[rel('s3.4', 2)] && !S[rel('s3.4', 2)].smoke && !S[rel('s1.3', 2)].smoke && S[rel('undock', 1.433)] && !S[rel('undock', 1.433)].smoke && S[rel('depart', 1.433)]?.smoke, 'chaminés soltam fumaça até a energia de terra, param (também no recolhimento da barreira) e voltam na partida do motor');
 // quatro checks da energia de terra: acendem um a um; as chaminés só param com o quarto
 const ck = [rel('s3.4'), ...CK, rel('s3.4', 3.6)].map(t => S[t]?.checks);
 ok(JSON.stringify(ck) === '[0,1,2,3,4,4]', `checks da energia acendem um a um: tensão, frequência, aterramento, conexão (${ck.join(' → ')})`);

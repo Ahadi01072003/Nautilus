@@ -12,7 +12,7 @@ import { lib } from './materials.js';
 import { roundedBox, sweep, circle, hoseAlong, bolts } from './parts.js';
 import { BOOM, BOOM_T, QUAY, stateAt } from './director.js';
 import { rel } from './timeline.js';
-import { pullAt, BOOM_TIE } from './choreo.js';
+import { pullAt, BOOM_TIE, BOOM_UNTIE } from './choreo.js';
 
 const TAU = Math.PI * 2;
 const shade = (m) => { m.castShadow = true; m.receiveShadow = true; m.userData.solid = true; return m; };
@@ -305,7 +305,6 @@ export function response(tex = {}, opts = {}) {
   const boat = responseBoat(tex); group.add(boat); boat.rotation.order = 'YXZ';
   const bm = boomModel(); group.add(bm.group);
   const L = lib(tex), yellow = L.canvas(0xf2c230), rope = L.canvas(0xe8e2cf), galv = L.galv();
-  const S_HAND = BOOM.hand * BOOM.length;
 
   // esteira: plano aberto atrás da popa (segue posição e rumo do barco, sem balanço)
   const wakeG = new THREE.Group(); wakeG.name = 'esteira'; wakeG.userData.fx = true; group.add(wakeG);   // efeito de água (segue o barco)
@@ -343,7 +342,7 @@ export function response(tex = {}, opts = {}) {
     boat.position.set(b.x, 0.03 * Math.sin(1.1 * t) - 0.04 * sq, b.z);
     boat.rotation.set(0.018 * Math.sin(0.9 * t + 0.4), b.ry, 0.01 * Math.sin(0.7 * t + 1) + 0.035 * sq);
     boat.updateMatrixWorld(true);
-    const fill = K.clamp01(1 - (b.reel * 0.9) / S_HAND);
+    const fill = b.fill;   // diretor: paga a barreira no lançamento (1 → 0) e enrola tudo de volta na retomada (0 → 1)
     boat.setReel(fill, -b.reel); boat.setRadar(t);
     wakeG.position.set(b.x, 0, b.z); wakeG.rotation.y = b.ry;
     const wa = K.smooth(K.clamp01(b.speed / 1.2)) * (b.active ? 1 : 0);
@@ -384,8 +383,8 @@ export function response(tex = {}, opts = {}) {
       for (let k = 0; k < 20; k++) { const u = k / 19, p = a.clone().lerp(c, u); p.y -= Math.min(0.6, 0.02 * span) * Math.sin(Math.PI * u); P.push(p); }
       pull.setPath(P);
     }
-    // cabo da ponta de proa: cresce do conector até o cunho enquanto a1 o amarra; solto na retomada (Task 16)
-    const kt = stowed ? 0 : K.smooth(K.range(t, ...TIE0)) * (B.recover > 0 ? 0 : 1);
+    // cabo da ponta de proa: cresce do conector até o cunho enquanto a1 o amarra; no dossiê a1 desamarra e ele volta ao conector
+    const kt = stowed ? 0 : K.smooth(K.range(t, ...TIE0)) * (1 - K.smooth(K.range(t, ...BOOM_UNTIE)));
     endRope.visible = kt > 0.01;
     if (endRope.visible) {
       const e0 = new THREE.Vector3(...bs.end0), e1 = e0.clone().lerp(CLEAT0, kt), P = [];

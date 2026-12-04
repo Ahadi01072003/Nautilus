@@ -3,7 +3,7 @@
 // O cais corre ao longo de z na borda x = 0 (terra em x < 0, mar em x > 0); água em y = 0.
 // Navio atracado: centro em (12, 0, 0), proa ao norte (ry = π/2), bombordo voltado para o cais.
 import { DURATION, BEATS, SERVICES, CUTS, beat, rel } from './timeline.js';
-import { MOOR_T, lineOut, FLOW_START, crewAt, truckAt } from './choreo.js';
+import { MOOR_T, MOORING, BOLLARD, lineOut, FLOW_START, crewAt, truckAt, RELEASE_T, eyeLift, liftK } from './choreo.js';
 import { wetFraction, crossingWindows, crossingAt } from './crossing.js';
 export { DURATION, CUTS };
 // cortes de câmera: os das transições (CUTS); v2 Task 15: o 5.1 percorre o cordão sem corte (saiu o corte por forma)
@@ -78,6 +78,14 @@ function trapezoid(t, t0, t1, L, ramp = 2) {
   if (u < r) return 0.5 * vmax * u * u / r;
   if (u < TT - r) return 0.5 * vmax * r + vmax * (u - r);
   const w = TT - u; return L - 0.5 * vmax * w * w / r;
+}
+// trapézio com rampas suaves (velocidade v = vmax·smooth nas rampas: aceleração contínua, sem tranco no começo e no fim)
+function smoothTrap(t, t0, t1, L, ramp) {
+  if (t <= t0) return 0; if (t >= t1) return L;
+  const TT = t1 - t0, r = Math.min(ramp, TT / 2), vmax = L / (TT - r), u = t - t0, S = (w) => w * w * w - w * w * w * w / 2;
+  if (u < r) return vmax * r * S(u / r);
+  if (u < TT - r) return vmax * (r / 2 + u - r);
+  return L - vmax * r * S((TT - u) / r);
 }
 const yawOf = (dx, dz) => Math.atan2(-dz, dx);   // eixo local x do veículo/navio alinhado ao deslocamento
 
@@ -614,10 +622,22 @@ const CAM = [
   AIM(rel('s5.4', 3.55), [1.0, 8.0, 19.0], [10.0, 12.0, 9.0], 32),           // Recolhimento: a baleeira começa a subir devagar e a câmera corre pelo costado
   AIM(rel('s5.4', 3.95), [6.5, 13.0, 15.0], [10.5, 12.9, 8.9], 34),           //   para vante até as balsas em casulo no trilho (o içamento rápido e o giro
                                                                                //   dos braços para dentro acontecem fora do quadro)
-  [rel('dossier', 1.12), [40, 26, 110], [14, 6, 0], 40],          // selos (mundo claro por cima); a câmera vai para a partida
-  [rel('undock'), [80, 20, 112], [16, 6, -4], 40],
-  [rel('depart', 2.733), [96, 16, 86], [34, 6, -18], 40],
-  [rel('sign', 4.4), [112, 14, 52], [40, 8, -40], 38],        // o navio sai ao entardecer
+  // Dossiê (2:08,5–2:12): a câmera recua das balsas para o mar e sobe; o navio no cais em silhueta contra o pôr do sol,
+  // desfocado (stateAt traz o alvo para 4,5 m na mesma linha do olhar), em deriva lenta enquanto os cartões entram
+  [rel('dossier', 1.3), [39.5, 15.5, 9.0], [12, 9, 2], 38],
+  [rel('dossier', 3.2), [39.9, 15.6, 9.5], [12, 9, 2.6], 38],
+  // Partida: grua por cima da popa; o barco de resposta começa a puxar a ponta da barreira em velocidade natural
+  [rel('undock', 0.6), [33, 22, 30], [16, 2, 66], 34],
+  // a câmera vira para o cais e desce sobre os amarradores da popa, olhando para baixo: o barco (recolhimento rápido) e a
+  // proa ficam fora do quadro; o motor parte e ela levanta o olhar ao longo do cais quando o barco já está parado na proa
+  [rel('undock', 1.15), [24, 25, 45], [-1.5, 2.5, 43], 34],
+  [rel('undock', 2.3), [5, 15, 66], [-0.6, 2.5, 54], 36],
+  [rel('depart', 0.05), [-0.9, 8.0, 70.5], [-0.5, 2.5, 57], 38],
+  [rel('depart', 0.55), [-2.4, 4.4, 72], [2, 6, 30], 40],
+  [rel('depart', 2.2), [-3.4, 4.8, 73.5], [3.5, 5.5, 32], 40],   // as alças saem dos cabeços e os cabos sobem a bordo
+  // grua sobe pelo cais: o navio se afasta de lado, gira a proa para o mar e sai ao pôr do sol (cartela por cima)
+  [rel('sign'), [-26, 34, 92], [34, 5, 6], 40],
+  [rel('sign', 4.4), [-30, 38, 96], [46, 6, -20], 40],
 ];
 // segmentos contínuos: um corte é um tempo repetido em duas chaves seguidas
 const SEGS = (() => { const out = [[]]; CAM.forEach((k, i) => { if (i && k[0] === CAM[i - 1][0]) out.push([]); out[out.length - 1].push(k); }); return out; })();
@@ -680,39 +700,89 @@ export const DOCK = {
   heave: rel('dock', 1.2),                                   // primeira retinida lançada (choreo.MOOR_T: proa, popa, espringues)
   lines: [rel('dock', 5.6), rel('dock', 8.15)],              // primeira alça sai de bordo → último cabo tenso
 };
-const UNMOOR = [rel('undock'), rel('depart', 2.02)];
+// ---------- partida (v2 Task 16; spec §8): recolher a barreira → partir o motor → largar os cabos → afastar de lado só com
+// os thrusters → girar a proa para o mar e sair com propulsão própria. Tempo comprimido (§6.5): o recolhimento começa em
+// velocidade natural no quadro e acelera com a câmera nos amarradores; o afastamento lateral começa a 0,6 m/s com a câmera
+// no cais e acelera quando ela sobe para o plano aberto ----------
+export const UNDOCK = {
+  recover: [rel('undock'), rel('depart')],                          // barco de resposta recolhe a barreira no carretel
+  start: rel('depart'),                                                   // partida do motor: sopro de fumaça, chaminés voltam
+  release: [RELEASE_T[0].slack[0], RELEASE_T[RELEASE_T.length - 1].slack[1]],   // guinchos folgam os cabos (choreo.RELEASE_T)
+  leave: [rel('depart', 1.0), DURATION],                                  // o navio se afasta de lado e sai
+};
+// saída: modelo de pivô na popa (o ponto S, 34 m a ré do centro, só anda de lado e para a frente; a proa abre para o mar).
+// Velocidade lateral (thrusters): 0,6 m/s natural e depois o trecho comprimido; avanço (azimutais) e giro em rampas suaves.
+// Integrado uma vez (dt 1/480) e lido por interpolação; aceleração ≤ 3,9 m/s², giro ≤ 0,11 rad/s
+const DEP = (() => {
+  const L0 = UNDOCK.leave[0], LP = 34, VS = 3.9, DEC = [rel('depart', 4.6), rel('depart', 6.2)], U = 7.2, U0 = rel('depart', 3.6), UR = 3.4, U2 = 0.6, PS = 0.4, Y = [rel('depart', 3.5), rel('depart', 8.9)];
+  const lat = (t) => (0.6 * smooth(range(t, L0, L0 + 1.1)) + (VS - 0.6) * smooth(range(t, L0 + 1.0, L0 + 2.3))) * (1 - smooth(range(t, ...DEC)));
+  const fwd = (t) => U * smooth(range(t, U0, U0 + UR)) + U2 * Math.max(0, t - U0 - UR);
+  const psi = (t) => PS * smooth(range(t, ...Y));
+  const dt = 1 / 480, n = Math.ceil((DURATION - L0) / dt) + 2, X = new Float64Array(n), Z = new Float64Array(n), P = new Float64Array(n), V = new Float64Array(n);
+  let sx = BERTH.x, sz = BERTH.z + LP;
+  for (let k = 0; k < n; k++) {
+    const t = L0 + k * dt, th = BERTH.ry - psi(t), bx = Math.cos(th), bz = -Math.sin(th), u = fwd(t);
+    X[k] = sx + LP * bx; Z[k] = sz + LP * bz; P[k] = psi(t); V[k] = u;
+    const tm = t + dt / 2, thm = BERTH.ry - psi(tm), um = fwd(tm);   // ponto médio
+    sx += (lat(tm) + um * Math.cos(thm)) * dt; sz += um * -Math.sin(thm) * dt;
+  }
+  return { L0, dt, n, X, Z, P, V, DEC };
+})();
+function departAt(t) {
+  const f = Math.max(0, (t - DEP.L0) / DEP.dt), k = Math.min(DEP.n - 2, Math.floor(f)), w = Math.min(1, f - k);
+  const g = (A) => lerp(A[k], A[k + 1], w);
+  return { x: g(DEP.X), z: g(DEP.Z), ry: BERTH.ry - g(DEP.P), u: g(DEP.V) };
+}
 // x: raia → contato (Hermite: parte do repouso e chega às defensas a CONTACT_V) → berço (frenagem uniforme sobre as defensas)
 function shipX(t) {
   const xc = BERTH.x + FENDER.berth, D = LANE_X - xc, T = DOCK.slide[1] - DOCK.slide[0], m1 = CONTACT_V * T / D;
   if (t < DOCK.contact) { const u = range(t, ...DOCK.slide), u2 = u * u, u3 = u2 * u; return LANE_X - D * (3 * u2 - 2 * u3 + (u3 - u2) * m1); }
-  if (t < UNMOOR[0]) { const k = 1 - range(t, DOCK.contact, DOCK.settle); return BERTH.x + FENDER.berth * k * k; }
-  return lerp(BERTH.x, LANE_X - 2, smoother(range(t, UNMOOR[0], UNMOOR[1])));
+  const k = 1 - range(t, DOCK.contact, DOCK.settle); return BERTH.x + FENDER.berth * k * k;
 }
 // cabos: a alça sai de bordo puxada pela retinida e chega ao cabeço (out), o guincho de bordo tensiona (tension); na
-// desatracação o guincho folga, a alça sai do cabeço e o cabo sobe a bordo
+// partida o guincho folga (slack), o amarrador tira a alça do cabeço (lift: 0 → 1 quando ele a solta) e o guincho recolhe
+// o cabo (haul: 0 → 1 com a alça na buzina). out cai abaixo de 0,95 só com a alça fora do cabeço
 function linesAt(t) {
   return LINE_IDS.map((id, i) => {
     // a alça sai de bordo puxada pela retinida e é assentada no cabeço pelo amarrador (choreo.lineOut); o guincho só
-    // tensiona depois (MOOR_T[i].t0); na desatracação o guincho folga, a alça sai do cabeço e o cabo sobe a bordo
-    const t0 = MOOR_T[i].t0, r0 = rel('dossier', 2.4 + 0.1 * i);
-    return { id, out: clamp01(lineOut(i, t) * (1 - smoother(range(t, r0 + 0.5, r0 + 1.1)))), tension: clamp01(smoother(range(t, t0, t0 + 1)) * (1 - smoother(range(t, r0, r0 + 0.5)))) };   // clamp: smoother passa de 1 por erro de arredondamento
+    // tensiona depois (MOOR_T[i].t0)
+    const t0 = MOOR_T[i].t0, R = RELEASE_T[i], lift = Math.min(1, liftK(i, t)), haul = haulK(i, t);
+    const out = t < R.lift[0] ? clamp01(lineOut(i, t)) : clamp01(haul > 0 ? 0.94 * (1 - haul) : 1 - 0.06 * lift);
+    return { id, out, tension: clamp01(smoother(range(t, t0, t0 + 1)) * (1 - smoother(range(t, ...R.slack)))), lift, haul };   // clamp: smoother passa de 1 por erro de arredondamento
   });
+}
+// recolhimento pelo guincho: sai da mão do amarrador já em movimento e chega à buzina freando (1 − (1 − u)²)
+const haulK = (i, t) => { const u = range(t, ...RELEASE_T[i].haul); return 1 - (1 - u) * (1 - u); };
+// alça do cabo i no mundo: entre a buzina e o cabeço pela fração out; na partida, nas mãos do amarrador (choreo.eyeLift) e,
+// depois de jogada, pela água entre o cais e o costado até a buzina (Bézier cúbica: sai para fora e para cima, mergulha
+// rente à água e sobe à buzina). world.js (cabos e retinidas) e os testes leem daqui
+export function eyeWorld(i, l, ship, heave = 0) {
+  const [fl, zb] = MOORING[i], F = shipToWorld(fl[0], fl[1] + heave, fl[2], ship);
+  if (!(l.lift > 0)) { const B = [BOLLARD.x, BOLLARD.y, zb], k = Math.max(l.out, 0.004); return F.map((v, j) => lerp(v, B[j], k)); }
+  const Q0 = eyeLift(i, l.lift);
+  if (!(l.haul > 0)) return Q0;
+  const s = Math.sign(-fl[0] - zb) || 1, Q1 = [Q0[0] + 0.9, Q0[1] + 0.35, Q0[2] + 0.3 * s];
+  const Q2 = [Math.max(0.5, Math.min(F[0], 2.3)) - 0.3, -7.5, lerp(zb, F[2], 0.45)], h = Math.min(l.haul, 0.996), u = 1 - h;
+  return [0, 1, 2].map(j => u * u * u * Q0[j] + 3 * u * u * h * Q1[j] + 3 * u * h * h * Q2[j] + h * h * h * F[j]);
 }
 // propulsores (0–1): ligam antes de o navio andar de lado, seguram o costado nas defensas enquanto os cabos passam e
 // desligam com os cabos tensos; na saída, proa e popa empurram de lado e a popa segue empurrando para o mar
 function thrustAt(t) {
   const dock = smooth(range(t, DOCK.slide[0] - 0.8, DOCK.slide[0])) * lerp(1, 0.4, smooth(range(t, DOCK.contact - 0.6, DOCK.contact + 0.4))) * (1 - smooth(range(t, DOCK.lines[1] - 0.3, DOCK.lines[1] + 0.5)));
-  const out = smooth(range(t, rel('dossier', 3.22), rel('undock', 0.29)));
-  return { bow: Math.max(dock, out * (1 - smooth(range(t, UNMOOR[1] - 1.2, UNMOOR[1] + 0.3)))), stern: Math.max(dock, out) };
+  const out = smooth(range(t, UNDOCK.leave[0] - 0.4, UNDOCK.leave[0]));   // proa e popa empurram de lado; a proa desliga quando o navio já avança
+  return { bow: Math.max(dock, out * (1 - smooth(range(t, DEP.DEC[0], DEP.DEC[1] - 0.2)))), stern: Math.max(dock, out) };
 }
 function shipAt(t, lines = linesAt(t)) {
-  const x = shipX(t);
-  let z = BERTH.z, v = 0;
+  let x = shipX(t), z = BERTH.z, ry = BERTH.ry, v = 0;
   if (t < DOCK.approach[1]) { const u = range(t, ...DOCK.approach); z = 60 * (1 - u) ** 2; v = 2 * (1 - u); }   // desacelera até parar no través do berço
-  else if (t >= UNMOOR[0]) { const d = Math.max(0, t - (UNMOOR[1] - 0.5)); z = -0.6 * d * d; v = Math.min(1, d / 6); }
+  else if (t >= UNDOCK.leave[0]) { const d = departAt(t); x = d.x; z = d.z; ry = d.ry; v = Math.min(1, d.u / 4); }
   const moored = lines.reduce((a, l) => a + l.tension, 0) / lines.length;
-  return { x, z, ry: BERTH.ry, moored, v, thrust: thrustAt(t) };
+  return { x, z, ry, moored, v, thrust: thrustAt(t) };
 }
+// motor principal: desligado da energia de terra (0:44, quayside.POWER_CHECKS[3]) até a partida; sopro de fumaça na partida
+const SHORE_POWER = rel('s3.4', 1.55);
+export const mainEngineAt = (t) => (t < SHORE_POWER || t >= UNDOCK.start ? 1 : 0);
+export const smokePuffAt = (t) => smooth(range(t, UNDOCK.start - 0.2, UNDOCK.start)) * Math.exp(-Math.max(0, t - UNDOCK.start) / 0.55);
 // defensas: deflexão do costado sobre a face livre (0 antes do contato; 0,28/0,6 ≈ 0,47 com o navio no berço)
 const fendersAt = (ship) => ({ compress: Math.min(1, Math.max(0, BERTH.x + FENDER.berth - ship.x) / FENDER.rated) });
 
@@ -767,9 +837,12 @@ function natLen(tau, V, d0, d1) {
 const B0 = rel('boom'), UN = rel('undock'), S_HAND = BOOM.hand * ARC.L;
 export const BOOM_T = {
   deploy: [B0, rel('boom', 7.6)], fast: [rel('boom', 2.8), rel('boom', 6.2)], hand: rel('boom', 6.2), park: [rel('boom', 6.2), rel('boom', 9.0)],
-  fetch: [rel('dossier', 0.8), rel('undock', -0.1)], recover: [UN, rel('undock', 3)], pickup: rel('undock', 1.1),
+  // retomada (Task 16): o barco sai da espera durante os ensaios, devagar e longe do quadro, e espera a ponta de popa; no
+  // undock o guincho puxa a ponta pelo cabo em velocidade natural (no quadro), depois acelera fora dele (a câmera desce pelo
+  // lado do cais) e o barco recolhe a barreira em marcha a ré até a ponta de proa
+  fetch: [rel('dossier', 0.65), rel('dossier', 1.45)], recover: [UN, rel('depart')], recFast: rel('undock', 1.15), pickup: rel('undock', 1.42),
 };
-const NAT_D = { V: 1.1, d0: 6.2, d1: 7.6 }, NAT_R = { V: 1.3, d0: 0.6, d1: 1.05 };
+const NAT_D = { V: 1.1, d0: 6.2, d1: 7.6 }, NAT_R = { V: 1.3, d0: 0.95, d1: 1.2 };
 // time-lapse do lançamento (§6.5): começa com a câmera já subindo (no plano fechado do carretel, com a equipe no cais, o barco anda
 // em velocidade natural) e a água acelera junto: relógio da água wt = t + (K − 1)·∫forma, com a forma em trapézio do trecho rápido
 const LAPSE_K = 8, LAPSE_RAMP = 1.2;
@@ -782,7 +855,7 @@ const paidLen = (t) => {   // comprimento lançado (m) da ponta da proa até a p
 const leftLen = (t) => {   // comprimento ainda na água durante o recolhimento
   if (t <= UN) return ARC.L; if (t >= BOOM_T.recover[1]) return 0;
   const nat = natLen(t - UN, NAT_R.V, NAT_R.d0, NAT_R.d1), NT = natLen(1e9, NAT_R.V, NAT_R.d0, NAT_R.d1);
-  return ARC.L - nat - trapezoid(t, rel('undock', 0.4), BOOM_T.pickup, ARC.L - S_HAND - NT, 0.3) - trapezoid(t, BOOM_T.pickup, BOOM_T.recover[1], S_HAND, 0.55);
+  return ARC.L - nat - smoothTrap(t, BOOM_T.recFast, BOOM_T.pickup, ARC.L - S_HAND - NT, 0.12) - smoothTrap(t, BOOM_T.pickup, BOOM_T.recover[1], S_HAND, 0.35);
 };
 // barco sobre o arco com o rolo de popa em s + lead: centro entre popa e proa, rumo da popa para a proa
 function boatOnArc(s) {
@@ -811,8 +884,10 @@ function boatAt(t) {
   const p = boatPose(t), h = 1 / 240, a = boatPose(t - h), b = boatPose(t + h);
   const speed = Math.hypot(b.x - a.x, b.z - a.z) / (2 * h);
   const active = (t >= B0 - 0.6 && t < BOOM_T.park[1]) || (t >= BOOM_T.fetch[0] - 0.6 && t < BOOM_T.recover[1] + 0.8);
-  const paid = t < BOOM_T.hand ? (t < B0 ? 0 : paidLen(t)) : t < UN ? S_HAND : Math.min(S_HAND, leftLen(t));
-  return { ...p, active, speed: speed < 1e-6 ? 0 : speed, reel: paid / 0.9 };   // reel: giro do tambor (rad, raio útil 0,9 m)
+  // tambor: paga a barreira no lançamento (fill 1 → 0) e, na retomada, enrola o cabo e depois a barreira inteira (fill 0 → 1)
+  const paid = t < BOOM_T.hand ? (t < B0 ? 0 : paidLen(t)) : S_HAND, wound = t <= UN ? 0 : ARC.L - leftLen(t);
+  const fill = t <= UN ? clamp01(1 - paid / S_HAND) : clamp01(wound / ARC.L);
+  return { ...p, active, speed: speed < 1e-6 ? 0 : speed, reel: (paid - wound) / 0.9, fill };   // reel: giro do tambor (rad, raio útil 0,9 m)
 }
 function boomAt(t) {
   const deploy = t <= B0 ? 0 : t >= BOOM_T.deploy[1] ? 1 : Math.min(1, paidLen(t) / ARC.L);
@@ -936,6 +1011,7 @@ function windowAt(t) {
   return { draw: Math.min(1, smoother(range(t, BERTH_WINDOW.t0, BERTH_WINDOW.t1))), slots: RINGS.filter(r => r.t <= t).map(r => r.code) };
 }
 
+const DOSSIER_FOCUS = 4.5;
 export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
   const lines = linesAt(t), ship = shipAt(t, lines), flows = flowsAt(t), moving = 1 - ship.moored;
@@ -943,6 +1019,10 @@ export function stateAt(t) {
   const cam = camAt(t), R = INSPECT.ride, light = lightAt(t);
   const ride = t >= R[0][0] && t < R[0][1] ? 1 : t >= R[1][0] && t < INSPECT.rideOut ? 1 - smooth(range(t, R[1][1], INSPECT.rideOut)) : 0;
   if (ride > 0) for (const k of ['pos', 'target']) { const q = rideShip(cam[k], ship, bob); cam[k] = cam[k].map((v, i) => lerp(v, q[i], ride)); }
+  // dossiê: o alvo vem para 4,5 m na mesma linha do olhar (navio desfocado ao fundo, sob os cartões) e volta ao assunto na
+  // partida (troca de foco); a direção do olhar não muda
+  const df = smooth(range(t, rel('dossier', 0.2), rel('dossier', 1.1))) * (1 - smooth(range(t, rel('dossier', 3.25), rel('undock', 0.5))));
+  if (df > 0) { const v = cam.target.map((x, i) => x - cam.pos[i]), l = Math.hypot(...v), d = Math.exp(lerp(Math.log(l), Math.log(DOSSIER_FOCUS), df)); cam.target = cam.pos.map((x, i) => x + v[i] * d / l); }
   cam.focus = Math.hypot(...cam.target.map((v, i) => v - cam.pos[i]));   // foco do desfoque de profundidade (main.js)
   const SW = [rel('section', 0.15), rel('section', 2.85)];   // varredura do corte de seção
   // plano ciano no eixo do navio (x local): entra pela proa (+50,5) e sai pela popa (−50,5); antes +1e4, depois −1e4
@@ -971,7 +1051,7 @@ export function stateAt(t) {
     // para a proa (o plano recua) e fora disso o corte fica longe (o navio pode sair do berço sem ser cortado)
     hullCut: t < SW[0] ? 1e4 : t <= SW[1] ? sweepX : xray > 0.0005 ? lerp(SECTION.bow, SECTION.stern, xray) : 1e4,
     light, dusk: light.dusk, dawn: light.dawn,
-    flows, svc, safety, thrusters, inspect: inspectAt(t),
+    flows, svc, safety, thrusters, inspect: inspectAt(t), mainEngine: mainEngineAt(t), smokePuff: smokePuffAt(t),
     climax: win(t, rel('climax'), rel('climax', 1.14), rel('climax', 7.98), rel('s5.1', 0.28)), window: windowAt(t),
     seals: win(t, rel('dossier'), rel('dossier', 0.42), rel('dossier', 3.22), rel('undock', 0.57)), sign: smooth(range(t, rel('sign'), rel('sign', 0.88))),
   };

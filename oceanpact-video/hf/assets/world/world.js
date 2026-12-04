@@ -22,7 +22,7 @@ import { climax } from './climax.js';
 import { response } from './response.js';
 import { crew } from './crew.js';
 import { heaveAt } from './choreo.js';
-import { SHIP, UNDERWATER, DOCK, LINE_IDS, shipToWorld, sunDirAt } from './director.js';
+import { SHIP, UNDERWATER, DOCK, LINE_IDS, shipToWorld, sunDirAt, eyeWorld } from './director.js';
 import { rel } from './timeline.js';
 import { HDRI, loadFonts } from './brand.js';
 
@@ -215,16 +215,17 @@ export async function createWorld(renderer, { width, height, quality }) {
   // ---- cabos de amarração: catenária da buzina do navio ao cabeço. A alça sai de bordo e chega ao cabeço (s.lines[i].out);
   // o guincho tensiona (tension): frouxo, o cabo quase toca a água; tenso, fica quase reto ----
   const ropeM = K.mat(0x4a5a66, { rough: 0.9 }), BOLLARD_Y = 3.15;
-  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vE = new THREE.Vector3(), vF = new THREE.Vector3();
+  const vA = new THREE.Vector3(), vE = new THREE.Vector3(), vF = new THREE.Vector3();
   const sagFor = (a, e, k) => { const L = a.distanceTo(e); return K.lerp(Math.max(0.02, Math.min(0.14 * L + 0.4, (a.y + e.y) / 2 - 0.35)), 0.008 * L, k); };
   const keyOf = (...v) => v.map(x => x.toFixed(3)).join(',');
   // sempre à vista: com out = 0 a alça está na buzina (o cabo vem de bordo); sai puxada pela retinida e volta a bordo na partida
   const ropes = MOORING.map(([, zb]) => { const m = catenary([0, 5, 0], [-0.95, BOLLARD_Y, zb], 1, 0.04, ropeM, 40); m.userData.noEdges = true; m.userData.key = ''; scene.add(m); return m; });
-  const eyeAt = (i, s, out) => { const [p, zb] = MOORING[i]; vA.set(...shipToWorld(p[0], p[1] + s.bob.heave, p[2], s.ship)); vB.set(-0.95, BOLLARD_Y, zb); return vE.copy(vA).lerp(vB, out); };
+  // vA: a buzina; vE: a alça (director.eyeWorld: buzina → cabeço com out; na partida sai do cabeço e volta a bordo)
+  const eyeAt = (i, s) => { const [p] = MOORING[i]; vA.set(...shipToWorld(p[0], p[1] + s.bob.heave, p[2], s.ship)); return vE.set(...eyeWorld(i, s.lines[i], s.ship, s.bob.heave)); };
   function updateRopes(s) {
     s.lines.forEach((l, i) => {
       const r = ropes[i];
-      eyeAt(i, s, Math.max(l.out, 0.004));
+      eyeAt(i, s);
       const sag = sagFor(vA, vE, l.tension), key = keyOf(vA.x, vA.y, vA.z, vE.x, vE.y, vE.z, sag);
       if (r.userData.key !== key) { r.userData.key = key; r.setEnds(vA, vE, sag); }
     });
@@ -244,9 +245,11 @@ export async function createWorld(renderer, { width, height, quality }) {
     parcel.updateWorldMatrix(false, false);
     heaves.forEach(h => {
       const { B } = heaveAt(h.i, s.t), fly = B.frame === 'blend';
-      if (fly) { specW(B.a, vH); specW(B.b, vH2); vH.lerp(vH2, B.k); vH.y += B.arc; } else specW(B, vH);
+      eyeAt(h.i, s);   // vE: a alça
+      if (fly) { specW(B.a, vH); specW(B.b, vH2); vH.lerp(vH2, B.k); vH.y += B.arc; }
+      else if (B.frame === 'eye') vH.copy(vE).add(vH2.set(...(B.off || [0, 0, 0])));   // na partida a pinha segue presa à alça que sobe a bordo
+      else specW(B, vH);
       h.fist.position.copy(vH);
-      eyeAt(h.i, s, Math.max(s.lines[h.i].out, 0.004));   // vE: a alça
       const d = vE.distanceTo(vH), sag = fly ? 0.05 + 0.15 * B.k : Math.min(0.5, 0.05 + 0.06 * d);
       const key = keyOf(vE.x, vE.y, vE.z, vH.x, vH.y, vH.z, sag);
       if (h.line.userData.key !== key) { h.line.userData.key = key; h.line.setEnds(vE, vH, sag); }
