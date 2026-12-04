@@ -532,7 +532,8 @@ export function interior(tex = {}, opts = {}) {
   };
   return { group, root, update, set, rooms: Object.keys(ROOMS), status: () => ({ ...last, obstacles: obstacles(), rooms: roomsNow(), parts: parts() }),
     slots, tank: tk.group, placeholders: [], crew: { tankTech: folk['tecnico-tanque'], hatchWatch: folk['vigia-escotilha'] }, anchors: {
-    '1.2': SPOTS.engine, '1.3': SPOTS.panel, '1.4': SPOTS.hpu, '6.1': SPOTS.firePump, '6.2': SPOTS.tank, '6.3': SPOTS.hvac,
+    // 1.4 e 6.1: a etiqueta fica onde o trabalho acontece (flange do torque; volante da estação de mangueira), no quadro do diretor
+    '1.2': SPOTS.engine, '1.3': SPOTS.panel, '1.4': shipToWorld(...HYD.c), '6.1': shipToWorld(...FIRE.wheel.c), '6.2': SPOTS.tank, '6.3': SPOTS.hvac,
     // 6.4: a etiqueta começa na IHM do passadiço e desce com a câmera até o sensor da UTA
     '6.4': (s) => { const a = SPOTS.bridge, b = shipToWorld(...SENSORS[1].at), u = K.smooth(K.range(s.t, b64.t0 + 0.6, b64.t0 + 1.6)); return a.map((v, i) => K.lerp(v, b[i], u)); } } };
 }
