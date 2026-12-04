@@ -2682,9 +2682,8 @@
   "events": [
     {
       "t": 1.1,
-      "kind": "tick",
-      "gain": 0.4,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.55,
       "src": "motion",
       "ref": "ping:open"
     },
@@ -2810,6 +2809,488 @@
       "ref": "word-out:under-open-2"
     },
     {
+      "t": 10.82,
+      "kind": "thruster",
+      "gain": 0.3,
+      "dur": 11.66,
+      "env": [
+        [
+          0,
+          0.061
+        ],
+        [
+          0.1,
+          0.185
+        ],
+        [
+          0.2,
+          0.352
+        ],
+        [
+          0.3,
+          0.537
+        ],
+        [
+          0.4,
+          0.718
+        ],
+        [
+          0.5,
+          0.871
+        ],
+        [
+          0.6,
+          0.972
+        ],
+        [
+          0.7,
+          1
+        ],
+        [
+          0.8,
+          1
+        ],
+        [
+          0.9,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1.1,
+          1
+        ],
+        [
+          1.2,
+          1
+        ],
+        [
+          1.3,
+          1
+        ],
+        [
+          1.4,
+          1
+        ],
+        [
+          1.5,
+          1
+        ],
+        [
+          1.6,
+          1
+        ],
+        [
+          1.7,
+          1
+        ],
+        [
+          1.8,
+          1
+        ],
+        [
+          1.9,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2.1,
+          1
+        ],
+        [
+          2.2,
+          1
+        ],
+        [
+          2.3,
+          1
+        ],
+        [
+          2.4,
+          1
+        ],
+        [
+          2.5,
+          1
+        ],
+        [
+          2.6,
+          1
+        ],
+        [
+          2.7,
+          1
+        ],
+        [
+          2.8,
+          1
+        ],
+        [
+          2.9,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3.1,
+          1
+        ],
+        [
+          3.2,
+          1
+        ],
+        [
+          3.3,
+          1
+        ],
+        [
+          3.4,
+          1
+        ],
+        [
+          3.5,
+          1
+        ],
+        [
+          3.6,
+          1
+        ],
+        [
+          3.7,
+          1
+        ],
+        [
+          3.8,
+          1
+        ],
+        [
+          3.9,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4.1,
+          1
+        ],
+        [
+          4.2,
+          1
+        ],
+        [
+          4.3,
+          1
+        ],
+        [
+          4.4,
+          1
+        ],
+        [
+          4.5,
+          1
+        ],
+        [
+          4.6,
+          1
+        ],
+        [
+          4.7,
+          1
+        ],
+        [
+          4.8,
+          1
+        ],
+        [
+          4.9,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5.1,
+          1
+        ],
+        [
+          5.2,
+          1
+        ],
+        [
+          5.3,
+          1
+        ],
+        [
+          5.4,
+          1
+        ],
+        [
+          5.5,
+          1
+        ],
+        [
+          5.6,
+          1
+        ],
+        [
+          5.7,
+          1
+        ],
+        [
+          5.8,
+          1
+        ],
+        [
+          5.9,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6.1,
+          1
+        ],
+        [
+          6.2,
+          1
+        ],
+        [
+          6.3,
+          1
+        ],
+        [
+          6.4,
+          1
+        ],
+        [
+          6.5,
+          1
+        ],
+        [
+          6.6,
+          1
+        ],
+        [
+          6.7,
+          1
+        ],
+        [
+          6.8,
+          1
+        ],
+        [
+          6.9,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          7.1,
+          1
+        ],
+        [
+          7.2,
+          1
+        ],
+        [
+          7.3,
+          1
+        ],
+        [
+          7.4,
+          1
+        ],
+        [
+          7.5,
+          1
+        ],
+        [
+          7.6,
+          1
+        ],
+        [
+          7.7,
+          1
+        ],
+        [
+          7.8,
+          1
+        ],
+        [
+          7.9,
+          1
+        ],
+        [
+          8,
+          0.999
+        ],
+        [
+          8.1,
+          0.976
+        ],
+        [
+          8.2,
+          0.926
+        ],
+        [
+          8.3,
+          0.855
+        ],
+        [
+          8.4,
+          0.771
+        ],
+        [
+          8.5,
+          0.682
+        ],
+        [
+          8.6,
+          0.594
+        ],
+        [
+          8.7,
+          0.515
+        ],
+        [
+          8.8,
+          0.451
+        ],
+        [
+          8.9,
+          0.411
+        ],
+        [
+          9,
+          0.4
+        ],
+        [
+          9.1,
+          0.4
+        ],
+        [
+          9.2,
+          0.4
+        ],
+        [
+          9.3,
+          0.4
+        ],
+        [
+          9.4,
+          0.4
+        ],
+        [
+          9.5,
+          0.4
+        ],
+        [
+          9.6,
+          0.4
+        ],
+        [
+          9.7,
+          0.4
+        ],
+        [
+          9.8,
+          0.4
+        ],
+        [
+          9.9,
+          0.4
+        ],
+        [
+          10,
+          0.4
+        ],
+        [
+          10.1,
+          0.4
+        ],
+        [
+          10.2,
+          0.4
+        ],
+        [
+          10.3,
+          0.4
+        ],
+        [
+          10.4,
+          0.4
+        ],
+        [
+          10.5,
+          0.4
+        ],
+        [
+          10.6,
+          0.4
+        ],
+        [
+          10.7,
+          0.4
+        ],
+        [
+          10.8,
+          0.4
+        ],
+        [
+          10.9,
+          0.4
+        ],
+        [
+          11,
+          0.4
+        ],
+        [
+          11.1,
+          0.391
+        ],
+        [
+          11.2,
+          0.353
+        ],
+        [
+          11.3,
+          0.294
+        ],
+        [
+          11.4,
+          0.222
+        ],
+        [
+          11.5,
+          0.148
+        ],
+        [
+          11.6,
+          0.08
+        ],
+        [
+          11.66,
+          0.047
+        ]
+      ],
+      "src": "3d",
+      "ref": "propulsores"
+    },
+    {
       "t": 11.36,
       "kind": "splash",
       "gain": 0.55,
@@ -2822,15 +3303,6 @@
       "gain": 0.5,
       "src": "3d",
       "ref": "superficie"
-    },
-    {
-      "t": 14,
-      "kind": "hum",
-      "gain": 0.2,
-      "dur": 5.56,
-      "variant": "engine",
-      "src": "3d",
-      "ref": "maquinas"
     },
     {
       "t": 14.25,
@@ -2871,6 +3343,54 @@
       "variant": "word",
       "src": "motion",
       "ref": "word:dock-1"
+    },
+    {
+      "t": 15.2,
+      "kind": "mooring",
+      "gain": 0.34,
+      "variant": "heave",
+      "src": "3d",
+      "ref": "retinida:lancante-proa"
+    },
+    {
+      "t": 15.3,
+      "kind": "mooring",
+      "gain": 0.34,
+      "variant": "heave",
+      "src": "3d",
+      "ref": "retinida:traves-popa"
+    },
+    {
+      "t": 15.4,
+      "kind": "mooring",
+      "gain": 0.34,
+      "variant": "heave",
+      "src": "3d",
+      "ref": "retinida:espringue-vante"
+    },
+    {
+      "t": 15.6,
+      "kind": "mooring",
+      "gain": 0.34,
+      "variant": "heave",
+      "src": "3d",
+      "ref": "retinida:espringue-re"
+    },
+    {
+      "t": 15.8,
+      "kind": "mooring",
+      "gain": 0.34,
+      "variant": "heave",
+      "src": "3d",
+      "ref": "retinida:lancante-popa"
+    },
+    {
+      "t": 16.2,
+      "kind": "mooring",
+      "gain": 0.34,
+      "variant": "heave",
+      "src": "3d",
+      "ref": "retinida:traves-proa"
     },
     {
       "t": 17.215,
@@ -2922,6 +3442,91 @@
       "ref": "keyword:dock-2"
     },
     {
+      "t": 20.3,
+      "kind": "mooring",
+      "gain": 0.4,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "cabeco:lancante-proa"
+    },
+    {
+      "t": 20.4,
+      "kind": "mooring",
+      "gain": 0.18,
+      "variant": "creak",
+      "dur": 1,
+      "src": "3d",
+      "ref": "cabo:lancante-proa"
+    },
+    {
+      "t": 20.45,
+      "kind": "mooring",
+      "gain": 0.4,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "cabeco:traves-proa"
+    },
+    {
+      "t": 20.55,
+      "kind": "mooring",
+      "gain": 0.18,
+      "variant": "creak",
+      "dur": 1,
+      "src": "3d",
+      "ref": "cabo:traves-proa"
+    },
+    {
+      "t": 20.6,
+      "kind": "mooring",
+      "gain": 0.4,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "cabeco:espringue-vante"
+    },
+    {
+      "t": 20.7,
+      "kind": "mooring",
+      "gain": 0.18,
+      "variant": "creak",
+      "dur": 1,
+      "src": "3d",
+      "ref": "cabo:espringue-vante"
+    },
+    {
+      "t": 20.75,
+      "kind": "mooring",
+      "gain": 0.4,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "cabeco:espringue-re"
+    },
+    {
+      "t": 20.85,
+      "kind": "mooring",
+      "gain": 0.18,
+      "variant": "creak",
+      "dur": 1,
+      "src": "3d",
+      "ref": "cabo:espringue-re"
+    },
+    {
+      "t": 20.9,
+      "kind": "mooring",
+      "gain": 0.4,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "cabeco:traves-popa"
+    },
+    {
+      "t": 21,
+      "kind": "mooring",
+      "gain": 0.18,
+      "variant": "creak",
+      "dur": 1,
+      "src": "3d",
+      "ref": "cabo:traves-popa"
+    },
+    {
       "t": 21.03,
       "kind": "whoosh",
       "gain": 0.1,
@@ -2931,27 +3536,924 @@
       "ref": "word-out:dock-2"
     },
     {
-      "t": 21.28,
-      "kind": "clank",
-      "gain": 0.42,
-      "variant": "rope",
+      "t": 21.05,
+      "kind": "mooring",
+      "gain": 0.4,
+      "variant": "thud",
       "src": "3d",
-      "ref": "amarracao"
+      "ref": "cabeco:lancante-popa"
+    },
+    {
+      "t": 21.15,
+      "kind": "mooring",
+      "gain": 0.18,
+      "variant": "creak",
+      "dur": 1,
+      "src": "3d",
+      "ref": "cabo:lancante-popa"
     },
     {
       "t": 21.4,
       "kind": "hum",
-      "gain": 0.14,
+      "gain": 0.5,
       "dur": 9.6,
-      "variant": "engine",
+      "variant": "outboard",
+      "env": [
+        [
+          0,
+          0.35
+        ],
+        [
+          0.1,
+          0.35
+        ],
+        [
+          0.2,
+          0.35
+        ],
+        [
+          0.3,
+          0.35
+        ],
+        [
+          0.4,
+          0.35
+        ],
+        [
+          0.5,
+          0.35
+        ],
+        [
+          0.6,
+          0.35
+        ],
+        [
+          0.7,
+          0.36
+        ],
+        [
+          0.8,
+          0.386
+        ],
+        [
+          0.9,
+          0.42
+        ],
+        [
+          1,
+          0.453
+        ],
+        [
+          1.1,
+          0.479
+        ],
+        [
+          1.2,
+          0.489
+        ],
+        [
+          1.3,
+          0.489
+        ],
+        [
+          1.4,
+          0.489
+        ],
+        [
+          1.5,
+          0.489
+        ],
+        [
+          1.6,
+          0.489
+        ],
+        [
+          1.7,
+          0.489
+        ],
+        [
+          1.8,
+          0.489
+        ],
+        [
+          1.9,
+          0.489
+        ],
+        [
+          2,
+          0.489
+        ],
+        [
+          2.1,
+          0.488
+        ],
+        [
+          2.2,
+          0.488
+        ],
+        [
+          2.3,
+          0.488
+        ],
+        [
+          2.4,
+          0.488
+        ],
+        [
+          2.5,
+          0.488
+        ],
+        [
+          2.6,
+          0.488
+        ],
+        [
+          2.7,
+          0.488
+        ],
+        [
+          2.8,
+          0.488
+        ],
+        [
+          2.9,
+          0.488
+        ],
+        [
+          3,
+          0.488
+        ],
+        [
+          3.1,
+          0.487
+        ],
+        [
+          3.2,
+          0.487
+        ],
+        [
+          3.3,
+          0.487
+        ],
+        [
+          3.4,
+          0.494
+        ],
+        [
+          3.5,
+          1
+        ],
+        [
+          3.6,
+          1
+        ],
+        [
+          3.7,
+          1
+        ],
+        [
+          3.8,
+          1
+        ],
+        [
+          3.9,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4.1,
+          1
+        ],
+        [
+          4.2,
+          1
+        ],
+        [
+          4.3,
+          1
+        ],
+        [
+          4.4,
+          1
+        ],
+        [
+          4.5,
+          1
+        ],
+        [
+          4.6,
+          1
+        ],
+        [
+          4.7,
+          1
+        ],
+        [
+          4.8,
+          1
+        ],
+        [
+          4.9,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5.1,
+          1
+        ],
+        [
+          5.2,
+          1
+        ],
+        [
+          5.3,
+          1
+        ],
+        [
+          5.4,
+          1
+        ],
+        [
+          5.5,
+          1
+        ],
+        [
+          5.6,
+          1
+        ],
+        [
+          5.7,
+          1
+        ],
+        [
+          5.8,
+          1
+        ],
+        [
+          5.9,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6.1,
+          1
+        ],
+        [
+          6.2,
+          1
+        ],
+        [
+          6.3,
+          1
+        ],
+        [
+          6.4,
+          1
+        ],
+        [
+          6.5,
+          1
+        ],
+        [
+          6.6,
+          1
+        ],
+        [
+          6.7,
+          1
+        ],
+        [
+          6.8,
+          0.491
+        ],
+        [
+          6.9,
+          0.626
+        ],
+        [
+          7,
+          0.774
+        ],
+        [
+          7.1,
+          0.912
+        ],
+        [
+          7.2,
+          1
+        ],
+        [
+          7.3,
+          1
+        ],
+        [
+          7.4,
+          1
+        ],
+        [
+          7.5,
+          1
+        ],
+        [
+          7.6,
+          1
+        ],
+        [
+          7.7,
+          1
+        ],
+        [
+          7.8,
+          1
+        ],
+        [
+          7.9,
+          1
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          8.1,
+          1
+        ],
+        [
+          8.2,
+          1
+        ],
+        [
+          8.3,
+          1
+        ],
+        [
+          8.4,
+          1
+        ],
+        [
+          8.5,
+          1
+        ],
+        [
+          8.6,
+          1
+        ],
+        [
+          8.7,
+          1
+        ],
+        [
+          8.8,
+          1
+        ],
+        [
+          8.9,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9.1,
+          1
+        ],
+        [
+          9.2,
+          0.969
+        ],
+        [
+          9.3,
+          0.833
+        ],
+        [
+          9.4,
+          0.685
+        ],
+        [
+          9.5,
+          0.524
+        ],
+        [
+          9.6,
+          0.352
+        ]
+      ],
       "src": "3d",
       "ref": "barco-resposta"
     },
     {
+      "t": 22.2,
+      "kind": "boom_reel",
+      "gain": 0.42,
+      "dur": 6.02,
+      "env": [
+        [
+          0,
+          0.317
+        ],
+        [
+          0.05,
+          0.46
+        ],
+        [
+          0.1,
+          0.611
+        ],
+        [
+          0.15,
+          0.762
+        ],
+        [
+          0.2,
+          0.905
+        ],
+        [
+          0.25,
+          1.031
+        ],
+        [
+          0.3,
+          1.131
+        ],
+        [
+          0.35,
+          1.198
+        ],
+        [
+          0.4,
+          1.222
+        ],
+        [
+          0.45,
+          1.222
+        ],
+        [
+          0.5,
+          1.222
+        ],
+        [
+          0.55,
+          1.222
+        ],
+        [
+          0.6,
+          1.222
+        ],
+        [
+          0.65,
+          1.222
+        ],
+        [
+          0.7,
+          1.222
+        ],
+        [
+          0.75,
+          1.222
+        ],
+        [
+          0.8,
+          1.222
+        ],
+        [
+          0.85,
+          1.222
+        ],
+        [
+          0.9,
+          1.222
+        ],
+        [
+          0.95,
+          1.222
+        ],
+        [
+          1,
+          1.222
+        ],
+        [
+          1.05,
+          1.222
+        ],
+        [
+          1.1,
+          1.222
+        ],
+        [
+          1.15,
+          1.222
+        ],
+        [
+          1.2,
+          1.222
+        ],
+        [
+          1.25,
+          1.222
+        ],
+        [
+          1.3,
+          1.222
+        ],
+        [
+          1.35,
+          1.222
+        ],
+        [
+          1.4,
+          1.222
+        ],
+        [
+          1.45,
+          1.222
+        ],
+        [
+          1.5,
+          1.222
+        ],
+        [
+          1.55,
+          1.222
+        ],
+        [
+          1.6,
+          1.222
+        ],
+        [
+          1.65,
+          1.222
+        ],
+        [
+          1.7,
+          1.222
+        ],
+        [
+          1.75,
+          1.222
+        ],
+        [
+          1.8,
+          1.222
+        ],
+        [
+          1.85,
+          1.222
+        ],
+        [
+          1.9,
+          1.222
+        ],
+        [
+          1.95,
+          1.222
+        ],
+        [
+          2,
+          1.222
+        ],
+        [
+          2.05,
+          1.222
+        ],
+        [
+          2.1,
+          1.222
+        ],
+        [
+          2.15,
+          1.222
+        ],
+        [
+          2.2,
+          1.222
+        ],
+        [
+          2.25,
+          1.222
+        ],
+        [
+          2.3,
+          1.222
+        ],
+        [
+          2.35,
+          1.222
+        ],
+        [
+          2.4,
+          1.222
+        ],
+        [
+          2.45,
+          1.222
+        ],
+        [
+          2.5,
+          1.222
+        ],
+        [
+          2.55,
+          1.222
+        ],
+        [
+          2.6,
+          1.37
+        ],
+        [
+          2.65,
+          4.175
+        ],
+        [
+          2.7,
+          7.127
+        ],
+        [
+          2.75,
+          10.08
+        ],
+        [
+          2.8,
+          13.032
+        ],
+        [
+          2.85,
+          15.985
+        ],
+        [
+          2.9,
+          18.937
+        ],
+        [
+          2.95,
+          21.89
+        ],
+        [
+          3,
+          24.842
+        ],
+        [
+          3.05,
+          27.795
+        ],
+        [
+          3.1,
+          30.747
+        ],
+        [
+          3.15,
+          33.7
+        ],
+        [
+          3.2,
+          36.652
+        ],
+        [
+          3.25,
+          39.605
+        ],
+        [
+          3.3,
+          42.557
+        ],
+        [
+          3.35,
+          45.51
+        ],
+        [
+          3.4,
+          48.462
+        ],
+        [
+          3.45,
+          51.415
+        ],
+        [
+          3.5,
+          54.367
+        ],
+        [
+          3.55,
+          57.319
+        ],
+        [
+          3.6,
+          60.272
+        ],
+        [
+          3.65,
+          63.224
+        ],
+        [
+          3.7,
+          66.177
+        ],
+        [
+          3.75,
+          69.129
+        ],
+        [
+          3.8,
+          71.934
+        ],
+        [
+          3.85,
+          72.082
+        ],
+        [
+          3.9,
+          72.082
+        ],
+        [
+          3.95,
+          72.082
+        ],
+        [
+          4,
+          72.082
+        ],
+        [
+          4.05,
+          72.082
+        ],
+        [
+          4.1,
+          72.082
+        ],
+        [
+          4.15,
+          72.082
+        ],
+        [
+          4.2,
+          72.082
+        ],
+        [
+          4.25,
+          72.082
+        ],
+        [
+          4.3,
+          72.082
+        ],
+        [
+          4.35,
+          72.082
+        ],
+        [
+          4.4,
+          72.082
+        ],
+        [
+          4.45,
+          72.082
+        ],
+        [
+          4.5,
+          72.082
+        ],
+        [
+          4.55,
+          72.082
+        ],
+        [
+          4.6,
+          72.082
+        ],
+        [
+          4.65,
+          72.082
+        ],
+        [
+          4.7,
+          72.082
+        ],
+        [
+          4.75,
+          72.082
+        ],
+        [
+          4.8,
+          71.934
+        ],
+        [
+          4.85,
+          69.129
+        ],
+        [
+          4.9,
+          66.177
+        ],
+        [
+          4.95,
+          63.224
+        ],
+        [
+          5,
+          60.272
+        ],
+        [
+          5.05,
+          57.319
+        ],
+        [
+          5.1,
+          54.367
+        ],
+        [
+          5.15,
+          51.415
+        ],
+        [
+          5.2,
+          48.462
+        ],
+        [
+          5.25,
+          45.51
+        ],
+        [
+          5.3,
+          42.557
+        ],
+        [
+          5.35,
+          39.605
+        ],
+        [
+          5.4,
+          36.652
+        ],
+        [
+          5.45,
+          33.7
+        ],
+        [
+          5.5,
+          30.747
+        ],
+        [
+          5.55,
+          27.795
+        ],
+        [
+          5.6,
+          24.842
+        ],
+        [
+          5.65,
+          21.89
+        ],
+        [
+          5.7,
+          18.937
+        ],
+        [
+          5.75,
+          15.985
+        ],
+        [
+          5.8,
+          13.032
+        ],
+        [
+          5.85,
+          10.08
+        ],
+        [
+          5.9,
+          7.127
+        ],
+        [
+          5.95,
+          4.175
+        ],
+        [
+          6,
+          0.759
+        ],
+        [
+          6.02,
+          0
+        ]
+      ],
+      "src": "3d",
+      "ref": "carretel"
+    },
+    {
       "t": 22.6,
-      "kind": "clank",
+      "kind": "mooring",
       "gain": 0.3,
-      "variant": "rope",
+      "variant": "thud",
       "src": "3d",
       "ref": "barreira:proa"
     },
@@ -3022,9 +4524,9 @@
     },
     {
       "t": 29.6,
-      "kind": "clank",
+      "kind": "mooring",
       "gain": 0.32,
-      "variant": "rope",
+      "variant": "thud",
       "src": "3d",
       "ref": "barreira:popa"
     },
@@ -3039,16 +4541,22 @@
     },
     {
       "t": 32.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-3.1"
+    },
+    {
+      "t": 32.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-3.1"
     },
     {
       "t": 32.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "3.1"
@@ -3056,11 +4564,11 @@
     {
       "t": 32.2,
       "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-3.1"
+      "gain": 0.249,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
     },
     {
       "t": 32.25,
@@ -3106,28 +4614,25 @@
     },
     {
       "t": 36.7,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-3.2"
+    },
+    {
+      "t": 36.7,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-3.2"
     },
     {
       "t": 36.7,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "3.2"
-    },
-    {
-      "t": 36.7,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-3.2"
     },
     {
       "t": 36.7,
@@ -3148,28 +4653,25 @@
     },
     {
       "t": 40.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-3.4"
+    },
+    {
+      "t": 40.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-3.4"
     },
     {
       "t": 40.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "3.4"
-    },
-    {
-      "t": 40.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-3.4"
     },
     {
       "t": 40.2,
@@ -3191,20 +4693,18 @@
     },
     {
       "t": 44.2,
-      "kind": "tick",
-      "gain": 0.36,
-      "variant": "hud",
-      "src": "hud",
-      "ref": "3.3"
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-3.3"
     },
     {
       "t": 44.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-3.3"
+      "kind": "tick",
+      "gain": 0.12,
+      "variant": "hud",
+      "src": "hud",
+      "ref": "3.3"
     },
     {
       "t": 44.2,
@@ -3226,9 +4726,8 @@
     },
     {
       "t": 45.3,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-3.3"
     },
@@ -3408,28 +4907,25 @@
     },
     {
       "t": 53.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-1.1"
+    },
+    {
+      "t": 53.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-1.1"
     },
     {
       "t": 53.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "1.1"
-    },
-    {
-      "t": 53.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-1.1"
     },
     {
       "t": 53.24,
@@ -3441,28 +4937,25 @@
     },
     {
       "t": 56.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-1.2"
+    },
+    {
+      "t": 56.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-1.2"
     },
     {
       "t": 56.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "1.2"
-    },
-    {
-      "t": 56.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-1.2"
     },
     {
       "t": 56.2,
@@ -3475,28 +4968,25 @@
     },
     {
       "t": 60.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-1.3"
+    },
+    {
+      "t": 60.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-1.3"
     },
     {
       "t": 60.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "1.3"
-    },
-    {
-      "t": 60.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-1.3"
     },
     {
       "t": 60.2,
@@ -3509,28 +4999,25 @@
     },
     {
       "t": 63.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-1.4"
+    },
+    {
+      "t": 63.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-1.4"
     },
     {
       "t": 63.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "1.4"
-    },
-    {
-      "t": 63.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-1.4"
     },
     {
       "t": 63.2,
@@ -3543,28 +5030,25 @@
     },
     {
       "t": 66.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-6.1"
+    },
+    {
+      "t": 66.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-6.1"
     },
     {
       "t": 66.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "6.1"
-    },
-    {
-      "t": 66.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-6.1"
     },
     {
       "t": 66.2,
@@ -3577,28 +5061,25 @@
     },
     {
       "t": 69.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-6.2"
+    },
+    {
+      "t": 69.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-6.2"
     },
     {
       "t": 69.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "6.2"
-    },
-    {
-      "t": 69.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-6.2"
     },
     {
       "t": 69.2,
@@ -3652,28 +5133,25 @@
     },
     {
       "t": 72.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-6.3"
+    },
+    {
+      "t": 72.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-6.3"
     },
     {
       "t": 72.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "6.3"
-    },
-    {
-      "t": 72.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-6.3"
     },
     {
       "t": 72.2,
@@ -3695,28 +5173,25 @@
     },
     {
       "t": 75.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-6.4"
+    },
+    {
+      "t": 75.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-6.4"
     },
     {
       "t": 75.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "6.4"
-    },
-    {
-      "t": 75.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-6.4"
     },
     {
       "t": 75.2,
@@ -3746,29 +5221,35 @@
       "ref": "card-out:cd-6.4"
     },
     {
+      "t": 78.12,
+      "kind": "whoosh",
+      "gain": 0.234,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
+    },
+    {
       "t": 78.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-2.3"
+    },
+    {
+      "t": 78.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-2.3"
     },
     {
       "t": 78.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "2.3"
-    },
-    {
-      "t": 78.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-2.3"
     },
     {
       "t": 78.25,
@@ -3812,28 +5293,25 @@
     },
     {
       "t": 81.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-2.1"
+    },
+    {
+      "t": 81.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-2.1"
     },
     {
       "t": 81.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "2.1"
-    },
-    {
-      "t": 81.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-2.1"
     },
     {
       "t": 81.2,
@@ -3854,20 +5332,18 @@
     },
     {
       "t": 84.2,
-      "kind": "tick",
-      "gain": 0.36,
-      "variant": "hud",
-      "src": "hud",
-      "ref": "2.4"
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-2.4"
     },
     {
       "t": 84.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-2.4"
+      "kind": "tick",
+      "gain": 0.12,
+      "variant": "hud",
+      "src": "hud",
+      "ref": "2.4"
     },
     {
       "t": 84.2,
@@ -3880,36 +5356,32 @@
     },
     {
       "t": 84.3,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-2.4"
     },
     {
       "t": 87.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-2.2"
+    },
+    {
+      "t": 87.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-2.2"
     },
     {
       "t": 87.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "2.2"
-    },
-    {
-      "t": 87.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-2.2"
     },
     {
       "t": 87.2,
@@ -3983,20 +5455,18 @@
     },
     {
       "t": 92.2,
-      "kind": "tick",
-      "gain": 0.36,
-      "variant": "hud",
-      "src": "hud",
-      "ref": "4.1"
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-4.1"
     },
     {
       "t": 92.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-4.1"
+      "kind": "tick",
+      "gain": 0.12,
+      "variant": "hud",
+      "src": "hud",
+      "ref": "4.1"
     },
     {
       "t": 92.25,
@@ -4024,9 +5494,8 @@
     },
     {
       "t": 92.6,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-4.1"
     },
@@ -4041,28 +5510,25 @@
     },
     {
       "t": 95.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-4.2"
+    },
+    {
+      "t": 95.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-4.2"
     },
     {
       "t": 95.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "4.2"
-    },
-    {
-      "t": 95.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-4.2"
     },
     {
       "t": 95.2,
@@ -4090,20 +5556,18 @@
     },
     {
       "t": 98.2,
-      "kind": "tick",
-      "gain": 0.36,
-      "variant": "hud",
-      "src": "hud",
-      "ref": "4.3"
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-4.3"
     },
     {
       "t": 98.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-4.3"
+      "kind": "tick",
+      "gain": 0.12,
+      "variant": "hud",
+      "src": "hud",
+      "ref": "4.3"
     },
     {
       "t": 98.2,
@@ -4116,9 +5580,8 @@
     },
     {
       "t": 98.3,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-4.3"
     },
@@ -4132,28 +5595,25 @@
     },
     {
       "t": 101.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-4.4"
+    },
+    {
+      "t": 101.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-4.4"
     },
     {
       "t": 101.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "4.4"
-    },
-    {
-      "t": 101.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-4.4"
     },
     {
       "t": 101.2,
@@ -4216,19 +5676,19 @@
     },
     {
       "t": 104.38,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
+      "src": "motion",
+      "ref": "sonar:rg-climax-3.2"
+    },
+    {
+      "t": 104.38,
       "kind": "tick",
       "gain": 0.22,
       "variant": "node",
       "src": "motion",
       "ref": "slot:pn-bw-3.2"
-    },
-    {
-      "t": 104.38,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-climax-3.2"
     },
     {
       "t": 104.38,
@@ -4240,19 +5700,19 @@
     },
     {
       "t": 104.98,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
+      "src": "motion",
+      "ref": "sonar:rg-climax-3.4"
+    },
+    {
+      "t": 104.98,
       "kind": "tick",
       "gain": 0.22,
       "variant": "node",
       "src": "motion",
       "ref": "slot:pn-bw-3.4"
-    },
-    {
-      "t": 104.98,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-climax-3.4"
     },
     {
       "t": 105.58,
@@ -4272,6 +5732,14 @@
     },
     {
       "t": 106.18,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
+      "src": "motion",
+      "ref": "sonar:rg-climax-4.4"
+    },
+    {
+      "t": 106.18,
       "kind": "tick",
       "gain": 0.22,
       "variant": "node",
@@ -4279,12 +5747,12 @@
       "ref": "slot:pn-bw-4.4"
     },
     {
-      "t": 106.18,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "t": 106.78,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
       "src": "motion",
-      "ref": "sonar:rg-climax-4.4"
+      "ref": "sonar:rg-climax-4.1"
     },
     {
       "t": 106.78,
@@ -4293,14 +5761,6 @@
       "variant": "node",
       "src": "motion",
       "ref": "slot:pn-bw-4.1"
-    },
-    {
-      "t": 106.78,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-climax-4.1"
     },
     {
       "t": 106.78,
@@ -4344,6 +5804,14 @@
     },
     {
       "t": 107.38,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
+      "src": "motion",
+      "ref": "sonar:rg-climax-4.2"
+    },
+    {
+      "t": 107.38,
       "kind": "tick",
       "gain": 0.22,
       "variant": "node",
@@ -4351,12 +5819,12 @@
       "ref": "slot:pn-bw-4.2"
     },
     {
-      "t": 107.38,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "t": 107.98,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
       "src": "motion",
-      "ref": "sonar:rg-climax-4.2"
+      "ref": "sonar:rg-climax-1.2"
     },
     {
       "t": 107.98,
@@ -4369,18 +5837,18 @@
     {
       "t": 107.98,
       "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-climax-1.2"
-    },
-    {
-      "t": 107.98,
-      "kind": "tick",
       "gain": 0.3,
       "variant": "zone",
       "src": "beat",
       "ref": "zone.bow"
+    },
+    {
+      "t": 108.58,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
+      "src": "motion",
+      "ref": "sonar:rg-climax-1.3"
     },
     {
       "t": 108.58,
@@ -4389,14 +5857,6 @@
       "variant": "node",
       "src": "motion",
       "ref": "slot:pn-bw-1.3"
-    },
-    {
-      "t": 108.58,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-climax-1.3"
     },
     {
       "t": 109.11,
@@ -4409,19 +5869,19 @@
     },
     {
       "t": 109.18,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
+      "src": "motion",
+      "ref": "sonar:rg-climax-6.2"
+    },
+    {
+      "t": 109.18,
       "kind": "tick",
       "gain": 0.22,
       "variant": "node",
       "src": "motion",
       "ref": "slot:pn-bw-6.2"
-    },
-    {
-      "t": 109.18,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-climax-6.2"
     },
     {
       "t": 109.57,
@@ -4449,6 +5909,14 @@
     },
     {
       "t": 109.78,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
+      "src": "motion",
+      "ref": "sonar:rg-climax-2.1"
+    },
+    {
+      "t": 109.78,
       "kind": "tick",
       "gain": 0.22,
       "variant": "node",
@@ -4456,12 +5924,12 @@
       "ref": "slot:pn-bw-2.1"
     },
     {
-      "t": 109.78,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "t": 110.38,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
       "src": "motion",
-      "ref": "sonar:rg-climax-2.1"
+      "ref": "sonar:rg-climax-6.3"
     },
     {
       "t": 110.38,
@@ -4472,12 +5940,12 @@
       "ref": "slot:pn-bw-6.3"
     },
     {
-      "t": 110.38,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "t": 110.98,
+      "kind": "sonar",
+      "gain": 0.32,
+      "variant": "train",
       "src": "motion",
-      "ref": "sonar:rg-climax-6.3"
+      "ref": "sonar:rg-climax-6.4"
     },
     {
       "t": 110.98,
@@ -4486,14 +5954,6 @@
       "variant": "node",
       "src": "motion",
       "ref": "slot:pn-bw-6.4"
-    },
-    {
-      "t": 110.98,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-climax-6.4"
     },
     {
       "t": 111.3,
@@ -4555,37 +6015,33 @@
     },
     {
       "t": 112.55,
-      "kind": "whoosh",
-      "gain": 0.45,
-      "dur": 1.1,
-      "variant": "long",
+      "kind": "tide",
+      "gain": 0.4,
+      "dur": 1.3,
       "src": "motion",
       "ref": "tide:mare-prova"
     },
     {
       "t": 113.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
+      "src": "motion",
+      "ref": "card:cd-5.1"
+    },
+    {
+      "t": 113.2,
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-5.1"
     },
     {
       "t": 113.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "5.1"
-    },
-    {
-      "t": 113.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-5.1"
     },
     {
       "t": 113.35,
@@ -4614,19 +6070,18 @@
     },
     {
       "t": 115.25,
+      "kind": "sonar",
+      "gain": 0.45,
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.1"
+    },
+    {
+      "t": 115.25,
       "kind": "tick",
       "gain": 0.24,
       "variant": "ok",
       "src": "motion",
       "ref": "check:pn-as-LP"
-    },
-    {
-      "t": 115.25,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-destaque-5.1"
     },
     {
       "t": 115.4,
@@ -4647,19 +6102,18 @@
     },
     {
       "t": 116.6,
+      "kind": "sonar",
+      "gain": 0.45,
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.1"
+    },
+    {
+      "t": 116.6,
       "kind": "tick",
       "gain": 0.24,
       "variant": "ok",
       "src": "motion",
       "ref": "check:pn-as-PM"
-    },
-    {
-      "t": 116.6,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-destaque-5.1"
     },
     {
       "t": 116.75,
@@ -4696,6 +6150,13 @@
     },
     {
       "t": 117.7,
+      "kind": "sonar",
+      "gain": 0.45,
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.1"
+    },
+    {
+      "t": 117.7,
       "kind": "tick",
       "gain": 0.24,
       "variant": "ok",
@@ -4703,29 +6164,19 @@
       "ref": "check:pn-as-UT"
     },
     {
-      "t": 117.7,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "t": 118.2,
+      "kind": "card",
+      "gain": 0.3,
       "src": "motion",
-      "ref": "sonar:rg-destaque-5.1"
+      "ref": "card:cd-5.2"
     },
     {
       "t": 118.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "5.2"
-    },
-    {
-      "t": 118.2,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
-      "src": "motion",
-      "ref": "card:cd-5.2"
     },
     {
       "t": 118.2,
@@ -4772,9 +6223,8 @@
     },
     {
       "t": 118.8,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-servico-5.2"
     },
@@ -4789,9 +6239,8 @@
     },
     {
       "t": 120.2,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-destaque-5.2"
     },
@@ -4831,36 +6280,32 @@
     {
       "t": 121.2,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "5.3"
     },
     {
       "t": 121.25,
-      "kind": "whoosh",
-      "gain": 0.36,
+      "kind": "eclipse",
+      "gain": 0.45,
       "dur": 0.5,
-      "variant": "air",
       "src": "motion",
       "ref": "eclipse:eclipse-calibracao"
     },
     {
       "t": 121.35,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
       "src": "motion",
-      "ref": "sonar:rg-servico-5.3"
+      "ref": "card:cd-5.3"
     },
     {
       "t": 121.35,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
-      "ref": "card:cd-5.3"
+      "ref": "sonar:rg-servico-5.3"
     },
     {
       "t": 121.5,
@@ -4913,19 +6358,18 @@
     },
     {
       "t": 123.62,
+      "kind": "sonar",
+      "gain": 0.45,
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.3"
+    },
+    {
+      "t": 123.62,
       "kind": "tick",
       "gain": 0.22,
       "variant": "node",
       "src": "motion",
       "ref": "slot:pn-cb-2"
-    },
-    {
-      "t": 123.62,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
-      "src": "motion",
-      "ref": "sonar:rg-destaque-5.3"
     },
     {
       "t": 123.66,
@@ -4995,17 +6439,16 @@
     {
       "t": 124.7,
       "kind": "tick",
-      "gain": 0.36,
+      "gain": 0.12,
       "variant": "hud",
       "src": "hud",
       "ref": "5.4"
     },
     {
       "t": 124.75,
-      "kind": "whoosh",
-      "gain": 0.36,
+      "kind": "eclipse",
+      "gain": 0.45,
       "dur": 0.5,
-      "variant": "air",
       "src": "motion",
       "ref": "eclipse:eclipse-salvatagem"
     },
@@ -5020,20 +6463,17 @@
     },
     {
       "t": 124.85,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "card",
+      "gain": 0.3,
       "src": "motion",
-      "ref": "sonar:rg-servico-5.4"
+      "ref": "card:cd-5.4"
     },
     {
       "t": 124.85,
-      "kind": "whoosh",
-      "gain": 0.22,
-      "dur": 0.4,
-      "variant": "air",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
-      "ref": "card:cd-5.4"
+      "ref": "sonar:rg-servico-5.4"
     },
     {
       "t": 125,
@@ -5062,9 +6502,8 @@
     },
     {
       "t": 127,
-      "kind": "tick",
-      "gain": 0.26,
-      "variant": "ping",
+      "kind": "sonar",
+      "gain": 0.45,
       "src": "motion",
       "ref": "sonar:rg-destaque-5.4"
     },
@@ -5121,9 +6560,307 @@
     {
       "t": 128.56,
       "kind": "hum",
-      "gain": 0.14,
+      "gain": 0.5,
       "dur": 7.24,
-      "variant": "engine",
+      "variant": "outboard",
+      "env": [
+        [
+          0,
+          0.35
+        ],
+        [
+          0.1,
+          0.35
+        ],
+        [
+          0.2,
+          0.35
+        ],
+        [
+          0.3,
+          0.35
+        ],
+        [
+          0.4,
+          0.35
+        ],
+        [
+          0.5,
+          0.35
+        ],
+        [
+          0.6,
+          0.351
+        ],
+        [
+          0.7,
+          0.987
+        ],
+        [
+          0.8,
+          1
+        ],
+        [
+          0.9,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1.1,
+          1
+        ],
+        [
+          1.2,
+          1
+        ],
+        [
+          1.3,
+          0.722
+        ],
+        [
+          1.4,
+          0.35
+        ],
+        [
+          1.5,
+          0.35
+        ],
+        [
+          1.6,
+          0.35
+        ],
+        [
+          1.7,
+          0.35
+        ],
+        [
+          1.8,
+          0.35
+        ],
+        [
+          1.9,
+          0.35
+        ],
+        [
+          2,
+          0.35
+        ],
+        [
+          2.1,
+          0.35
+        ],
+        [
+          2.2,
+          0.35
+        ],
+        [
+          2.3,
+          0.35
+        ],
+        [
+          2.4,
+          0.35
+        ],
+        [
+          2.5,
+          0.35
+        ],
+        [
+          2.6,
+          0.35
+        ],
+        [
+          2.7,
+          0.35
+        ],
+        [
+          2.8,
+          0.35
+        ],
+        [
+          2.9,
+          0.35
+        ],
+        [
+          3,
+          0.35
+        ],
+        [
+          3.1,
+          0.35
+        ],
+        [
+          3.2,
+          0.35
+        ],
+        [
+          3.3,
+          0.35
+        ],
+        [
+          3.4,
+          0.35
+        ],
+        [
+          3.5,
+          0.35
+        ],
+        [
+          3.6,
+          0.35
+        ],
+        [
+          3.7,
+          0.35
+        ],
+        [
+          3.8,
+          0.35
+        ],
+        [
+          3.9,
+          0.35
+        ],
+        [
+          4,
+          0.35
+        ],
+        [
+          4.1,
+          0.35
+        ],
+        [
+          4.2,
+          0.35
+        ],
+        [
+          4.3,
+          0.35
+        ],
+        [
+          4.4,
+          0.35
+        ],
+        [
+          4.5,
+          0.35
+        ],
+        [
+          4.6,
+          0.35
+        ],
+        [
+          4.7,
+          0.35
+        ],
+        [
+          4.8,
+          0.35
+        ],
+        [
+          4.9,
+          0.867
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5.1,
+          1
+        ],
+        [
+          5.2,
+          1
+        ],
+        [
+          5.3,
+          1
+        ],
+        [
+          5.4,
+          1
+        ],
+        [
+          5.5,
+          1
+        ],
+        [
+          5.6,
+          1
+        ],
+        [
+          5.7,
+          1
+        ],
+        [
+          5.8,
+          1
+        ],
+        [
+          5.9,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6.1,
+          1
+        ],
+        [
+          6.2,
+          1
+        ],
+        [
+          6.3,
+          1
+        ],
+        [
+          6.4,
+          0.9
+        ],
+        [
+          6.5,
+          0.35
+        ],
+        [
+          6.6,
+          0.35
+        ],
+        [
+          6.7,
+          0.35
+        ],
+        [
+          6.8,
+          0.35
+        ],
+        [
+          6.9,
+          0.35
+        ],
+        [
+          7,
+          0.35
+        ],
+        [
+          7.1,
+          0.35
+        ],
+        [
+          7.2,
+          0.35
+        ],
+        [
+          7.24,
+          0.35
+        ]
+      ],
       "src": "3d",
       "ref": "barco-resposta"
     },
@@ -5307,6 +7044,248 @@
       "ref": "word-out:dossier-2"
     },
     {
+      "t": 132.18,
+      "kind": "boom_reel",
+      "gain": 0.42,
+      "dur": 2.82,
+      "env": [
+        [
+          0,
+          0.312
+        ],
+        [
+          0.05,
+          0.474
+        ],
+        [
+          0.1,
+          0.65
+        ],
+        [
+          0.15,
+          0.83
+        ],
+        [
+          0.2,
+          1.004
+        ],
+        [
+          0.25,
+          1.162
+        ],
+        [
+          0.3,
+          1.294
+        ],
+        [
+          0.35,
+          1.39
+        ],
+        [
+          0.4,
+          1.439
+        ],
+        [
+          0.45,
+          1.444
+        ],
+        [
+          0.5,
+          1.444
+        ],
+        [
+          0.55,
+          1.444
+        ],
+        [
+          0.6,
+          1.444
+        ],
+        [
+          0.65,
+          1.444
+        ],
+        [
+          0.7,
+          1.444
+        ],
+        [
+          0.75,
+          1.444
+        ],
+        [
+          0.8,
+          1.385
+        ],
+        [
+          0.85,
+          1.095
+        ],
+        [
+          0.9,
+          0.679
+        ],
+        [
+          0.95,
+          0.277
+        ],
+        [
+          1,
+          31.917
+        ],
+        [
+          1.05,
+          147.428
+        ],
+        [
+          1.1,
+          199.651
+        ],
+        [
+          1.15,
+          167.763
+        ],
+        [
+          1.2,
+          52.224
+        ],
+        [
+          1.25,
+          0.421
+        ],
+        [
+          1.3,
+          10.426
+        ],
+        [
+          1.35,
+          31.101
+        ],
+        [
+          1.4,
+          57.807
+        ],
+        [
+          1.45,
+          85.905
+        ],
+        [
+          1.5,
+          110.756
+        ],
+        [
+          1.55,
+          127.72
+        ],
+        [
+          1.6,
+          132.604
+        ],
+        [
+          1.65,
+          132.604
+        ],
+        [
+          1.7,
+          132.604
+        ],
+        [
+          1.75,
+          132.604
+        ],
+        [
+          1.8,
+          132.604
+        ],
+        [
+          1.85,
+          132.604
+        ],
+        [
+          1.9,
+          132.604
+        ],
+        [
+          1.95,
+          132.604
+        ],
+        [
+          2,
+          132.604
+        ],
+        [
+          2.05,
+          132.604
+        ],
+        [
+          2.1,
+          132.604
+        ],
+        [
+          2.15,
+          132.604
+        ],
+        [
+          2.2,
+          132.604
+        ],
+        [
+          2.25,
+          132.604
+        ],
+        [
+          2.3,
+          132.604
+        ],
+        [
+          2.35,
+          132.604
+        ],
+        [
+          2.4,
+          132.604
+        ],
+        [
+          2.45,
+          132.604
+        ],
+        [
+          2.5,
+          129.758
+        ],
+        [
+          2.55,
+          114.928
+        ],
+        [
+          2.6,
+          91.284
+        ],
+        [
+          2.65,
+          63.464
+        ],
+        [
+          2.7,
+          36.108
+        ],
+        [
+          2.75,
+          13.856
+        ],
+        [
+          2.8,
+          1.345
+        ],
+        [
+          2.82,
+          0.053
+        ]
+      ],
+      "src": "3d",
+      "ref": "carretel"
+    },
+    {
       "t": 132.25,
       "kind": "tick",
       "gain": 0.16,
@@ -5331,12 +7310,46 @@
       "ref": "chapter:ch7"
     },
     {
+      "t": 135,
+      "kind": "engine_start",
+      "gain": 0.6,
+      "src": "3d",
+      "ref": "motor"
+    },
+    {
+      "t": 135.15,
+      "kind": "mooring",
+      "gain": 0.16,
+      "variant": "creak",
+      "dur": 0.45,
+      "src": "3d",
+      "ref": "folga:lancante-proa"
+    },
+    {
       "t": 135.15,
       "kind": "tick",
       "gain": 0.38,
       "variant": "pillar",
       "src": "motion",
       "ref": "pillar:Segurança"
+    },
+    {
+      "t": 135.21,
+      "kind": "mooring",
+      "gain": 0.16,
+      "variant": "creak",
+      "dur": 0.45,
+      "src": "3d",
+      "ref": "folga:traves-proa"
+    },
+    {
+      "t": 135.27,
+      "kind": "mooring",
+      "gain": 0.16,
+      "variant": "creak",
+      "dur": 0.45,
+      "src": "3d",
+      "ref": "folga:espringue-vante"
     },
     {
       "t": 135.32,
@@ -5348,12 +7361,31 @@
       "ref": "camera"
     },
     {
-      "t": 135.54,
-      "kind": "clank",
-      "gain": 0.36,
-      "variant": "rope",
+      "t": 135.33,
+      "kind": "mooring",
+      "gain": 0.16,
+      "variant": "creak",
+      "dur": 0.45,
       "src": "3d",
-      "ref": "desatraca"
+      "ref": "folga:espringue-re"
+    },
+    {
+      "t": 135.39,
+      "kind": "mooring",
+      "gain": 0.16,
+      "variant": "creak",
+      "dur": 0.45,
+      "src": "3d",
+      "ref": "folga:traves-popa"
+    },
+    {
+      "t": 135.45,
+      "kind": "mooring",
+      "gain": 0.16,
+      "variant": "creak",
+      "dur": 0.45,
+      "src": "3d",
+      "ref": "folga:lancante-popa"
     },
     {
       "t": 135.6,
@@ -5364,13 +7396,442 @@
       "ref": "pillar:Agilidade"
     },
     {
-      "t": 135.8,
-      "kind": "hum",
-      "gain": 0.2,
-      "dur": 9.2,
-      "variant": "engine",
+      "t": 135.65,
+      "kind": "mooring",
+      "gain": 0.24,
+      "variant": "thud",
       "src": "3d",
-      "ref": "maquinas"
+      "ref": "solta:lancante-proa"
+    },
+    {
+      "t": 135.66,
+      "kind": "thruster",
+      "gain": 0.3,
+      "dur": 9.34,
+      "env": [
+        [
+          0,
+          0.061
+        ],
+        [
+          0.1,
+          0.352
+        ],
+        [
+          0.2,
+          0.718
+        ],
+        [
+          0.3,
+          0.972
+        ],
+        [
+          0.4,
+          1
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          0.6,
+          1
+        ],
+        [
+          0.7,
+          1
+        ],
+        [
+          0.8,
+          1
+        ],
+        [
+          0.9,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1.1,
+          1
+        ],
+        [
+          1.2,
+          1
+        ],
+        [
+          1.3,
+          1
+        ],
+        [
+          1.4,
+          1
+        ],
+        [
+          1.5,
+          1
+        ],
+        [
+          1.6,
+          1
+        ],
+        [
+          1.7,
+          1
+        ],
+        [
+          1.8,
+          1
+        ],
+        [
+          1.9,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2.1,
+          1
+        ],
+        [
+          2.2,
+          1
+        ],
+        [
+          2.3,
+          1
+        ],
+        [
+          2.4,
+          1
+        ],
+        [
+          2.5,
+          1
+        ],
+        [
+          2.6,
+          1
+        ],
+        [
+          2.7,
+          1
+        ],
+        [
+          2.8,
+          1
+        ],
+        [
+          2.9,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3.1,
+          1
+        ],
+        [
+          3.2,
+          1
+        ],
+        [
+          3.3,
+          1
+        ],
+        [
+          3.4,
+          1
+        ],
+        [
+          3.5,
+          1
+        ],
+        [
+          3.6,
+          1
+        ],
+        [
+          3.7,
+          1
+        ],
+        [
+          3.8,
+          1
+        ],
+        [
+          3.9,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4.1,
+          1
+        ],
+        [
+          4.2,
+          1
+        ],
+        [
+          4.3,
+          1
+        ],
+        [
+          4.4,
+          1
+        ],
+        [
+          4.5,
+          1
+        ],
+        [
+          4.6,
+          1
+        ],
+        [
+          4.7,
+          1
+        ],
+        [
+          4.8,
+          1
+        ],
+        [
+          4.9,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5.1,
+          1
+        ],
+        [
+          5.2,
+          1
+        ],
+        [
+          5.3,
+          1
+        ],
+        [
+          5.4,
+          1
+        ],
+        [
+          5.5,
+          1
+        ],
+        [
+          5.6,
+          1
+        ],
+        [
+          5.7,
+          1
+        ],
+        [
+          5.8,
+          1
+        ],
+        [
+          5.9,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6.1,
+          1
+        ],
+        [
+          6.2,
+          1
+        ],
+        [
+          6.3,
+          1
+        ],
+        [
+          6.4,
+          1
+        ],
+        [
+          6.5,
+          1
+        ],
+        [
+          6.6,
+          1
+        ],
+        [
+          6.7,
+          1
+        ],
+        [
+          6.8,
+          1
+        ],
+        [
+          6.9,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          7.1,
+          1
+        ],
+        [
+          7.2,
+          1
+        ],
+        [
+          7.3,
+          1
+        ],
+        [
+          7.4,
+          1
+        ],
+        [
+          7.5,
+          1
+        ],
+        [
+          7.6,
+          1
+        ],
+        [
+          7.7,
+          1
+        ],
+        [
+          7.8,
+          1
+        ],
+        [
+          7.9,
+          1
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          8.1,
+          1
+        ],
+        [
+          8.2,
+          1
+        ],
+        [
+          8.3,
+          1
+        ],
+        [
+          8.4,
+          1
+        ],
+        [
+          8.5,
+          1
+        ],
+        [
+          8.6,
+          1
+        ],
+        [
+          8.7,
+          1
+        ],
+        [
+          8.8,
+          1
+        ],
+        [
+          8.9,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          9.1,
+          1
+        ],
+        [
+          9.2,
+          1
+        ],
+        [
+          9.3,
+          1
+        ],
+        [
+          9.34,
+          1
+        ]
+      ],
+      "src": "3d",
+      "ref": "propulsores"
+    },
+    {
+      "t": 135.71,
+      "kind": "mooring",
+      "gain": 0.24,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "solta:traves-proa"
+    },
+    {
+      "t": 135.77,
+      "kind": "mooring",
+      "gain": 0.24,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "solta:espringue-vante"
+    },
+    {
+      "t": 135.83,
+      "kind": "mooring",
+      "gain": 0.24,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "solta:espringue-re"
+    },
+    {
+      "t": 135.89,
+      "kind": "mooring",
+      "gain": 0.24,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "solta:traves-popa"
+    },
+    {
+      "t": 135.95,
+      "kind": "mooring",
+      "gain": 0.24,
+      "variant": "thud",
+      "src": "3d",
+      "ref": "solta:lancante-popa"
     },
     {
       "t": 136.05,
@@ -5389,19 +7850,36 @@
       "ref": "pillar:Infraestrutura"
     },
     {
-      "t": 140.6,
+      "t": 140.4,
+      "kind": "impact",
+      "gain": 0.9,
+      "variant": "deep",
+      "src": "beat",
+      "ref": "cartela:impacto"
+    },
+    {
+      "t": 140.4,
       "kind": "riser",
       "gain": 0.42,
       "dur": 1,
       "src": "beat",
-      "ref": "riser@140.6"
+      "ref": "riser@140.4"
+    },
+    {
+      "t": 140.6,
+      "kind": "water",
+      "gain": 0.42,
+      "variant": "sea",
+      "dur": 4.4,
+      "src": "beat",
+      "ref": "cartela:mar"
     },
     {
       "t": 140.65,
       "kind": "whoosh",
-      "gain": 0.36,
+      "gain": 0.12,
       "dur": 0.9,
-      "variant": "long",
+      "variant": "soft",
       "src": "motion",
       "ref": "curtain:mar"
     },
@@ -5410,14 +7888,22 @@
       "kind": "whoosh",
       "gain": 0.3,
       "dur": 1,
-      "variant": "air",
+      "variant": "long",
       "src": "motion",
       "ref": "logo:simbolo"
     },
     {
+      "t": 142.85,
+      "kind": "tick",
+      "gain": 0.6,
+      "variant": "chime",
+      "src": "beat",
+      "ref": "cartela:brilho"
+    },
+    {
       "t": 143.05,
       "kind": "tick",
-      "gain": 0.2,
+      "gain": 0.08,
       "variant": "line",
       "src": "motion",
       "ref": "trace:nome"
@@ -5425,15 +7911,15 @@
     {
       "t": 143.65,
       "kind": "tick",
-      "gain": 0.22,
-      "variant": "node",
+      "gain": 0.36,
+      "variant": "click",
       "src": "motion",
       "ref": "slot:log"
     },
     {
       "t": 143.75,
       "kind": "tick",
-      "gain": 0.2,
+      "gain": 0.08,
       "variant": "line",
       "src": "motion",
       "ref": "trace:linha"
@@ -5441,7 +7927,7 @@
     {
       "t": 143.85,
       "kind": "tick",
-      "gain": 0.24,
+      "gain": 0.05,
       "variant": "word",
       "src": "motion",
       "ref": "word:sign"
@@ -5449,7 +7935,7 @@
     {
       "t": 143.91,
       "kind": "tick",
-      "gain": 0.24,
+      "gain": 0.05,
       "variant": "word",
       "src": "motion",
       "ref": "word:sign"
@@ -5457,7 +7943,7 @@
     {
       "t": 143.97,
       "kind": "tick",
-      "gain": 0.24,
+      "gain": 0.05,
       "variant": "word",
       "src": "motion",
       "ref": "word:sign"
@@ -5465,7 +7951,7 @@
     {
       "t": 144.03,
       "kind": "tick",
-      "gain": 0.24,
+      "gain": 0.05,
       "variant": "word",
       "src": "motion",
       "ref": "word:sign"
@@ -5473,7 +7959,7 @@
     {
       "t": 144.09,
       "kind": "tick",
-      "gain": 0.24,
+      "gain": 0.05,
       "variant": "word",
       "src": "motion",
       "ref": "word:sign"
@@ -5481,15 +7967,15 @@
     {
       "t": 144.15,
       "kind": "tick",
-      "gain": 0.22,
-      "variant": "node",
+      "gain": 0.32,
+      "variant": "click",
       "src": "motion",
       "ref": "keyword:sign"
     },
     {
       "t": 144.15,
       "kind": "tick",
-      "gain": 0.24,
+      "gain": 0.05,
       "variant": "word",
       "src": "motion",
       "ref": "word:sign"
