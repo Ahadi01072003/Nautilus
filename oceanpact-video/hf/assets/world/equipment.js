@@ -435,7 +435,7 @@ export function crawlerCrane(opts = {}) {
 
   // ---------- moitão (gira com a lança), gancho, balancim e lingas (alinhados ao eixo da bobina = x) ----------
   const hook = new THREE.Group(), blockG = new THREE.Group(); hook.add(blockG); g.add(hook);
-  hook.name = 'gancho'; hook.userData.prop = 'gancho-guindaste'; hook.userData.vmax = 5;   // leva a carga do 4.1: acompanhado pelo portão (spec §9.6)
+  hook.userData.prop = 'gancho-guindaste'; hook.userData.vmax = 5;   // leva a carga do 4.1: acompanhado pelo portão (spec §9.6)
   const plate = new THREE.Shape(); plate.moveTo(-0.72, 0.35); plate.lineTo(0.72, 0.35); plate.lineTo(0.72, 1.4); plate.absarc(0, 1.4, 0.72, 0, PI, false); plate.lineTo(-0.72, 0.35);
   [-1, 1].forEach(s => blockG.add(extrudeXY(plate, 0.09, C.yel, { bevel: 0.02, z: s * 0.36, curve: 14 })));
   [-0.13, 0.13].forEach(z => BK.at(sheaveG(0.52, 0.12), C.steel, 0, 1.4, z));
