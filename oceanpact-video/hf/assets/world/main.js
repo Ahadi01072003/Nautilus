@@ -151,7 +151,8 @@ function applyPost(s, sw = s) {
   // oclusão ambiente na prévia (menos amostras) e na final, acima d'água
   const ao = AO_OFF ? 0 : 1 - s.under;
   gtao.enabled = ao > 0.001; gtao.blendIntensity = 0.95 * ao * ao * (3 - 2 * ao);
-  const near = THREE.MathUtils.smoothstep(14 - (s.cam.focus ?? 99), 0, 9);   // 0 a 14 m ou mais; 1 a 5 m ou menos
+  // 0 a 14 m ou mais; 1 a 5 m ou menos. Rente à água (travessia) some: a superfície a 0,4 m da lente viraria uma faixa lisa
+  const near = THREE.MathUtils.smoothstep(14 - (s.cam.focus ?? 99), 0, 9) * THREE.MathUtils.smoothstep(Math.abs(s.cam.pos[1]), 0.15, 0.75);
   dof.enabled = near > 0.01;
   if (dof.enabled) { const u = dof.uniforms; u.focus.value = s.cam.focus; u.aperture.value = 0.00032 * near; u.maxblur.value = 0.006 * near; }
   grade.uniforms.uTime.value = s.t;
@@ -209,6 +210,7 @@ function draw(time) {
 const ready = setup();
 // depuração: câmera livre para inspecionar modelos (não usada no render)
 window.__debugShot = (time, pos, target, fov = 30) => { const s = stateAt(time); applyPost(s); cross.enabled = false; grade.uniforms.uSplit.value = 0; world.camera.position.set(...pos); world.camera.lookAt(...target); world.camera.fov = fov; world.camera.updateProjectionMatrix(); composer.render(); waitForGpu(); };
+window.__post = () => ({ composer, composerDry, cross, dof, gtao, grade, shaft, bloom });   // depuração (tools/), não afeta o render
 window.__renderInfo = { quality, scale, ao: !AO_OFF, crossing: !CROSS_OFF, width: Math.round(width * scale), height: Math.round(height * scale) };   // lido pelo render_world.cjs
 window.__hf = window.__hf || {};
 window.__hf.buildReady = window.__hf.buildReady || {};
