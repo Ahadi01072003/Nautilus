@@ -112,7 +112,7 @@ const CrossingShader = (U) => ({
       // gotas na lente depois de subir: posições e tamanhos com semente, escorrem devagar e somem com uDrops
       if (uDrops > 0.002) {
         vec2 asp = vec2(uRes.x / uRes.y, 1.0);
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 24; i++) {
           float fi = float(i), r = 0.012 + 0.03 * hash1(fi * 3.7 + 1.0);
           float sp = 0.03 + 0.12 * hash1(fi * 5.3 + 2.0) * step(0.5, hash1(fi * 1.9 + 7.0));   // metade escorre, metade fica presa
           vec2 ctr = vec2(hash1(fi * 7.1 + 3.0), 0.12 + 0.8 * hash1(fi * 2.3 + 5.0) - sp * uSince);
@@ -122,7 +122,7 @@ const CrossingShader = (U) => ({
             float h = sqrt(1.0 - dd);
             vec3 seen = dryAt(ctr - dv * r * 0.9 / asp);   // a gota inverte o que está atrás
             float rim = smoothstep(0.55, 1.0, dd);
-            vec3 dc = mix(seen * 1.08, c * 0.55, rim) + vec3(1.0) * pow(max(0.0, dot(normalize(vec3(dv, h)), normalize(vec3(-0.4, 0.5, 0.75)))), 24.0) * 0.8;
+            vec3 dc = mix(seen * 1.05, c * 0.8, rim) + vec3(1.0) * pow(max(0.0, dot(normalize(vec3(dv, h)), normalize(vec3(-0.4, 0.5, 0.75)))), 32.0) * 0.55;   // gota d'água: borda só um pouco mais escura
             c = mix(c, dc, uDrops * smoothstep(1.0, 0.85, dd) * a);
           }
         }
