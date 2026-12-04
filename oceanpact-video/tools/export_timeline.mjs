@@ -16,5 +16,8 @@ for (const k of OVERLAY_KEYS) if (prev[k] !== undefined) data[k] = prev[k];
 // áudio: motion (dos títulos) + etiquetas 3D + roteiro + mundo 3D (o diretor entra como parâmetro); curva under para a mixagem
 data.events = audioEvents(data.motionEvents || [], D);
 data.audioEnv = audioEnv(D);
+// clímax (Task 14): anéis de sonar (um por serviço das zonas, no tempo da música) e o intervalo em que a barra da janela de
+// atracação se desenha; os painéis da Task 18 projetam as âncoras e encaixam os ícones nos tempos dos anéis
+data.climax = { rings: D.RINGS.map(({ t, code, anchor }) => ({ t, code, anchor })), window: { ...D.BERTH_WINDOW, beat: D.MUSIC.beat, impact: D.MUSIC.impact } };
 fs.writeFileSync(out, JSON.stringify(data, null, 2) + '\n');
 console.log(`timeline.json: ${BEATS.length} beats, ${data.events.length} eventos → ${path.relative(process.cwd(), out)}`);

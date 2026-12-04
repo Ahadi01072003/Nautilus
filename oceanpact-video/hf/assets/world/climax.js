@@ -4,7 +4,9 @@
 //     que sobe da linha d'água (ou do piso do cais), um brilho ao fechar e uma pulsação lenta enquanto o clímax dura;
 //   • os fluxos cais → navio (água, energia) e navio → cais (resíduos) viram arcos largos com pulsos, legíveis da aérea
 //     (os fluxos finos do quayside.js somem a 150 m);
-//   • as zonas de segurança dos serviços de risco acendem nos próprios módulos (safety do diretor).
+//   • as zonas de segurança dos serviços de risco acendem nos próprios módulos (safety do diretor);
+//   • v2 (Task 14): um anel de sonar por serviço ativo, no tempo da música (RINGS do diretor): nasce pequeno na âncora do
+//     serviço, cresce até 9 m e apaga em 1,6 s, com um eco atrasado; um ponto de luz fica marcando o serviço até o fim.
 // As caixas do navio ficam no grupo do navio (acompanham o balanço); a do cais e os arcos, no mundo.
 // Sonda: climaxDemo(tex) monta o Parcel + climax.
 import * as THREE from 'three';
@@ -12,7 +14,7 @@ import * as K from './kit.js';
 import * as fx from './fx.js';
 import { parcelDosReis } from './vessels.js';
 import { FLOW_COLORS } from './quayside.js';
-import { ZONES, SPOTS, SHIP, QUAY, stateAt, shipToWorld } from './director.js';
+import { ZONES, SPOTS, SHIP, QUAY, BERTH, RINGS, stateAt, shipToWorld, toShipLocal } from './director.js';
 import { rel } from './timeline.js';
 
 const NEON = K.BRAND.neon;
@@ -34,6 +36,7 @@ const ARCS = {
   waste: { from: [12, DECK_C, SPOTS.wasteOutlet[2]], to: [SPOTS.skips[0], QUAY.topY + 1.5, SPOTS.skips[2]], rise: 9 },
 };
 const ARC_W = 0.18, ARC_SPEED = 0.9;
+const RING_LIFE = 1.6, RING_R = [0.6, 9], ECHO = 0.22;   // anel de sonar: vida (s), raio inicial e final (m), atraso do eco (s)
 
 const CURTAIN_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const CURTAIN_FS = `uniform vec3 uColor; uniform float uA, uRise, uScan, uFlash; varying vec2 vUv;
@@ -101,6 +104,23 @@ export function climax(tex = {}, opts = {}) {
     const f = fx.flowLine(arcPoints(A), FLOW_COLORS[k], { width: ARC_W, pulses: 3, glow: 3.4, speed: ARC_SPEED }); group.add(f.group);
     arcs[k] = { f, u: 0, phase: 0, rise: A.rise };
   }
+  // ---- anéis de sonar (um por serviço do clímax): no cais ficam no mundo, os do navio no grupo do navio ----
+  const quayCodes = new Set(ZONES.quay.codes), AT_BERTH = { x: BERTH.x, z: BERTH.z, ry: BERTH.ry };
+  const ringG = new THREE.RingGeometry(0.93, 1, 72).rotateX(-Math.PI / 2);
+  const rings = RINGS.map(R => {
+    const mk = () => { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: new THREE.Color(NEON).multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      m.userData.noEdges = true; m.userData.open = true; m.renderOrder = 5; m.visible = false; return m; };   // linha de luz plana (isenta do portão de malha fechada)
+    const g = new THREE.Group(); g.name = `anel-sonar:${R.code}`; g.userData.fx = true;   // efeito de luz: fora do portão "nada do nada"
+    const main = mk(), echo = mk(), dot = fx.glowSprite(NEON, 0.8); g.add(main, echo, dot.group);
+    if (quayCodes.has(R.code)) { g.position.set(...R.anchor); group.add(g); } else { g.position.set(...toShipLocal(AT_BERTH, R.anchor)); onShip.add(g); }
+    g.position.y += 0.06;
+    return { ...R, main, echo, dot, u: 0, r: 0 };
+  });
+  // raio e intensidade de um anel com idade a (s): cresce rápido e desacelera; apaga com a idade
+  const ringAt = (a) => { if (a < 0 || a >= RING_LIFE) return { u: 0, r: 0 }; const x = a / RING_LIFE; return { u: Math.min(1, a / 0.06) * (1 - x) ** 1.5, r: K.lerp(RING_R[0], RING_R[1], 1 - (1 - x) ** 2) }; };
+  const drawRing = (m, { u, r }) => { m.visible = u > 0.002; if (m.visible) { m.scale.setScalar(r); m.material.opacity = u; } };
+
+  fx.outOfAO(group); fx.outOfAO(onShip);   // volumes, anéis e arcos de luz fora da oclusão de ambiente
   let last = { t: -1 };
   function update(s) {
     const t = s.t, fade = 1 - K.smooth(K.range(t, FADE[0], FADE[1]));
@@ -109,6 +129,11 @@ export function climax(tex = {}, opts = {}) {
     for (const [k, a] of Object.entries(arcs)) {
       a.u = Math.min(1, (s.flows?.[k] ?? 0) * (s.climax ?? 0) * 1.25) * fade; a.f.update(a.u, t); a.phase = t * ARC_SPEED * a.f.length / 20; any ||= a.u > 0.001;
     }
+    for (const R of rings) {
+      const A = ringAt(t - R.t), B = ringAt(t - R.t - ECHO);
+      R.u = A.u * fade; R.r = A.r; drawRing(R.main, { u: R.u, r: A.r }); drawRing(R.echo, { u: B.u * 0.45 * fade, r: B.r * 0.72 });
+      const mark = t >= R.t ? K.smooth(K.range(t, R.t, R.t + 0.25)) * fade : 0; R.dot.update(mark * (0.7 + 0.3 * Math.exp(-6 * Math.max(0, t - R.t)))); any ||= mark > 0.001;
+    }
     group.visible = onShip.visible = any;
     last = { t, visible: any };
   }
@@ -116,6 +141,8 @@ export function climax(tex = {}, opts = {}) {
     t: last.t, visible: last.visible,
     zones: Object.fromEntries(Object.entries(zones).map(([k, z]) => [k, { u: z.u, box: z.box }])),
     arcs: Object.fromEntries(Object.entries(arcs).map(([k, a]) => [k, { u: a.u, phase: a.phase, width: ARC_W, rise: a.rise }])),
+    rings: Object.fromEntries(rings.map(R => [R.code, { u: R.u, r: R.r }])),
+    lightInAO: fx.lightInAO(group) + fx.lightInAO(onShip),
   });
   // âncoras para o HUD: topo central de cada caixa (navio atracado, sem balanço)
   const anchors = Object.fromEntries(Object.entries(zones).map(([k, z]) => [`zone.${k}`, [(z.box[0][0] + z.box[1][0]) / 2, z.box[1][1], (z.box[0][2] + z.box[1][2]) / 2]]));

@@ -70,6 +70,8 @@ srv.listen(0, async () => {
       const L = lib({}), names = ['paint', 'galv', 'inox', 'rubber', 'hdpe', 'glass', 'concrete', 'canvas'];
       const mats = names.map(n => L[n] && L[n]());
       out.lib = { names: names.filter((n, i) => mats[i] && mats[i].isMeshStandardMaterial), cached: L.paint(0x123456) === L.paint(0x123456) && L.paint(0x123456) !== L.paint(0x654321) };
+      // tinta com peso de textura (Task 14): paint(c, w) escala o triplanar (máquinas amarelas sem listras); w = 1 é a tinta padrão
+      { const sA = L.paint(0xd9a300, 0.35), sB = L.paint(0xd9a300); out.lib.soft = { distinct: sA !== sB, cached: sA === L.paint(0xd9a300, 0.35), aS: sA.userData.triStrength?.aS, aS1: sB.userData.triStrength?.aS }; }
       const renderer = new THREE.WebGLRenderer({ antialias: false }); renderer.setSize(256, 256, false); renderer.localClippingEnabled = true;
       const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100); cam.position.set(0, 0, 6);
       scene.add(new THREE.AmbientLight(0xffffff, 1)); mats.forEach((m, i) => { const s = P.roundedBox(0.5, 0.5, 0.5, 0.08, m); s.position.x = -2 + i * 0.6; scene.add(s); });
@@ -103,6 +105,8 @@ srv.listen(0, async () => {
     ok(r.decal.c1 >= 0.05 && r.decal.c2 >= 0.05 && r.decal.c3 >= 0.05, `decalques com ≥ 5% de pixels visíveis (${[r.decal.c1, r.decal.c2, r.decal.c3].map(v => (v * 100).toFixed(1) + '%').join(', ')})`);
     ok(r.picto.n >= 12 && !r.picto.bad.length, `${r.picto.n} pictogramas, todos desenham (${r.picto.bad.join(', ') || 'ok'})`);
     ok(r.lib.names.length === 8, `lib(tex) cria os 8 materiais PBR (${r.lib.names.join(', ')})`);
+    const so = r.lib.soft || {};
+    ok(so.distinct && so.cached && Math.abs(so.aS - 0.077) < 1e-6 && Math.abs(so.aS1 - 0.22) < 1e-6, `paint(c, w): peso da textura em cache próprio (aS ${so.aS} com w 0,35; ${so.aS1} padrão)`);
     ok(r.lib.cached, 'mesma chamada devolve o mesmo material; cor diferente, outro');
     ok(r.lib.compiled, 'os 8 materiais compilam no navegador' + (r.lib.err ? ': ' + r.lib.err : ''));
   }

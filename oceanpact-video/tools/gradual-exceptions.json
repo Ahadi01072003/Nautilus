@@ -1,8 +1,3 @@
 [
-  { "id": "gancho-guindaste", "kind": "salto", "t0": 91.14, "t1": 97.96, "owner": "Task 14" },
-  { "id": "guincho-carga", "kind": "salto", "t0": 91.74, "t1": 96.16, "owner": "Task 14" },
-  { "id": "empilhadeira", "kind": "salto", "t0": 92.14, "t1": 100.33, "owner": "Task 14" },
-  { "id": "palete", "kind": "salto", "t0": 98.67, "t1": 100.43, "owner": "Task 14" },
-  { "id": "modulo-20pes", "kind": "salto", "t0": 99.41, "t1": 100.03, "owner": "Task 14" },
   { "id": "barco-resposta", "kind": "salto", "t0": 133.47, "t1": 134.63, "owner": "Task 16" }
 ]

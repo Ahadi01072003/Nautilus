@@ -329,8 +329,19 @@ export const POSES = {
     hands: { l: [0.19, 1.02, 0.32], r: [-0.19, 1.02, 0.32] }, elbows: { l: [0.7, -0.6, -0.2], r: [-0.7, -0.6, -0.2] } }),
   // apontar com o braço direito estendido, cabeça acompanhando
   point: () => ({ ...IDLE, yaw: -0.1, headYaw: -0.3, headPitch: -0.05, hands: { l: [0.23, 0.857, 0.035], r: [-0.36, 1.42, 0.5] }, elbows: { l: [0.6, -0.4, -0.7], r: [-0.4, -0.8, -0.2] } }),
+  // gestos do sinaleiro de içamento (ASME B30.5; handling.js): içar = antebraço direito vertical, dedo para cima em círculos
+  // pequenos; girar = braço direito estendido apontando; baixar = braço direito para baixo e para fora, dedo em círculos;
+  // parar = os dois braços abertos na horizontal. Ombro a 1,39 m (pelve 0,905 + 0,485); alcance do braço 0,54 m.
+  sigHoist: (u) => { const a = TAU * u; return { ...IDLE, headPitch: -0.32, ankles: { l: [0.14, 0.12, 0.03], r: [-0.14, 0.12, -0.03] },
+    hands: { l: [0.23, 0.857, 0.035], r: [-0.27 + 0.035 * Math.cos(a), 1.86, 0.06 + 0.035 * Math.sin(a)] }, elbows: { l: [0.6, -0.4, -0.7], r: [-0.95, 0.05, 0.1] } }; },
+  sigSwing: () => ({ ...IDLE, yaw: -0.08, headYaw: -0.55, headPitch: -0.1, ankles: { l: [0.14, 0.12, 0.03], r: [-0.14, 0.12, -0.03] },
+    hands: { l: [0.23, 0.857, 0.035], r: [-0.72, 1.43, 0.14] }, elbows: { l: [0.6, -0.4, -0.7], r: [-0.3, -0.6, -0.3] } }),
+  sigLower: (u) => { const a = TAU * u; return { ...IDLE, headPitch: 0.05, ankles: { l: [0.14, 0.12, 0.03], r: [-0.14, 0.12, -0.03] },
+    hands: { l: [0.23, 0.857, 0.035], r: [-0.52 + 0.03 * Math.cos(a), 1.0, 0.14 + 0.03 * Math.sin(a)] }, elbows: { l: [0.6, -0.4, -0.7], r: [-0.8, 0.3, -0.2] } }; },
+  sigStop: () => ({ ...IDLE, headPitch: -0.05, ankles: { l: [0.15, 0.12, 0.02], r: [-0.15, 0.12, -0.02] },
+    hands: { l: [0.73, 1.41, 0.08], r: [-0.73, 1.41, 0.08] }, elbows: { l: [0.3, -0.6, -0.3], r: [-0.3, -0.6, -0.3] } }),
 };
-const CYCLIC = new Set(['idle', 'walk', 'work']);
+const CYCLIC = new Set(['idle', 'walk', 'work', 'sigHoist', 'sigLower']);
 // mistura de duas poses (vetores por lerp, ângulos por lerp; direções do pé renormalizadas no setPose)
 export function blend(a, b, w) {
   const mix = (x, y) => Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * w) : typeof x === 'number' ? x + (y - x) * w : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).map(k => [k, mix(x[k], y?.[k] ?? x[k])])) : x;

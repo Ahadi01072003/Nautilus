@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as K from './kit.js';
 import { person } from './figure.js';
+import { lib } from './materials.js';
 
 // =====================================================================================================
 // utilitários
@@ -435,7 +436,7 @@ export function crawlerCrane(opts = {}) {
 
   // ---------- moitão (gira com a lança), gancho, balancim e lingas (alinhados ao eixo da bobina = x) ----------
   const hook = new THREE.Group(), blockG = new THREE.Group(); hook.add(blockG); g.add(hook);
-  hook.userData.prop = 'gancho-guindaste'; hook.userData.vmax = 5;   // leva a carga do 4.1: acompanhado pelo portão (spec §9.6)
+  hook.userData.prop = 'gancho-guindaste'; hook.userData.vmax = 7;   // leva a carga do 4.1 (portão §9.6): limite declarado = giro + lança a 30–45 m de raio (≈ 1,5 rpm)
   const plate = new THREE.Shape(); plate.moveTo(-0.72, 0.35); plate.lineTo(0.72, 0.35); plate.lineTo(0.72, 1.4); plate.absarc(0, 1.4, 0.72, 0, PI, false); plate.lineTo(-0.72, 0.35);
   [-1, 1].forEach(s => blockG.add(extrudeXY(plate, 0.09, C.yel, { bevel: 0.02, z: s * 0.36, curve: 14 })));
   [-0.13, 0.13].forEach(z => BK.at(sheaveG(0.52, 0.12), C.steel, 0, 1.4, z));
@@ -468,6 +469,12 @@ export function crawlerCrane(opts = {}) {
 
   BL.build(g); BU.build(upper); BB.build(boomG); BM.build(mastG); BK.build(blockG); BH.build(hook);
   [g, upper, boomG, mastG, blockG, hook, rigReel, rigBridle].forEach(flatten);
+  // operador sentado na cabine (tabela §9.6: operadores visíveis nas cabines), olhando para a lança (+x); entra depois do
+  // flatten para o boneco articulado não ser fundido nas malhas estáticas
+  if (opts.operator) {
+    const op = opts.operator; op.position.set(1.72, 0.74, 2.13); op.rotation.y = HALF; upper.add(op);
+    op.userData.cab = () => { upper.updateMatrixWorld(true); return new THREE.Vector3(1.9, 1.8, 2.13).applyMatrix4(upper.matrixWorld).toArray(); };
+  }
 
   const state = { slew: 0, boom: 0.95, drop: 12, sway: 0 };
   const v = V(), hp = V(), dir = V(), top = V(), tA = V(), tB = V(), qS = new THREE.Quaternion();
@@ -1193,6 +1200,7 @@ export function slingSet(padeyes, topY) {
 // módulo conteinerizado de 20 pés (6,06 × 2,59 × 2,44 m): x = comprimento, portas em −x, porta de pessoal e venezianas na
 // lateral, cantos ISO (onde o spreader trava), marca OCEANPACT
 export const BOX20 = [6.06, 2.59, 2.44];
+export const ISO20 = [2.259, 5.853];   // centros das aberturas dos cantos ISO (largura × comprimento): onde os twistlocks entram
 export function containerModule() {
   const g = new THREE.Group(), B = new Batch(), C = HM(), [L, H, W] = BOX20;
   const body = K.mat(0x01435d, { tri: 'container', rough: 0.55, metal: 0.35, aS: 0.4, nS: 1.1 });
@@ -1200,7 +1208,7 @@ export function containerModule() {
   // quadro: colunas, longarinas e cantos ISO (com furos ovais escuros)
   [-1, 1].forEach(a => [-1, 1].forEach(b => B.box(C.dark, a * (L / 2 - 0.09), H / 2, b * (W / 2 - 0.09), 0.18, H - 0.3, 0.18)));
   [0.085, H - 0.085].forEach(y => { [-1, 1].forEach(b => B.box(C.dark, 0, y, b * (W / 2 - 0.08), L - 0.3, 0.17, 0.16)); [-1, 1].forEach(a => B.box(C.dark, a * (L / 2 - 0.08), y, 0, 0.16, 0.17, W - 0.3)); });
-  [-1, 1].forEach(a => [-1, 1].forEach(b => [0.09, H - 0.09].forEach(y => { B.box(C.dark, a * (L / 2 - 0.09), y, b * (W / 2 - 0.09), 0.18, 0.18, 0.18); B.box(C.black, a * (L / 2 - 0.09), y + (y > 1 ? 0.091 : -0.091), b * (W / 2 - 0.09), 0.1, 0.005, 0.05); })));
+  [-1, 1].forEach(a => [-1, 1].forEach(b => [0.09, H - 0.09].forEach(y => { B.box(C.dark, a * (L / 2 - 0.09), y, b * (W / 2 - 0.09), 0.18, 0.18, 0.18); B.box(C.black, a * ISO20[1] / 2, y + (y > 1 ? 0.091 : -0.091), b * ISO20[0] / 2, 0.1, 0.005, 0.05); })));
   // portas (−x): duas folhas, 4 barras de travamento com manoplas, dobradiças
   B.box(body, -L / 2 + 0.02, H / 2, 0, 0.04, H - 0.32, W - 0.32);
   B.box(C.dark, -L / 2, H / 2, 0, 0.02, H - 0.34, 0.03);
@@ -1225,9 +1233,9 @@ export function containerModule() {
 // D = STACKER do diretor (pivot, hang, wheelR, cyl, cab). set({ angle, len, spreader: [x, y] (base do spreader no referencial
 // da máquina), twist, t, dusk })
 export function reachStacker(D, { operator = null } = {}) {
-  const g = new THREE.Group(), B = new Batch(), C = HM();
-  const body = K.mat(0xd9a300, { tri: 'painted', rough: 0.46, metal: 0.3, aS: 0.08, nS: 0.12, rS: 0.38 });
-  const glassT = K.mat(0x9db4c2, { rough: 0.04, metal: 0.25, opacity: 0.3 });   // vidro da cabine (o operador aparece)
+  const g = new THREE.Group(), B = new Batch(), ML = lib(), C = { ...HM(), tyre: ML.rubber() };
+  const body = ML.paint(0xd9a300, 0.35);   // tinta industrial do kit (spec v2 §5.1): ruído de rugosidade e borda gasta nos chanfros
+  const glassT = ML.glass();          // vidro da cabine (o operador aparece)
   const R = D.wheelR, [PX, PY] = D.pivot, CY = D.cyl;
   // rodas: dianteiras duplas (tração), traseiras simples (direção)
   const tG = tyreG(R, 0.6, 20), rG = rimG(0.5, 0.56, 16);
@@ -1277,7 +1285,10 @@ export function reachStacker(D, { operator = null } = {}) {
   B.box(C.dark, -2.05, 2.08, 0, 0.5, 0.36, 0.5); B.box(C.dark, -2.32, 2.55, 0, 0.1, 0.62, 0.5);   // assento (topo 2,26)
   B.box(C.dark, -1.05, 2.05, 0, 0.3, 0.5, 1.2);   // painel
   B.tube(C.black, V(-1.15, 2.2, 0), V(-1.55, 2.6, 0), 0.03); B.at(cached('stWheel', () => new THREE.TorusGeometry(0.17, 0.02, 6, 18)), C.black, -1.58, 2.63, 0, 1, 1, 1, 0, HALF, -0.75);
-  if (operator) { operator.position.set(-1.98, 1.84, 0); operator.rotation.y = HALF; g.add(operator); }
+  if (operator) {   // cab(): centro do volume da cabine no mundo (teste de operador no posto)
+    operator.position.set(-1.98, 1.84, 0); operator.rotation.y = HALF; g.add(operator);
+    operator.userData.cab = () => { g.updateMatrixWorld(true); return g.localToWorld(new THREE.Vector3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0)).toArray(); };
+  }
   const beac = beacon(0xffa000); beac.position.set(-1.8, cy1 + 0.1, 0.55); g.add(beac);
   // mangueiras do chassi até a lança
   [-0.2, 0.2].forEach(z => B.tube(C.black, V(-4.2, 2.65, z), V(-5.4, 3.9, z), 0.03, 6));
@@ -1306,15 +1317,19 @@ export function reachStacker(D, { operator = null } = {}) {
   BR.box(C.dark, 0, -0.45, 0, 0.36, 0.7, 0.36); BR.cylY(C.steel, 0, -0.9, 0, 0.5, 0.16, 20); BR.box(C.dark, 0, -1.02, 0, 1.0, 0.1, 1.2);
   BR.build(rot);
   const spr = new THREE.Group(); rot.add(spr); spr.position.y = -hang;
-  const BS = new Batch(), sy = K.mat(0xe8b100, { tri: 'painted', rough: 0.5, metal: 0.3, aS: 0.2, nS: 0.3 });
+  const BS = new Batch(), sy = ML.paint(0xe8b100, 0.35), LX = ISO20[0] / 2, LZ = ISO20[1] / 2;   // twistlocks nas aberturas ISO do contêiner de 20 pés
   BS.box(C.dark, 0, 0.28, 0, 0.56, 0.42, 5.9); [-1, 1].forEach(s => { BS.box(sy, 0, 0.22, s * 2.95, 2.36, 0.3, 0.3); BS.box(C.black, 0, 0.08, s * 2.95, 2.4, 0.06, 0.24); });
-  [-1, 1].forEach(a => [-1, 1].forEach(b => { BS.box(C.dark, a * 1.13, 0.06, b * 2.97, 0.22, 0.12, 0.22); BS.cylY(C.steel, a * 1.13, -0.03, b * 2.97, 0.05, 0.08, 8); }));
+  [-1, 1].forEach(a => [-1, 1].forEach(b => { BS.box(C.dark, a * LX, 0.06, b * LZ, 0.22, 0.12, 0.22); BS.cylY(C.steel, a * LX, -0.03, b * LZ, 0.05, 0.08, 8); }));
   [-1, 1].forEach(s => BS.tube(C.black, V(0, 0.5, s * 0.3), V(0, 0.5, s * 2.6), 0.03, 6));
   BS.build(spr);
   const lockLamp = [-1, 1].map(s => { const m = mesh(cached('lkLamp', () => new THREE.SphereGeometry(0.05, 8, 6)), K.mat(0x30ff6a, { emissive: 0x30ff6a, ei: 3, rough: 0.3 }), true); m.position.set(0.3, 0.45, s * 2.95); spr.add(m); return m; });
   const lampOn = K.mat(0x30ff6a, { emissive: 0x30ff6a, ei: 3, rough: 0.3 }), lampOff = K.mat(0xff5a2a, { emissive: 0xff5a2a, ei: 3, rough: 0.3 });
-  const a = V(), b = V(), mnt = [-1, 1].map(s => V(CY.mount[0], CY.mount[1], s * CY.z));
+  const a = V(), b = V(), mnt = [-1, 1].map(s => V(CY.mount[0], CY.mount[1], s * CY.z)), cur = { len: 0, angle: 0 };
+  const LOCKS = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, k]) => V(i * LX, 0, k * LZ));
+  // sonda (tools/test_handling.cjs): comprimento da lança (pivô → cabeça) e os 4 twistlocks no mundo
+  const probe = () => { spr.updateMatrixWorld(true); return { len: cur.len, angle: cur.angle, locks: LOCKS.map(p => p.clone().applyMatrix4(spr.matrixWorld).toArray()) }; };
   function set({ angle, len, spreader, twist = 1, t = 0, dusk = 0 }) {
+    cur.len = len; cur.angle = angle;
     boom.rotation.z = angle; inner.position.x = len;
     boom.updateMatrixWorld(true); g.updateMatrixWorld(true);
     cyls.forEach((c, i) => { b.set(CY.at[0], CY.at[1], mnt[i].z).applyMatrix4(boom.matrix); c.set(a.copy(mnt[i]), b); });
@@ -1324,14 +1339,17 @@ export function reachStacker(D, { operator = null } = {}) {
     beac.userData.blink?.(t, 0.41, dusk);
   }
   set({ angle: 0.09, len: 9.0, spreader: [3.4, 3.2] });
-  return { group: g, set };
+  return { group: g, set, probe };
 }
 
 // empilhadeira contrabalançada (3 t): origem no chão, no meio do entre-eixos (1,5 m); torre em x = 1,0; garfos de 1,2 m;
 // contrapeso com OCEANPACT LOG; giroflex e "blue spot" no chão à frente. set({ lift, t, dusk })
+// Torre duplex (spec v2 Task 14): o estágio externo é fixo; o interno sobe lift/2 empurrado pelo cilindro central e as
+// correntes (2:1) levam o carro porta-garfos a lift, de 0 a 1,85 m. probe() devolve as alturas no mundo para o teste.
+export const FORK_LIFT_MAX = 1.85;
 export function forkliftTruck({ operator = null } = {}) {
-  const g = new THREE.Group(), B = new Batch(), C = HM();
-  const body = K.mat(0xe8a300, { tri: 'painted', rough: 0.42, metal: 0.25, aS: 0.08, nS: 0.12, rS: 0.4 });
+  const g = new THREE.Group(), B = new Batch(), ML = lib(), C = { ...HM(), tyre: ML.rubber() }, CLOSED6 = unitCyl(6, false);   // tubos com tampa (malha fechada)
+  const body = ML.paint(0xe8a300, 0.35);   // tinta industrial do kit (spec v2 §5.1), com borda gasta e textura leve
   const fG = tyreG(0.36, 0.26, 16), rG = tyreG(0.29, 0.2, 14), fR = rimG(0.22, 0.24, 12), rR = rimG(0.17, 0.18, 12);
   [-1, 1].forEach(s => { B.at(fG, C.tyre, 0.75, 0.36, s * 0.5); B.at(fR, C.rim, 0.75, 0.36, s * 0.51, 1, 1, 1, 0, s > 0 ? 0 : PI, 0); B.at(rG, C.tyre, -0.75, 0.29, s * 0.46); B.at(rR, C.rim, -0.75, 0.29, s * 0.47, 1, 1, 1, 0, s > 0 ? 0 : PI, 0); });
   // chassi, para-lamas, degrau, capô, contrapeso
@@ -1347,23 +1365,37 @@ export function forkliftTruck({ operator = null } = {}) {
   // assento, volante, painel, alavancas
   B.box(C.black, -0.5, 1.17, 0, 0.45, 0.12, 0.48); B.box(C.black, -0.71, 1.45, 0, 0.1, 0.5, 0.46);   // assento (topo 1,23)
   B.box(C.dark, 0.42, 1.0, 0, 0.16, 0.42, 0.8);   // painel
-  B.tube(C.black, V(0.38, 1.15, 0), V(0.0, 1.52, 0), 0.03); B.at(cached('flWheel', () => new THREE.TorusGeometry(0.15, 0.018, 6, 18)), C.black, -0.04, 1.55, 0, 1, 1, 1, 0, HALF, 0.75);
-  [-0.12, -0.04, 0.04].forEach(z => B.tube(C.black, V(0.44, 1.2, 0.25 + z), V(0.36, 1.45, 0.25 + z), 0.012));
-  if (operator) { operator.position.set(-0.46, 0.78, 0); operator.rotation.y = HALF; g.add(operator); }
+  B.tube(C.black, V(0.38, 1.15, 0), V(0.0, 1.52, 0), 0.03, 6, false, CLOSED6); B.at(cached('flWheel', () => new THREE.TorusGeometry(0.15, 0.018, 6, 18)), C.black, -0.04, 1.55, 0, 1, 1, 1, 0, HALF, 0.75);
+  [-0.12, -0.04, 0.04].forEach(z => B.tube(C.black, V(0.44, 1.2, 0.25 + z), V(0.36, 1.45, 0.25 + z), 0.012, 6, false, CLOSED6));
+  if (operator) {   // cab(): centro do posto sob o protetor do operador, no mundo
+    operator.position.set(-0.46, 0.78, 0); operator.rotation.y = HALF; g.add(operator);
+    operator.userData.cab = () => { g.updateMatrixWorld(true); return g.localToWorld(new THREE.Vector3(-0.3, 1.55, 0)).toArray(); };
+  }
   // protetor do operador (4 colunas, teto em grelha), faróis
   [[0.52, 0.48, 0.9], [0.52, -0.48, 0.9], [-0.98, 0.45, 1.25], [-0.98, -0.45, 1.25]].forEach(([x, z, y0]) => B.box(C.black, x, (y0 + 2.3) / 2, z, 0.07, 2.3 - y0, 0.07));
   B.box(C.black, -0.23, 2.3, 0.47, 1.6, 0.06, 0.06); B.box(C.black, -0.23, 2.3, -0.47, 1.6, 0.06, 0.06);
   for (let k = 0; k < 7; k++) B.box(C.black, 0.5 - k * 0.24, 2.31, 0, 0.05, 0.04, 0.96);
   [-1, 1].forEach(s => B.box(C.lamp, 0.56, 2.18, s * 0.44, 0.05, 0.1, 0.1));
   const beac = beacon(0xffa000); beac.position.set(-0.85, 2.36, 0.3); beac.scale.setScalar(0.7); g.add(beac);
-  // torre (fixa) e cilindro de elevação
-  [-0.36, 0.36].forEach(z => { B.box(C.dark, 1.0, 1.15, z, 0.1, 2.1, 0.07); B.box(C.dark, 1.0, 1.15, z * 0.82, 0.08, 2.08, 0.05); });
+  // estágio externo da torre (fixo): perfis em C, travessas de topo e base, camisa do cilindro de elevação e âncora das correntes
+  [-0.36, 0.36].forEach(z => B.box(C.dark, 1.0, 1.15, z, 0.1, 2.1, 0.07));
   B.box(C.dark, 1.0, 2.17, 0, 0.1, 0.1, 0.78); B.box(C.dark, 1.0, 0.18, 0, 0.12, 0.12, 0.78);
-  B.cylY(C.chrome, 0.95, 1.1, 0, 0.05, 1.9, 10);
-  [-0.12, 0.12].forEach(z => B.cylY(C.black, 1.04, 1.2, z, 0.012, 1.9, 6));
-  B.tube(C.dark, V(0.62, 0.62, 0.2), V(0.95, 0.45, 0.3), 0.04);   // pivô de inclinação
+  B.cylY(C.dark, 0.95, 0.62, 0, 0.055, 1.0, 12);   // camisa 0,12–1,12 m
+  [-0.12, 0.12].forEach(z => B.box(C.black, 0.995, 0.47, z, 0.05, 0.06, 0.06));   // âncoras fixas das correntes
+  B.tube(C.dark, V(0.62, 0.62, 0.2), V(0.95, 0.45, 0.3), 0.04, 6, false, CLOSED6);   // pivô de inclinação
   g.add(proxyBox(2.9, 2.33, 1.12, -0.25, 1.165, 0));
   B.build(g); flatten(g);
+  // estágio interno (sobe lift/2): trilhos dentro dos perfis externos, travessa de topo com as polias e a haste cromada
+  const inner = new THREE.Group(); g.add(inner);
+  const BI = new Batch(), INNER_TOP = 2.23;
+  [-0.295, 0.295].forEach(z => BI.box(C.dark, 1.0, 1.17, z, 0.08, 2.08, 0.05));
+  BI.box(C.dark, 1.0, 2.18, 0, 0.09, 0.1, 0.64); BI.box(C.dark, 1.0, 0.2, 0, 0.08, 0.06, 0.64);
+  BI.cylY(ML.inox(), 0.95, 1.135, 0, 0.034, 2.03, 10);   // haste 0,12–2,15 m: com lift 1,85 ainda fica 7 cm dentro da camisa
+  [-0.12, 0.12].forEach(z => BI.at(cached('flSheave', () => new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14).rotateX(HALF)), C.steel, 1.03, 2.27, z));
+  BI.build(inner);
+  // correntes de folha (2:1): da âncora fixa sobe até a polia e desce até o carro; comprimento total constante
+  const chainG = new THREE.BoxGeometry(0.02, 1, 0.035), chains = [];
+  [-0.12, 0.12].forEach(z => [0.995, 1.065].forEach(x => { const c = new THREE.Mesh(chainG, C.black); c.name = 'corrente'; c.position.set(x, 0, z); c.castShadow = true; g.add(c); chains.push(c); }));
   // carro porta-garfos (sobe com lift): placa, encosto em grelha, 2 garfos em L
   const car = new THREE.Group(); g.add(car);
   const BC = new Batch();
@@ -1375,8 +1407,20 @@ export function forkliftTruck({ operator = null } = {}) {
   const spotM = new THREE.MeshBasicMaterial({ color: 0x2f7bff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const spot = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), spotM); spot.rotation.x = -HALF; spot.scale.set(1.6, 1, 1); spot.position.set(3.2, 0.02, 0); spot.userData.noEdges = true; g.add(spot);
   B.box(K.mat(0x2f7bff, { emissive: 0x2f7bff, ei: 4, rough: 0.3 }), 0.56, 2.13, 0, 0.04, 0.06, 0.08); B.build(g);
-  function set({ lift = 0, t = 0, dusk = 0, moving = 1 }) { car.position.y = lift; spotM.opacity = 0.6 * moving; spot.visible = moving > 0.02; beac.userData.blink?.(t, 0.33, dusk); }
-  return { group: g, set };
+  const seg = (m, y0, y1) => { m.position.y = (y0 + y1) / 2; m.scale.y = Math.max(0.01, y1 - y0); };
+  let cur = 0;
+  function set({ lift = 0, t = 0, dusk = 0, moving = 1 }) {
+    cur = Math.min(FORK_LIFT_MAX, Math.max(0, lift));
+    car.position.y = cur; inner.position.y = cur / 2;
+    const ys = 2.27 + cur / 2;   // eixo das polias
+    chains.forEach((c, i) => (i % 2 ? seg(c, 0.62 + cur, ys) : seg(c, 0.5, ys)));
+    spotM.opacity = 0.6 * moving; spot.visible = moving > 0.02; beac.userData.blink?.(t, 0.33, dusk);
+  }
+  set({});
+  // alturas no mundo: garfo (origem do carro), topo do estágio interno e do externo fixo
+  const wy = (o, y) => o.localToWorld(new THREE.Vector3(1.0, y, 0)).y;
+  function probe() { g.updateMatrixWorld(true); return { lift: cur, forkY: car.getWorldPosition(new THREE.Vector3()).y, innerTop: wy(inner, INNER_TOP), outerTop: wy(g, 2.22) }; }
+  return { group: g, set, probe };
 }
 
 // palete PBR (1,2 × 1,0 m) com caixas de sobressalentes envoltas em filme e cintadas; origem na base

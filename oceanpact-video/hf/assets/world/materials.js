@@ -61,12 +61,13 @@ export function lib(tex = {}) {
   const cache = new Map();
   // userData.shared: o material é reaproveitado por várias malhas — quem precisar mudá-lo (raio-X) clona em vez de alterar no lugar
   const get = (k, make) => { if (!cache.has(k)) { const m = make(); m.name = k; m.userData.shared = true; cache.set(k, m); } return cache.get(k); };
-  const tri = (m, name, o) => { if (K.TRI[name]) K.triplanar(m, name, o); return m; };
+  const tri = (m, name, o) => { m.userData.triStrength = { aS: o.aS, nS: o.nS, rS: o.rS }; if (K.TRI[name]) K.triplanar(m, name, o); return m; };
   const std = (p) => new THREE.MeshStandardMaterial(p);
   const hex = (c) => (typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c) >>> 0;
   return {
-    // tinta industrial: semibrilho, ruído leve, borda gasta mostrando o primer/aço
-    paint: (c = 0x1f5f7a) => get(`paint:${hex(c).toString(16)}`, () => wear(tri(std({ color: hex(c), roughness: 0.46, metalness: 0.06 }), 'painted', { aS: 0.22, nS: 0.45, rS: 0.4 }), { rough: [0.75, 1.3], freq: 1.4, edge: 0.55, edgeColor: 0x8d8f8c, tint: 0.08 })),
+    // tinta industrial: semibrilho, ruído leve, borda gasta mostrando o primer/aço. w escala a textura triplanar (cor, relevo
+    // e rugosidade): em cores claras e vivas (amarelo de máquina) a textura de chapa pintada vira listras — máquinas usam w ≈ 0,35
+    paint: (c = 0x1f5f7a, w = 1) => get(`paint:${hex(c).toString(16)}${w === 1 ? '' : `:${w}`}`, () => wear(tri(std({ color: hex(c), roughness: 0.46, metalness: 0.06 }), 'painted', { aS: 0.22 * w, nS: 0.45 * w, rS: 0.4 * w }), { rough: [0.75, 1.3], freq: 1.4, edge: 0.55, edgeColor: 0x8d8f8c, tint: 0.08 })),
     // aço galvanizado: cinza metálico fosco, manchas de zinco
     galv: () => get('galv', () => wear(tri(std({ color: 0xa7acaf, roughness: 0.42, metalness: 0.85 }), 'sheet', { aS: 0.25, nS: 0.35, rS: 0.5 }), { rough: [0.65, 1.45], freq: 2.4, tint: 0.16, edge: 0.2, edgeColor: 0xc9ccce })),
     // inox escovado: claro, rugosidade baixa com veios

@@ -919,6 +919,10 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   const aftCrane = knuckleCrane(P, M, { pos: [-20.5, 3.4, 5.2], pedH: 3.8, pedR: 1.35, slew: 0.12, boomL: 8.6, boomA: 0.4, jibL: 6.8, jibRel: -2.72, mat: sup2, band: K.mat(0xe0742c, { rough: 0.55 }), cab: -1, boomW: 1.05, lights: true, houseH: 2.7, houseL: 4.6, houseW: 3.2, roofRail: railC });
   [[-41, -5.4, 0x2f7a4f], [-41, -2.75, 0x2c5f86], [-33.5, -5.4, 0xc98a1f]].forEach(([x, z, c]) => container(P, M, x, 3.4, z, c));
   P.add(M.steel, gBox(3.0, 1.2, 2.0, -27.8, 4.0, -5.2)); P.add(M.galv, gBox(2.9, 0.06, 1.9, -27.8, 4.62, -5.2), NS);   // cesta de carga
+  // caixas de carga do convés (marcadores sem malha, origem na base; teste de sobreposição da Task 14 com o módulo e o guincho)
+  const cargoMark = (id, size, x, y, z) => { const o = new THREE.Object3D(); o.name = `carga:${id}`; o.position.set(x, y, z); o.userData.cargoBox = { id, size }; ship.add(o); };
+  [[-41, -5.4], [-41, -2.75], [-33.5, -5.4]].forEach(([x, z], i) => cargoMark(`conves-cont-${i}`, [6.06, 2.59, 2.44], x, 3.4, z));
+  cargoMark('conves-cesta', [3.0, 1.2, 2.0], -27.8, 3.4, -5.2);
   [-1, 1].forEach(s => {
     winch(P, M, -46.2, 3.4, s * 5.4, HP * s, 1.8, 0.5);
     [-47.6, -36.5, -24.5, -14.5].forEach(x => bitt(P, M.dark, x, 3.4, s * 8.2));

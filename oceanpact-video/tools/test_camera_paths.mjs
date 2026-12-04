@@ -83,6 +83,26 @@ for (let i = Math.round(rel('tide') * 30); i <= Math.round(rel('dossier') * 30);
 }
 ok(SUB5.length === 5 && unseen5.length === 0, `ensaio de cada beat do ato Prova no quadro (${unseen5.length ? unseen5.length + ' amostras, a partir de ' + unseen5[0] + ' até ' + unseen5[unseen5.length - 1] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
 ok(SUB5.length === 5 && far5.length === 0, `macros da Prova: trinca a < 0,9 m, tela a < 1,4 m, manômetro a < 1,2 m (${far5.length ? far5.length + ' amostras, a partir de ' + far5[0] : SUB5.length ? 'ok' : 'diretor sem INSPECT/rideShip'})`);
+// clímax (Task 14, spec 1:44–1:52): o drone sobe e recua sobre o cais em hora dourada — altitude e distância ao navio só
+// crescem do fim do 4.4 até o corte da Maré, e ele fica sobre o cais/pátio (x < borda do cais) depois de subir
+const MID = shipToWorld(0, 0, 0), climb = [], recede = [], overSea = [];
+let y0c = null, d0c = null, y1c = 0, d1c = 0, prevY = -Infinity, prevD = -Infinity;
+for (let i = Math.round(rel('climax') * 30); i < Math.round(rel('tide', 0.55) * 30); i++) {
+  const t = i / 30, p = stateAt(t).cam.pos, d = Math.hypot(...v3.sub(p, MID));
+  if (p[1] < prevY - 1e-3) climb.push(t); if (d < prevD - 1e-3) recede.push(t);
+  if (t >= rel('climax', 1.33) && p[0] > QUAY.edgeX) overSea.push(t);
+  prevY = p[1]; prevD = d; if (y0c === null) { y0c = p[1]; d0c = d; } y1c = p[1]; d1c = d;
+}
+ok(!climb.length && y1c - y0c >= 40, `clímax: a câmera só sobe (${y0c.toFixed(1)} → ${y1c.toFixed(1)} m${climb.length ? `; desce em ${fmt(climb)}` : ''})`);
+ok(!recede.length && d1c - d0c >= 60, `clímax: a câmera só se afasta do navio (${d0c.toFixed(1)} → ${d1c.toFixed(1)} m${recede.length ? `; aproxima em ${fmt(recede)}` : ''})`);
+ok(!overSea.length, `clímax: o drone recua sobre o cais e o pátio (${fmt(overSea)})`);
+// torres de iluminação (mastros de 30 m): a câmera nunca passa rente a elas (o "poste prateado" do 4.1)
+const masts = BUILDINGS.filter(b => b.kind === 'mast'), nearMast = [];
+for (let i = 0; i <= DURATION * 30; i++) {
+  const t = i / 30, p = stateAt(t).cam.pos;
+  for (const b of masts) { const cx = (b.box[0][0] + b.box[1][0]) / 2, cz = (b.box[0][2] + b.box[1][2]) / 2; if (p[1] < b.box[1][1] + 3 && Math.hypot(p[0] - cx, p[2] - cz) < 10) { nearMast.push(`${t.toFixed(2)} (${b.id})`); break; } }
+}
+ok(!nearMast.length, `câmera a ≥ 10 m das torres de iluminação (${nearMast.length ? nearMast.length + ' amostras, ' + nearMast[0] + ' até ' + nearMast[nearMast.length - 1] : 'ok'})`);
 ok(hull.length === 0, `câmera fora do casco quando não há raio-X (${fmt(hull)})`);
 ok(under.length === 0, `câmera abaixo d’água só com under > 0,5 (${fmt(under)})`);
 ok(quay.length === 0, `câmera acima do cais (${fmt(quay)})`);

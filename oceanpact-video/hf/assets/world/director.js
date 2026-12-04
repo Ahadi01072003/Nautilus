@@ -162,12 +162,15 @@ export const QUAY_GEAR = (() => {
     { id: 'quadroEnergia', box: [[px - 1.4, Y, pz - 1.35], [px + 1.5, Y + 2.3, pz + 1.45]] },   // quadro girado −0,75 rad (tela para a câmera do 3.4)
   ];
 })();
-// zonas do clímax (z ao longo do navio; o cais é x < 0)
+// zonas do clímax (z ao longo do navio; o cais é x < 0). Tempo da música (spec v2 §7, 1:44–1:52): a trilha temporária é de
+// 100 BPM (make_audio.py: batida de 0,6 s) e o impacto do clímax cai em rel('climax', 0,38); as zonas acendem a cada 2 batidas
+export const MUSIC = { beat: 0.6, impact: rel('climax', 0.38) };
+const onBeat = (k) => Math.round((MUSIC.impact + k * MUSIC.beat) * 1000) / 1000;
 export const ZONES = {
-  quay: { codes: ['3.2', '3.4', '3.3', '4.4'], t: rel('climax', 0.38) },
-  stern: { codes: ['4.1', '4.2', '1.2'], t: rel('climax', 1.33), z: [15, 50] },   // 1.2: praça de máquinas sob o convés de ré (SPOTS.engine z = 28)
-  mid: { codes: ['1.3', '6.2'], t: rel('climax', 2.28), z: [-15, 15] },
-  bow: { codes: ['2.1', '6.3', '6.4'], t: rel('climax', 3.23), z: [-50, -15] },
+  quay: { codes: ['3.2', '3.4', '3.3', '4.4'], t: onBeat(0) },
+  stern: { codes: ['4.1', '4.2', '1.2'], t: onBeat(2), z: [15, 50] },   // 1.2: praça de máquinas sob o convés de ré (SPOTS.engine z = 28)
+  mid: { codes: ['1.3', '6.2'], t: onBeat(4), z: [-15, 15] },
+  bow: { codes: ['2.1', '6.3', '6.4'], t: onBeat(6), z: [-50, -15] },
 };
 export const CLIMAX_CODES = Object.values(ZONES).flatMap(z => z.codes);
 // combinações que nunca acontecem juntas (spec §6): trabalho a quente × combustível; mergulho × carga suspensa,
@@ -233,6 +236,28 @@ function loadAt(id, t, crane) {
   return { ...L, engaged, ring, taut: engaged && ring[1] >= L.y + CARGO[id].ringH - 0.02 };
 }
 export function cargoAt(t) { return { equip: loadAt('equip', t, craneAt(t)) }; }
+// sinaleiros do 4.1/4.2 (tabela §9.6: "o sinaleiro faz os gestos"): o do cais comanda a pega (içar) e passa o comando ao do
+// convés quando a carga deixa a área isolada; o do convés comanda o trânsito (girar), a descida (baixar) e o assentamento
+// (parar). Gestos de içamento (ASME B30.5): içar = antebraço vertical, dedo em círculos; girar = braço estendido apontando;
+// baixar = braço para baixo e para fora, dedo em círculos; parar = braços abertos na horizontal. Os dois entram em cena com a
+// câmera debaixo d'água (2.2) e saem no corte da Maré. Pesos com 0,2 s de transição entre gestos (pose sem salto).
+export const SIGNALERS = {
+  show: [rel('s2.2', 2.0), rel('tide', 0.55)],
+  cais: { pos: [-9.2, QUAY.topY, 36.4], ry: -2.3 },                 // fora do círculo de área isolada, de frente para a cabine do guindaste
+  conves: { local: [-29.4, SHIP.deckY, 4.6], ry: Math.PI },          // convés de ré, ao lado da fundação, de frente para o cais (guindaste)
+};
+const SIG_WIN = (() => {
+  const E = LIFTS.equip, hand = E.up[1] + 0.6;
+  return { cais: { hoist: [E.take[0] - 0.2, E.up[1]], swing: [E.up[1], hand] }, conves: { swing: [hand, E.down[0]], lower: [E.down[0], E.down[1]], stop: [E.down[1], E.slack[1] + 0.3] } };
+})();
+export function signalAt(t) {
+  const out = { w: {} };
+  for (const [who, G] of Object.entries(SIG_WIN)) {
+    out[who] = 'idle'; out.w[who] = {};
+    for (const [g, [a, b]] of Object.entries(G)) { if (t >= a && t < b) out[who] = g; out.w[who][g] = win(t, a - 0.1, a + 0.1, b - 0.1, b + 0.1); }
+  }
+  return out;
+}
 function craneAt(t) {
   const P = CRANE.parked, parked = { slew: P.slew, luff: P.luff, drop: 14, sway: 0 };
   if (t < CRANE_MOVES.hookDown[0] || t >= CRANE_MOVES.toPark[1]) return parked;
@@ -538,7 +563,7 @@ const CAM = [
   [rel('s4.1', 0.35), [14.2, 1.6, 56.6], [17.0, 0.9, 51.6], 44],    //     ele agarra o olhal e sobe pela proa; a câmera parte para o içamento
   // Ato 4 · simultaneidade
   [rel('s4.1', 1.2), [-8, 14, 78], [-4, 10, 34], 42],
-  [rel('s4.1', 2.7), [-44, 26, 64], [-6, 14, 30], 42],         // 4.1 içamento com área isolada
+  [rel('s4.1', 2.7), [-36, 30, 72], [-6, 14, 30], 42],         // 4.1 içamento com área isolada (por trás do guindaste, a 12 m da torre de luz 3)
   [rel('s4.2', 0.6), [6, 24, 58], [8, 4, 36], 40],             // 4.2 instalação com guias (do alto, por ré)
   [rel('s4.2', 2.8), [12, 21.5, 49.5], [6.5, 4, 34], 40],     // segura o verde do pouso
   [rel('s4.3', 0.8), [9, 15, 39], [1.5, 5.5, 23], 40],         // 4.3 desce por ré e vira para o cais: reach stacker e módulo sobre a borda falsa
@@ -546,10 +571,10 @@ const CAM = [
   [rel('s4.4', 0.3), [11.5, 8.6, 28], [5, 4.2, 20.5], 40],     // pouso do módulo no convés
   [rel('s4.4', 1.2), [-0.2, 11, 16], [-7, 2.5, 2], 42],        // 4.4 empilhadeira chega ao costado com o palete (sobre a beira do cais, por cima da lança)
   [rel('s4.4', 2.8), [-1.2, 7.5, 8.5], [-6.5, 2.4, 2], 40],
-  [rel('climax', 1.33), [-9, 17, 41], [6, 3, 8], 42],            // clímax: sobe pelo cais passando sob a lança do guindaste de esteiras (as zonas acendem uma a uma)
-  [rel('climax', 3.8), [-6, 52, 96], [8, 5, 4], 40],            // recua pelo sul: cais e navio lado a lado, zonas em fila
-  [rel('climax', 6.27), [62, 78, 92], [4, 6, 2], 40],            // contorna a popa por cima da água
-  [rel('tide', 0.55), [100, 92, 34], [2, 6, -2], 38],          // aérea pelo lado da água: navio de través, cais e estaleiro atrás
+  [rel('climax', 1.33), [-9, 17, 41], [6, 3, 8], 42],            // clímax (spec 1:44–1:52): o drone sobe pelo cais passando sob a lança do guindaste de esteiras
+  [rel('climax', 3.8), [-14, 46, 86], [8, 5, 4], 40],           //   e recua pelo sul sobre o cais, sempre subindo: cais e navio lado a lado, zonas em fila
+  [rel('climax', 6.27), [-28, 70, 118], [6, 6, 0], 40],          //   hora dourada com o sol baixo à esquerda (noroeste): sombras longas atravessam o cais
+  [rel('tide', 0.55), [-40, 84, 140], [4, 6, -4], 38],          //   aérea alta sobre o pátio: estaleiro, cais e navio inteiros sob a barra da janela de atracação
   // Ato 5 · corte por forma (esfera → ponto do ensaio) em 1:48; até 1:59 a câmera anda com o navio (rideShip)
   AIM(rel('tide', 0.55), [-40.42, 4.38, -8.84], NDT_AT.crack, 24),          // 5.1 macro: yoke na solda do 1.1, partículas convergem para a trinca
   AIM(NDT_CUT, [-40.39, 4.36, -8.95], NDT_AT.crack, 20),
@@ -817,6 +842,21 @@ export function inspectAt(t) {
   };
 }
 
+// ---------- clímax: anéis de sonar e barra da janela de atracação (spec v2 §7, 1:44–1:52; painéis na Task 18) ----------
+// um anel por serviço das zonas, na ordem das zonas (cais → popa → meia-nau → proa), um por batida desde o impacto; a âncora
+// é o ponto do serviço no mundo (navio atracado). A barra se desenha do ícone de chegada ao de partida ao longo do clímax e o
+// ícone de cada serviço encaixa nela quando o anel dele dispara.
+const RING_AT = {
+  '3.2': SPOTS.waterPoint, '3.4': SPOTS.shoreBox, '3.3': SPOTS.skips, '4.4': SPOTS.forkliftDrop,
+  '4.1': shipToWorld(-32, SHIP.deckY + 4.4, 2), '4.2': shipToWorld(-32, SHIP.deckY + 0.44, 2), '1.2': SPOTS.engine,   // 4.1 gancho sobre a fundação; 4.2 a fundação
+  '1.3': SPOTS.panel, '6.2': SPOTS.tank, '2.1': SPOTS.paint, '6.3': SPOTS.hvac, '6.4': SPOTS.bridge,
+};
+export const RINGS = CLIMAX_CODES.map((code, k) => ({ t: onBeat(k), code, anchor: [...RING_AT[code]] }));
+export const BERTH_WINDOW = { t0: rel('climax', 0.1), t1: rel('climax', 7.3) };
+function windowAt(t) {
+  return { draw: Math.min(1, smoother(range(t, BERTH_WINDOW.t0, BERTH_WINDOW.t1))), slots: RINGS.filter(r => r.t <= t).map(r => r.code) };
+}
+
 export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
   const lines = linesAt(t), ship = shipAt(t, lines), flows = flowsAt(t), moving = 1 - ship.moored;
@@ -852,7 +892,7 @@ export function stateAt(t) {
     hullCut: t < SW[0] ? 1e4 : t <= SW[1] ? sweepX : xray > 0.0005 ? lerp(SECTION.bow, SECTION.stern, xray) : 1e4,
     light, dusk: light.dusk, dawn: light.dawn,
     flows, svc, safety, thrusters, inspect: inspectAt(t),
-    climax: win(t, rel('climax'), rel('climax', 1.14), rel('climax', 7.98), rel('s5.1', 0.28)),
+    climax: win(t, rel('climax'), rel('climax', 1.14), rel('climax', 7.98), rel('s5.1', 0.28)), window: windowAt(t),
     seals: win(t, rel('dossier'), rel('dossier', 0.42), rel('dossier', 3.22), rel('undock', 0.57)), sign: smooth(range(t, rel('sign'), rel('sign', 0.88))),
   };
 }

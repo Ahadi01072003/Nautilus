@@ -16,6 +16,12 @@ const wrap = (fx) => ({ ...fx, set: ({ u = 1, t = 0 } = {}) => { fx.update(u, t)
 const POINT_MATS = [];
 // efeito de luz/partícula: fora do portão "nada do nada" (tools/gradual_scan.cjs), que acompanha só malhas sólidas
 const fxGroup = () => { const g = new THREE.Group(); g.userData.fx = true; return g; };
+// luz aditiva que não escreve profundidade também não pode entrar no passe de normais do GTAO (main.js), que só
+// esconde pontos e linhas: lá ela vira superfície opaca e a oclusão desenha uma parede preta. isLine2 só é lido pelos
+// passes de pós (mesmo truque do noAO do response.js). lightInAO(root) conta as que ainda faltam (0 = tudo certo).
+const isLight = (o) => o.isMesh && !o.isLine2 && [].concat(o.material).some(m => m && m.blending === THREE.AdditiveBlending && m.depthWrite === false);
+export function outOfAO(root) { root.traverse(o => { if (isLight(o)) o.isLine2 = true; }); return root; }
+export function lightInAO(root) { let n = 0; root.traverse(o => { if (isLight(o)) n++; }); return n; }
 export function setPointScale(px) { for (const m of POINT_MATS) m.uniforms.uScale.value = px; }
 // materiais de pontos de outros módulos (ex.: partículas do subaquático) recebem a mesma escala em metros
 export function trackPoints(m) { POINT_MATS.push(m); return m; }

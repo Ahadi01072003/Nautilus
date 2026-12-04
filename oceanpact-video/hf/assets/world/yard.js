@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import * as K from './kit.js';
 import { mainWarehouse } from './galpoes.js';
 import { crawlerCrane } from './equipment.js';
+import { seatedOperator } from './people.js';
 import { BUILDINGS, CRANE, QUAY, FENDER, BERTH, fenderDeflection, forkliftAt } from './director.js';
 
 // pendência 2 do spec: o nome do estaleiro aparece na fachada da oficina 1 (o cliente confirma; desligar aqui)
@@ -173,6 +174,7 @@ function containers(M, b) {
     if (h === 1 && r() < 0.3) continue;
     const m = K.mat(cols[(r() * cols.length) | 0], { tri: 'container', rough: 0.6, metal: 0.4, aS: 0.55, nS: 1.2 });
     const c = K.box(CW, CH, CL, m); c.position.set(x0 + 0.6 + i * (CW + 0.35) + CW / 2, Y0 + h * CH + CH / 2, z0 + 0.6 + k * (CL + 0.35) + CL / 2); g.add(c);
+    c.userData.cargoBox = { id: `patio-${i}-${k}-${h}`, size: [CW, CH, CL], center: true, ...(h ? { stackOn: `patio-${i}-${k}-0` } : {}) };   // caixa de carga (teste de sobreposição)
   }
   return g;
 }
@@ -234,7 +236,7 @@ export function yard(tex = {}) {
   // luz das torres ao entardecer: pontuais sem sombra (existem desde o início: nenhum shader recompila)
   const mastLights = masts.map(m => { const l = new THREE.PointLight(0xffe2b8, 0, 90, 1.6); l.position.set(m.position.x + 4, Y0 + 29, m.position.z); group.add(l); return l; });
   // guindaste treliçado sobre esteiras, estacionado de frente para o cais
-  const crane = crawlerCrane({ rig: 'none' });   // a lingada do 4.1 é desenhada em handling.js (segue a carga)
+  const crane = crawlerCrane({ rig: 'none', operator: seatedOperator({ helmet: 'white', actor: 'operador-guindaste' }) });   // operador na cabine (Task 14)   // a lingada do 4.1 é desenhada em handling.js (segue a carga)
   crane.group.position.set(...CRANE.pos); crane.group.userData.prop = 'guindaste'; crane.group.userData.vmax = 1; group.add(crane.group);
 
   function update(s) {
