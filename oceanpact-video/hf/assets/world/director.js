@@ -611,8 +611,9 @@ const CAM = [
   AIM(rel('s5.4', 2.3), [-10.8, 1.4, 16.6], [-5.0, 0.9, 12.6], 31),
   AIM(rel('s5.4', 2.6), [-9.4, 2.7, 15.9], [-6.6, 2.5, 12.6], 28),            // Liberação: o patrão puxa a alavanca vermelha e os gatos soltam
   AIM(rel('s5.4', 3.1), [-9.6, 2.8, 16.1], [-6.4, 2.4, 12.7], 28),            //   (a baleeira se afasta, volta e é engatada de novo)
-  AIM(rel('s5.4', 3.5), [-13.0, 7.6, 23.0], [-6.0, 8.0, 11.0], 32),          // Recolhimento: grua contínua subindo pelo costado com a baleeira à vista
-  AIM(rel('s5.4', 3.95), [-12.0, 13.5, 22.0], [4.0, 11.5, 9.0], 36),          //   até o turco; baleeira estivada à frente e balsas em casulo no trilho ao fundo
+  AIM(rel('s5.4', 3.55), [1.0, 8.0, 19.0], [10.0, 12.0, 9.0], 32),           // Recolhimento: a baleeira começa a subir devagar e a câmera corre pelo costado
+  AIM(rel('s5.4', 3.95), [6.5, 13.0, 15.0], [10.5, 12.9, 8.9], 34),           //   para vante até as balsas em casulo no trilho (o içamento rápido e o giro
+                                                                               //   dos braços para dentro acontecem fora do quadro)
   [rel('dossier', 1.12), [40, 26, 110], [14, 6, 0], 40],          // selos (mundo claro por cima); a câmera vai para a partida
   [rel('undock'), [80, 20, 112], [16, 6, -4], 40],
   [rel('depart', 2.733), [96, 16, 86], [34, 6, -18], 40],
@@ -863,7 +864,7 @@ export const INSPECT = {
     brake: [rel('s5.4', 0.55), rel('s5.4', 0.7), rel('s5.4', 2.2), rel('s5.4', 2.32)], swing: [rel('s5.4', 0.95), rel('s5.4', 1.12)],
     lower: [rel('s5.4', 1.12), rel('s5.4', 2.3)], fast: rel('s5.4', 1.3), drop: 8.39, slowM: 1.35, v0: 2.0, driftM: 0.3,
     pull: [rel('s5.4', 2.49), rel('s5.4', 2.6)], release: rel('s5.4', 2.5), tongue: [rel('s5.4', 2.56), rel('s5.4', 2.62)], drift: [rel('s5.4', 2.6), rel('s5.4', 2.82), rel('s5.4', 2.98)],
-    rehook: [rel('s5.4', 2.98), rel('s5.4', 3.1)], hoist: [rel('s5.4', 3.1), rel('s5.4', 3.55)], swingIn: [rel('s5.4', 3.5), rel('s5.4', 3.72)] },
+    rehook: [rel('s5.4', 2.98), rel('s5.4', 3.1)], hoist: [rel('s5.4', 3.1), rel('s5.4', 3.85)], slowUp: [0.3, 0.45], swingIn: [rel('s5.4', 3.8), rel('s5.4', 3.94)] },
 };
 // manômetro: a pressão (padrão) só sobe durante a bombada; o ponteiro acompanha com um repique curto que morre logo depois
 function gaugeAt(t) {
@@ -888,9 +889,9 @@ function lifeboatAt(t) {
   if (t < D.fast) { const u = range(t, D.lower[0], D.fast), m1 = D.v0 / D.drop * Tf; down = Lf * (3 * u * u - 2 * u * u * u) + m1 * (u * u * u - u * u); }
   else { const tau = Math.min(t - D.fast, Ts), b = 2 * D.slowM / D.v0 - Ts, dd = tau < b ? D.v0 * tau : D.v0 * b + D.v0 * (tau - b) - D.v0 * (tau - b) ** 2 / (2 * (Ts - b)); down = Lf + dd / D.drop; }
   // (b: início da frenagem, v0·b + v0·(Ts − b)/2 = slowM)
-  // içamento: os primeiros 12 cm devagar (à vista), o resto fora do quadro
-  const h = Math.max(0, t - D.hoist[0]), Th = D.hoist[1] - D.hoist[0], s0 = 0.12 / D.drop;
-  const up = t < D.hoist[0] ? 0 : h < 0.12 ? s0 * (h / 0.12) ** 2 : s0 + (1 - s0) * smoother(range(h, 0.12, Th));
+  // içamento: os primeiros slowUp[0] m em slowUp[1] s devagar (à vista, ≤ 1,4 m/s), o resto depois que a câmera vira para as balsas
+  const [SU, TU] = D.slowUp, h = Math.max(0, t - D.hoist[0]), Th = D.hoist[1] - D.hoist[0], s0 = SU / D.drop;
+  const up = t < D.hoist[0] ? 0 : h < TU ? s0 * (h / TU) ** 2 : s0 + (1 - s0) * smoother(range(h, TU, Th));
   const lowered = t < D.lower[0] ? 0 : Math.min(1, down) * (1 - up);
   const swing = smooth(range(t, D.swing[0], D.swing[1])) * (1 - smooth(range(t, D.swingIn[0], D.swingIn[1])));
   const steps = [smooth(range(t, D.check[0], D.check[1])), smooth(range(t, D.lower[0], D.lower[1])), smooth(range(t, D.pull[0], D.drift[2] - 0.08)), smooth(range(t, D.rehook[0], D.swingIn[1] + 0.05))];

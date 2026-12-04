@@ -1087,7 +1087,10 @@ export function ndt(tex = {}, opts = {}) {
     return out;
   };
   const anchors = { '5.1': (s) => (s.t < INSPECT.methods[3].t0 ? SPOTS.ndt : SPOTS.utScreen),   // no UT o rótulo vai para a tela do aparelho
-    '5.2': SPOTS.loadTest, '5.3': SPOTS.gauge, '5.4': SPOTS.davit };
+    '5.2': SPOTS.loadTest, '5.3': SPOTS.gauge,
+    // 5.4: o rótulo acompanha a baleeira (estivada no turco → arriada → liberada), no topo da capota, sem balanço como os SPOTS
+    '5.4': (s) => { const I = s.inspect || stateAt(s.t).inspect, d = I.davit, h = LB.headAt(0, d.swing), k = LB.keelOf(d.swing) - I.lifeboat.lowered * LB.drop;
+      return berthWorld(V(LB.x, k + 2.3, h.z + LB.side * 0.3 * d.drift)); } };   // shipToWorld devolve [x, y, z]
   const set = ({ t = rel('s5.2', 1.5) } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, parts: { yoke, det, probe, tech, bag: hang, lab, gauge, calib, cal, insp, opr, cox, sup } };
 }
