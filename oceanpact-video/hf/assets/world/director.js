@@ -292,30 +292,141 @@ export function forkliftAt(t) {
   return { x, z, ry, lift, forks, door: smooth(range(t, ...F.door)), pallet: onFork ? { on: 'fork', x: forks[0], y: forks[1], z: forks[2], ry } : { on: 'ground', x: fx, y: QUAY.topY, z: fz, ry } };
 }
 
-// ---------- 2.2 inspeção subaquática (underwater.js): bote de apoio, mergulhador, ROV e varreduras ----------
-// Coordenadas locais do navio no berço (x = proa, y = cima, z = boreste), exceto o bote (mundo). O mergulhador fica com
-// as mãos na ponta de uma pá da hélice de boreste (posição tirada da geometria da hélice). O ROV troca da proa para a
-// popa num instante em que nenhum dos dois pontos está no quadro; bote e ROV entram e saem fora do quadro (test_underwater).
+// ---------- 2.2 inspeção subaquática (underwater.js): bote de apoio, turco, cabo-guia, mergulhador, ROV e sonar ----------
+// Tudo em coordenadas do mundo (navio atracado: popa em z ≈ 49,3; hélice de boreste em (15,4, −3,5, 45); leme de boreste
+// em x 15,4, z 46,45–48,9). Bote de apoio a ré da popa, proa para o navio (−z), boreste = +x; os pontos do bote são dados
+// no referencial dele e levados ao mundo com o balanço (diveBoatAt). Processos graduais (spec §9.6): o ROV sai do berço
+// pelo turco (içar e girar fora do quadro, arriar no quadro), solta o gato só dentro d'água e anda sem saltos até o leme
+// e a hélice; o mergulhador sai do convés do bote, desce pelo cabo-guia, encosta a mão no bordo de fuga do leme, sobe
+// pelo mesmo cabo e volta a bordo pela proa; o anel de sonar varre o casco da popa para a proa.
 export const UNDERWATER = { fogNear: 1.5, fogFar: 48 };   // visibilidade na água do porto
+const B_ON = rel('s2.4', 0.8), B_OFF = rel('s4.1', 1.14);
 export const DIVE = {
-  boat: { pos: [21.5, 0, 55.5], ry: 0, window: [rel('s2.4', 0.8), rel('s4.1', 1.14)] },   // bote de apoio a ré do navio, proa para o navio (−z)
-  diver: { prop: 'boreste' },
-  rov: [
-    { t: [rel('s2.2', 0.33), rel('s2.2', 2.33)], a: [37.9, -3.35, 4.75], b: [39.9, -3.15, 4.1], look: [38.75, -2.4, 3.03] },   // túneis de proa
-    { t: [rel('s2.2', 2.33), rel('s4.1', 0.75)], a: [-50.8, -4.5, 0.4], b: [-49.8, -4.3, 1.0], look: [-46.2, -3.4, 3.4] },     // hélice e leme
-  ],
+  boat: { pos: [17.0, 0, 54.6], ry: 0, window: [B_ON, B_OFF] },   // bote de apoio a ré do navio, proa para o navio (−z)
+  rudder: [15.4, -2.7, 47.7], rudderTE: [15.45, -2.9, 48.92], hub: [15.4, -3.5, 45],   // alvos (mundo)
+  guide: { top: [0, 0.75, -4.4], bottom: [16.3, -3.7, 49.55] },   // cabo-guia: topo no olhal de proa do bote (local), lastro (mundo)
+  davit: { post: [-0.885, 0.34, -2.6], h: 2.2, arm: 0.75, swing: [rel('s2.4', 2.1), rel('s2.4', 2.9)] },   // turco a bombordo, braço gira por vante
+  rov: {
+    cradle: [-0.135, 0.59, -2.6], lift: 0.36,               // berço no convés (local do bote); olhal de içamento acima da origem do ROV
+    hoist: [rel('s2.4', 1.6), rel('s2.4', 2.1)], lower: [rel('s2.2', 0.25), rel('s2.2', 1.25)], cable0: 1.25, cable1: 0.5, cable2: 2.34,
+    path: [[13.95, -1.8, 50.2], [13.6, -2.9, 47.6]], travel: [rel('s2.2', 1.25), rel('s2.2', 3.45)],   // perto do leme, depois de frente para a hélice
+    look: { rudder: [rel('s2.2', 1.6), rel('s2.2', 2.1)], hub: [rel('s2.2', 2.7), rel('s2.2', 3.05)] }, lights: [rel('s2.2', 1.25), rel('s2.2', 1.6)],
+  },
+  diver: { prop: 'boreste', deck: [0.45, 0.34, -3.25], water: [1.25, -0.45, -3.95] },
   scan: [
-    { part: 'proa', t: [rel('s2.2', 1.11), rel('s2.2', 2.11)] }, { part: 'caixa', t: [rel('s2.2', 2.17), rel('s2.2', 3.11)] },
-    { part: 'leme', t: [rel('s2.2', 3.5), rel('s2.2', 4.08)] }, { part: 'helice', t: [rel('s2.2', 4.08), rel('s2.2', 4.78)] },
+    { part: 'leme', t: [rel('s2.2', 2.15), rel('s2.2', 2.95)] }, { part: 'helice', t: [rel('s2.2', 2.95), rel('s2.2', 3.75)] },
+    { part: 'caixa', t: [rel('s2.2', 3.8), rel('s2.2', 4.3)] }, { part: 'proa', t: [rel('s2.2', 4.3), rel('s2.2', 4.85)] },
   ],
+  sonar: { t: [rel('s2.2', 3.4), rel('s2.2', 4.75)], x: [-46, 44] },   // anel de sonar: x local do navio, da popa para a proa
 };
-// ROV no instante t: posição e alvo (locais do navio), visível ou não; anda devagar de a para b e balança um pouco
+const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const vlerp = (a, b, u) => a.map((v, i) => lerp(v, b[i], u)), vlen = (a) => Math.hypot(a[0], a[1], a[2]);
+// bote no instante t: posição e rotação (Euler YXZ, como o three.js); boatToWorld leva um ponto local do bote ao mundo
+export function diveBoatAt(t) {
+  const b = DIVE.boat;
+  return { pos: [b.pos[0], 0.05 * Math.sin(1.3 * t), b.pos[2]], rot: [0.015 * Math.sin(1.1 * t), b.ry, 0.025 * Math.sin(0.9 * t + 1)] };
+}
+export function boatToWorld(p, t, B = diveBoatAt(t)) {
+  const [rx, ry, rz] = B.rot; let [x, y, z] = p;
+  [x, y] = [x * Math.cos(rz) - y * Math.sin(rz), x * Math.sin(rz) + y * Math.cos(rz)];   // Rz
+  [y, z] = [y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];   // Rx
+  [x, z] = [x * Math.cos(ry) + z * Math.sin(ry), -x * Math.sin(ry) + z * Math.cos(ry)];  // Ry
+  return [x + B.pos[0], y + B.pos[1], z + B.pos[2]];
+}
+// turco: ângulo do braço (0 = ponta para dentro do bote, π = para fora a bombordo) e ponta do braço (local do bote)
+export function davitAt(t) {
+  const D = DIVE.davit, th = Math.PI * smoother(range(t, ...D.swing));
+  return { angle: th, tip: [D.post[0] + D.arm * Math.cos(th), D.h, D.post[2] - D.arm * Math.sin(th)] };
+}
+// cabo-guia: topo preso ao olhal de proa do bote (anda com o balanço), lastro fixo; ponto do cabo na altura y
+export function guideAt(t) { return { top: boatToWorld(DIVE.guide.top, t), bottom: [...DIVE.guide.bottom] }; }
+const onGuide = (g, y) => { const u = clamp01((g.top[1] - y) / (g.top[1] - g.bottom[1])); return vlerp(g.top, g.bottom, u); };
+// ROV no instante t: world (posição no mundo), look (alvo no mundo), part ('berco' | 'turco' | 'mergulho' | 'leme' | 'helice'),
+// onBoat (no berço), hanging (pendurado no cabo do turco), lights (0–1 faróis), tip (ponta do turco no mundo, para o cabo)
 export function rovAt(t) {
-  const st = DIVE.rov.find(r => t >= r.t[0] && t < r.t[1]);
-  if (!st) return { pos: [...DIVE.rov[0].a], look: [...DIVE.rov[0].look], visible: false, stop: -1 };
-  const u = smooth(range(t, st.t[0], st.t[1])), bob = 0.05 * Math.sin(1.7 * t), sway = 0.04 * Math.sin(0.9 * t + 1);
-  const pos = st.a.map((v, i) => lerp(v, st.b[i], u) + (i === 1 ? bob : i === 2 ? sway : 0));
-  return { pos, look: [...st.look], visible: true, stop: DIVE.rov.indexOf(st) };
+  const R = DIVE.rov, [b0, b1] = DIVE.boat.window, visible = t >= b0 && t < b1;
+  const cableLen = t < R.hoist[1] ? lerp(R.cable0, R.cable1, smoother(range(t, ...R.hoist))) : R.cable1 + (R.cable2 - R.cable1) * trapezoid(t, ...R.lower, 1, 0.3);
+  const dav = davitAt(t), tip = boatToWorld(dav.tip, t);
+  const hungAt = (tt) => { const d = davitAt(tt), c = tt < R.lower[0] ? R.cable1 : R.cable2, w = boatToWorld(d.tip, tt); return [w[0], w[1] - c - R.lift, w[2]]; };
+  let world, look, part, onBoat = false, hanging = false;
+  if (t < R.hoist[0]) { world = boatToWorld(R.cradle, t); part = 'berco'; onBoat = true; }
+  else if (t < R.lower[1]) {   // içado, girado para fora e arriado: pendurado sob a ponta do turco (balanço de pêndulo pequeno)
+    const sw = 0.03 * Math.sin(2.6 * t) * smooth(range(t, R.hoist[0], R.hoist[1] + 0.3)) * (1 - 0.6 * range(t, ...R.lower));
+    world = [tip[0] + sw, tip[1] - cableLen - R.lift, tip[2] + 0.6 * sw];   // no início do içamento coincide com o berço (ponta logo acima)
+    part = 'turco'; hanging = true;
+  } else {   // solto dentro d'água: anda do ponto de soltura até o leme e a hélice
+    const P0 = hungAt(R.lower[1] - 1e-6), pts = [P0, ...R.path], L1 = vlen(vsub(pts[1], pts[0])), L2 = vlen(vsub(pts[2], pts[1]));
+    const s = trapezoid(t, ...R.travel, L1 + L2, 0.5);
+    world = s < L1 ? vlerp(pts[0], pts[1], s / L1) : vlerp(pts[1], pts[2], (s - L1) / L2);
+    const bob = smooth(range(t, R.travel[0], R.travel[0] + 1)); world = [world[0], world[1] + 0.04 * Math.sin(1.7 * t) * bob, world[2] + 0.03 * Math.sin(0.9 * t + 1) * bob];
+    part = t < DIVE.scan[0].t[0] ? 'mergulho' : t < DIVE.scan[1].t[0] ? 'leme' : 'helice';
+  }
+  // alvo: proa do bote enquanto preso; depois à frente no trajeto → centro do leme → cubo da hélice (só guinada: alvo na altura do ROV)
+  const fwd = vadd(world, [0, 0, -2]);
+  if (t < R.lower[1]) look = fwd;
+  else {
+    const ahead = [R.path[0][0], world[1], R.path[0][2]];   // primeiro trecho: olha para onde vai
+    const a1 = smooth(range(t, ...R.look.rudder)), a2 = smooth(range(t, ...R.look.hub));
+    const k0 = smooth(range(t, R.lower[1], R.lower[1] + 0.5));   // depois de soltar, gira devagar para o rumo do leme
+    const tgt = vlerp(vlerp(vlerp(fwd, ahead, k0), DIVE.rudder, a1), DIVE.hub, a2);
+    look = [tgt[0], world[1] + 0.25 * (tgt[1] - world[1]), tgt[2]];
+  }
+  const lights = smooth(range(t, ...R.lights));
+  return { world, look, visible, part, onBoat, hanging, lights, tip, released: t >= R.lower[1] };
+}
+// mergulhador no instante t (mundo): pos = pelve (1 m acima dos pés na pessoa em pé), yaw (frente +z da pessoa girada em y),
+// tilt (0 em pé, π/2 de bruços com a cabeça para a frente), hands = alvos dos pulsos no referencial da pessoa, handL/handR
+// no mundo, torch (0–1 lanterna acesa), phase, inWater, inBoat
+const PIV = 1.0, GRIP = { l: [0.0, 1.95, 0.27], r: [-0.06, 1.72, 0.27] }, REACH = { l: [0.2, 1.84, 0.2], r: [-0.2, 1.84, 0.2] }, REST = { l: [0.23, 0.86, 0.04], r: [-0.23, 0.86, 0.04] };
+const DV = {
+  stand: [B_ON, rel('s2.4', 1.25)], enter: [rel('s2.4', 1.25), rel('s2.4', 1.95)], swim: [rel('s2.4', 1.95), rel('s2.4', 2.6)],
+  descend: [rel('s2.4', 2.6), rel('s2.2', 2.1)], turn: [rel('s2.2', 2.1), rel('s2.2', 2.7)], hold: [rel('s2.2', 2.7), rel('s2.2', 3.3)],
+  back: [rel('s2.2', 3.3), rel('s2.2', 3.75)], ascend: [rel('s2.2', 3.75), rel('s2.2', 4.95)], climb: [rel('s2.2', 4.95), rel('s4.1', 0.95)],
+  torch: [rel('s2.2', 2.5), rel('s2.2', 2.8), rel('s2.2', 3.25), rel('s2.2', 3.55)], handTop: 0.5, handLow: -1.75,
+};
+function personToWorld(q, pos, yaw, tilt) {   // ponto q da pessoa (pés na origem, frente +z) → mundo
+  let [x, y, z] = [q[0], q[1] - PIV, q[2]];
+  [y, z] = [y * Math.cos(tilt) - z * Math.sin(tilt), y * Math.sin(tilt) + z * Math.cos(tilt)];
+  [x, z] = [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)];
+  return [x + pos[0], y + pos[1], z + pos[2]];
+}
+const YAW_WEST = -Math.PI / 2, YAW_BOW = -Math.PI;   // de frente para −x (para a câmera) no cabo; de frente para vante (−z) no leme
+const posOnGuide = (g, yHand) => vsub(onGuide(g, yHand), personToWorld(GRIP.l, [0, 0, 0], YAW_WEST, 0));
+const rudderPos = () => vsub(DIVE.rudderTE, personToWorld(REACH.l, [0, 0, 0], YAW_BOW, Math.PI / 2));
+const along = (pts, s) => { let i = 0; while (i < pts.length - 2 && s > vlen(vsub(pts[i + 1], pts[i]))) { s -= vlen(vsub(pts[i + 1], pts[i])); i++; } const L = vlen(vsub(pts[i + 1], pts[i])) || 1; return vlerp(pts[i], pts[i + 1], Math.min(1, s / L)); };
+const plen = (pts) => pts.slice(1).reduce((a, p, i) => a + vlen(vsub(p, pts[i])), 0);
+export function diverAt(t) {
+  const [b0, b1] = DIVE.boat.window, visible = t >= b0 && t < b1, g = guideAt(t), Dd = DIVE.diver;
+  const deckPos = boatToWorld(vadd(Dd.deck, [0, PIV, 0]), t), waterPos = boatToWorld(Dd.water, t);
+  const topPos = posOnGuide(g, DV.handTop), lowPos = posOnGuide(g, DV.handLow), rudPos = rudderPos();
+  let pos, yaw = YAW_WEST, tilt = 0, hands = GRIP, phase, inWater = true, inBoat = false;
+  const blendHands = (A, B, u) => ({ l: vlerp(A.l, B.l, u), r: vlerp(A.r, B.r, u) });
+  if (t < DV.stand[1]) { pos = deckPos; yaw = Math.PI / 2; hands = REST; phase = 'convés'; inWater = false; inBoat = true; }
+  else if (t < DV.enter[1]) {   // passa por cima do flutuador de boreste e entra na água
+    const over = boatToWorld([0.95, 1.55, -3.6], t), pts = [deckPos, over, waterPos], s = trapezoid(t, ...DV.enter, plen(pts), 0.2);
+    pos = along(pts, s); const u = smooth(range(t, ...DV.enter)); yaw = lerp(Math.PI / 2, Math.PI, u); hands = blendHands(REST, GRIP, u); phase = 'entrada'; inWater = s > plen(pts) * 0.7; inBoat = !inWater;
+  } else if (t < DV.swim[1]) {   // nada pela superfície até o cabo-guia, na proa do bote
+    const s = trapezoid(t, ...DV.swim, 1, 0.2); pos = vlerp(waterPos, topPos, s); yaw = lerp(Math.PI, 1.5 * Math.PI, smooth(range(t, ...DV.swim))); phase = 'superfície';
+  } else if (t < DV.descend[1]) {   // desce pelo cabo, mão a mão (≈ 0,9 m/s)
+    const y = DV.handTop + (DV.handLow - DV.handTop) * trapezoid(t, ...DV.descend, 1, 0.4); pos = posOnGuide(g, y); phase = 'descida';
+  } else if (t < DV.hold[0]) {   // larga o cabo, deita de bruços e encosta a mão esquerda no bordo de fuga do leme
+    const u = trapezoid(t, ...DV.turn, 1, 0.2), v = smooth(range(t, ...DV.turn));
+    pos = vlerp(lowPos, rudPos, u); yaw = lerp(YAW_WEST, YAW_BOW, v); tilt = Math.PI / 2 * v; hands = blendHands(GRIP, REACH, v); phase = 'ao leme';
+  } else if (t < DV.back[0]) { pos = rudPos; yaw = YAW_BOW; tilt = Math.PI / 2; hands = REACH; phase = 'inspeção'; }
+  else if (t < DV.ascend[0]) {   // volta ao cabo e fica em pé
+    const u = trapezoid(t, ...DV.back, 1, 0.15), v = smooth(range(t, ...DV.back));
+    pos = vlerp(rudPos, lowPos, u); yaw = lerp(YAW_BOW, YAW_WEST, v); tilt = Math.PI / 2 * (1 - v); hands = blendHands(REACH, GRIP, v); phase = 'ao cabo';
+  } else if (t < DV.ascend[1]) {   // sobe pelo cabo até a cabeça sair d'água
+    const y = DV.handLow + (DV.handTop - DV.handLow) * trapezoid(t, ...DV.ascend, 1, 0.3); pos = posOnGuide(g, y); phase = 'subida';
+  } else {   // sobe pela proa do bote: agarra o olhal, joelho no flutuador e pisa no convés de proa
+    const knee = boatToWorld([0.18, 0.95, -3.95], t), deck2 = boatToWorld([0.15, 0.34 + PIV, -3.0], t), pts = [topPos, knee, deck2];
+    const s = trapezoid(t, ...DV.climb, plen(pts), 0.25); pos = along(pts, s);
+    const u = smooth(range(t, ...DV.climb)); yaw = lerp(YAW_WEST, YAW_WEST - Math.PI / 2, u); hands = blendHands(GRIP, REST, smooth(range(t, DV.climb[0] + 0.5, DV.climb[1]))); phase = s >= plen(pts) - 1e-6 ? 'a bordo' : 'saída';
+    inBoat = s > plen(pts) * 0.5; inWater = !inBoat;
+  }
+  const handL = personToWorld(hands.l, pos, yaw, tilt), handR = personToWorld(hands.r, pos, yaw, tilt);
+  const torch = win(t, ...DV.torch);
+  return { visible, pos, yaw, tilt, hands, handL, handR, torch, phase, inWater, inBoat, guide: g };
 }
 // varredura ativa em t: { part, level } (nível sobe e desce nas pontas da janela)
 export function scanAt(t) {
@@ -323,6 +434,11 @@ export function scanAt(t) {
   if (!sc) return { part: null, level: 0, u: 0 };
   const [a, b] = sc.t;
   return { part: sc.part, level: win(t, a, a + 0.25, b - 0.25, b), u: smooth(range(t, a + 0.1, b - 0.1)) };
+}
+// anel de sonar: x local do navio (popa → proa) e nível (acende e apaga nas pontas)
+export function sonarAt(t) {
+  const S = DIVE.sonar, [a, b] = S.t, active = t >= a && t < b;
+  return { active, x: lerp(S.x[0], S.x[1], smooth(range(t, a, b))), level: active ? win(t, a, a + 0.2, b - 0.2, b) : 0 };
 }
 // luz por ato (spec v2 §5.2): amanhecer no Ato 1, dia nos Atos 2 a 5, hora dourada no clímax, entardecer da Prova em
 // diante. Pesos ≥ 0 que somam 1; o mundo mistura os quatro HDRIs e o sol por eles.
@@ -408,16 +524,14 @@ const CAM = [
   [rel('s2.1', 2.6), [-1.0, 6.8, -16.6], [1.2, 5.3, -19.2], 36],
   [rel('s2.4', 0.4), [4.2, 13.2, 40.2], [11.6, 3.5, 36.2], 34],         // 2.4 convés: fim do corte → pórtico troca a chapa → pontos,
   [rel('s2.4', 1.4), [4.8, 12.4, 39.6], [11.6, 3.5, 36.0], 32],    //     esmerilhadeira e antiderrapante com rolo (alto, por cima da carga de convés)
-  [rel('s2.4', 1.9), [5.8, 11.6, 38.4], [12.2, 3.7, 33.2], 34],   //     já derivando para vante, rumo ao contorno por ré do 2.2
-  [rel('s2.2'), [34, 7, 20], [20, 0, 4], 42],             // contorna por ré até boreste
-  [rel('s2.2', 0.389), [33.6, 0.6, 2], [26, -1, -24], 44],       // mergulha devagar pela linha d'água
-  [rel('s2.2', 0.833), [33, -0.6, -14], [26, -3, -32], 44],
-  [rel('s2.2', 1.33), [30, -4.5, -32], [16, -3, -44], 44],      // 2.2 túnel do propulsor de proa (parado)
-  [rel('s2.2', 2.5), [29, -6, -12], [22, -3.5, 0], 44],        // caixas de mar
-  [rel('s2.2', 3.444), [27, -6, 30], [14, -4, 44], 44],
-  [rel('s2.2', 4.333), [25, -4, 58], [12, -3, 48], 44],          // hélice e leme, mergulhador e ROV
-  [rel('s2.2', 4.833), [24.5, -0.2, 63], [10, 2, 44], 44],       // volta à superfície atrás da popa (fora d'água antes do mergulhador sair de cena)
-  [rel('s4.1', 0.3), [24, 0.6, 67], [8, 4, 44], 44],
+  [rel('s2.4', 2.7), [5.8, 11.6, 38.4], [12.2, 3.7, 33.2], 34],   //     já derivando para vante; segura o convés enquanto o bote prepara o mergulho (fora do quadro)
+  [rel('s2.2', 0.45), [9.4, 1.8, 61.2], [18.2, -0.4, 53.2], 40],    // 2.2 por bombordo e ré do bote: bandeira Alfa, auxiliar e o ROV pendurado no turco
+  [rel('s2.2', 1.0), [10.2, 0.5, 59.6], [18.0, -1.2, 52.4], 42],    //     o ROV desce para a água; a câmera chega à superfície
+  [rel('s2.2', 1.7), [11.0, -0.85, 58.0], [19.6, -1.4, 52.0], 44],  //     mergulha (sentido inverso ao da abertura): bote por baixo, mergulhador no cabo-guia, saia da barreira
+  [rel('s2.2', 2.3), [12.4, -2.2, 55.4], [16.6, -3.0, 48.6], 44],   //     leme e hélice parados, ROV em primeiro plano com os faróis no leme
+  [rel('s2.2', 3.35), [12.9, -2.6, 53.9], [15.8, -3.3, 46.6], 42],  //     mão do mergulhador no bordo de fuga, lanterna e faróis na hélice
+  [rel('s2.2', 4.0), [13.2, -1.0, 54.4], [16.6, 0.3, 51.4], 44],    //     inclina para cima: o mergulhador sobe pelo cabo para a proa do bote
+  [rel('s2.2', 4.8), [13.6, 0.6, 55.2], [17.0, 0.55, 51.6], 44],    //     volta à tona: proa do bote, mergulhador saindo d'água, bandeira
   // Ato 4 · simultaneidade
   [rel('s4.1', 1.2), [-8, 14, 78], [-4, 10, 34], 42],
   [rel('s4.1', 2.7), [-44, 26, 64], [-6, 14, 30], 42],         // 4.1 içamento com área isolada
@@ -543,7 +657,7 @@ function thrustAt(t) {
 function shipAt(t, lines = linesAt(t)) {
   const x = shipX(t);
   let z = BERTH.z, v = 0;
-  if (t < DOCK.approach[1]) { const u = range(t, ...DOCK.approach); z = 150 * (1 - u) ** 2; v = 2 * (1 - u); }   // desacelera até parar no través do berço
+  if (t < DOCK.approach[1]) { const u = range(t, ...DOCK.approach); z = 60 * (1 - u) ** 2; v = 2 * (1 - u); }   // desacelera até parar no través do berço
   else if (t >= UNMOOR[0]) { const d = Math.max(0, t - (UNMOOR[1] - 0.5)); z = -0.6 * d * d; v = Math.min(1, d / 6); }
   const moored = lines.reduce((a, l) => a + l.tension, 0) / lines.length;
   return { x, z, ry: BERTH.ry, moored, v, thrust: thrustAt(t) };
