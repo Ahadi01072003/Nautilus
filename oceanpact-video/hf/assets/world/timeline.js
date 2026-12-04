@@ -164,10 +164,10 @@ export function audioEvents(motionEvents = [], D = null) {
   add(I.ut.scan[0] + (I.ut.scan[1] - I.ut.scan[0]) * I.ut.flaw[0], 'tick', { gain: 0.34, variant: 'ping', src: 'beat', ref: '5.1:eco' });
   add(I.load.fill[0], 'water', { gain: 0.3, dur: I.load.fill[1] - I.load.fill[0], src: 'beat', ref: '5.2:bolsa' });
   add(I.load.hold[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.2:ok' });
-  add(I.gauge.pump[0], 'tick', { gain: 0.26, variant: 'pump', src: 'beat', ref: '5.3:bomba' });
-  add(I.gauge.ok[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.3:ok' });
-  add(I.davit.scan[0], 'hum', { gain: 0.14, dur: I.davit.scan[1] - I.davit.scan[0], variant: 'scan', src: 'beat', ref: '5.4:scan' });
-  add(I.davit.ok[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.4:ok' });
+  I.gauge.strokes.forEach(([a], k) => add(a, 'tick', { gain: 0.26, variant: 'pump', src: 'beat', ref: `5.3:bomba${k + 1}` }));   // uma por bombada (Task 15)
+  add(I.gauge.marks[I.gauge.marks.length - 1], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.3:ok' });              // último ponto da calibração
+  add(I.davit.check[0], 'hum', { gain: 0.14, dur: I.davit.check[1] - I.davit.check[0], variant: 'scan', src: 'beat', ref: '5.4:scan' });   // inspeção do turco
+  add(I.davit.release, 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.4:ok' });                                     // gatos liberam (com destaque)
   // 4) mundo 3D
   const S = new Map(); const st = (t) => { const k = Math.round(t * 50); if (!S.has(k)) S.set(k, stateAt(k / 50)); return S.get(k); };
   for (const [a, b] of windows(t => st(t).wet, rel('under-open'), DURATION)) {       // mergulhos (a abertura já começa debaixo d'água)
