@@ -6,8 +6,11 @@ const { scan } = require('./gradual_scan.cjs');
 const EXC = require('./gradual-exceptions.json');
 const { DURATION } = require('../hf/assets/world/timeline.js');
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
-// equipamentos que andam no filme e precisam ser acompanhados (userData.prop)
-const PROPS = ['navio', 'barco-resposta', 'barreira-ponta', 'retinida-lancante-proa', 'retinida-lancante-popa', 'retinida-espringue-vante', 'saco-lixo', 'plataforma', 'portalo', 'caminhao-tanque'];
+// equipamentos que andam no filme e precisam ser acompanhados (userData.prop) e vistos no quadro do diretor
+const PROPS = ['navio', 'barco-resposta', 'barreira-ponta', 'retinida-lancante-proa', 'retinida-espringue-vante', 'saco-lixo', 'plataforma', 'plataforma-cesto', 'portalo',
+  'caminhao-tanque', 'rov', 'guincho-carga', 'gancho-guindaste', 'modulo-20pes', 'reach-stacker', 'empilhadeira', 'palete'];
+// marcados mesmo quando a câmera do diretor não os enquadra (as retinidas de popa e de través ficam fora do quadro)
+const TAGGED = ['retinida-lancante-proa', 'retinida-traves-proa', 'retinida-espringue-vante', 'retinida-espringue-re', 'retinida-traves-popa', 'retinida-lancante-popa', 'boia-cabo'];
 const show = (v) => `${v.id} ${v.kind} t=${v.t}${v.path ? ` (${v.path})` : ''}${v.d != null ? ` d=${v.d}` : ''}`;
 
 scan({ t0: 0, t1: DURATION, fps: 30, movers: true }).then(r => {
@@ -17,6 +20,8 @@ scan({ t0: 0, t1: DURATION, fps: 30, movers: true }).then(r => {
   ok(!r.movers.length, `todo objeto que anda (> 1 m) é pessoa, equipamento marcado ou efeito (${r.movers.map(m => `${m.path} ${m.d} m`).slice(0, 8).join('; ') || '—'})`);
   const missing = PROPS.filter(p => !(r.tracked[p]?.kind === 'prop' && r.tracked[p].frames > 0));
   ok(!missing.length, `equipamentos acompanhados e vistos no quadro (${missing.join(', ') || 'todos'})`);
+  const untagged = TAGGED.filter(p => r.tracked[p]?.kind !== 'prop');
+  ok(!untagged.length, `retinidas e boia marcadas como equipamento (${untagged.join(', ') || 'todas'})`);
   const V = [...r.pops, ...r.jumps, ...r.scales];
   const match = (e, v) => e.id === v.id && e.kind === v.kind && v.t >= e.t0 - 1e-6 && v.t <= e.t1 + 1e-6;
   const bad = V.filter(v => !EXC.some(e => match(e, v)));

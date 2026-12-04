@@ -3,7 +3,8 @@
 //  • pessoas (userData.actor) e equipamentos móveis (userData.prop, userData.vmax em m/s): visibilidade efetiva, se estão no
 //    quadro, posição e escala — saltos (> vmax·dt) e mudança de escala dentro do quadro são violações. A posição é medida no
 //    referencial do portador (o ancestral marcado mais próximo: o tripulante no navio, o operador na empilhadeira); sem
-//    portador, no mundo;
+//    portador, no mundo. O portador é lido a cada quadro: carga que troca de mãos (cais → gancho → convés) é medida no quadro
+//    da troca com a posição anterior levada ao referencial do portador novo;
 //  • toda malha/linha/ponto do mundo: troca de visibilidade efetiva entre dois quadros sem corte de câmera é candidata a pop;
 //    a candidata vira violação se desenhar o quadro com e sem a troca muda pixels (o que está escondido atrás de algo não conta).
 // Ficam de fora: subárvores com userData.fx (efeito de luz/partícula: faísca, névoa, anel de sonar), userData.reveal (entrada por
@@ -49,7 +50,6 @@ async function scan({ t0 = 0, t1, fps = 30, frames = false, movers = false } = {
         if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !exempt(o)) drawables.push(o);
         if (tagOf(o)) tracked.push(o);
       });
-      const carriers = tracked.map(carrierOf);
       const di = new Map(drawables.map((o, i) => [o, i])), ti = new Map(tracked.map((o, i) => [o, i]));
       const vis = new Uint8Array(drawables.length), prev = new Uint8Array(drawables.length), tvis = new Uint8Array(tracked.length);
       const walk = (o, v) => { v = v && o.visible; const i = di.get(o); if (i !== undefined) vis[i] = v ? 1 : 0; const k = ti.get(o); if (k !== undefined) tvis[k] = v ? 1 : 0; for (const c of o.children) walk(c, v); };
@@ -76,9 +76,9 @@ async function scan({ t0 = 0, t1, fps = 30, frames = false, movers = false } = {
       // ---------- laço ----------
       const N = Math.round((t1 - t0) * fps), dt = 1 / fps;
       const pops = [], jumps = [], scales = [], frameLog = [], seen = {}, perf = { update: 0, rest: 0, flips: 0 };
-      const lastPos = tracked.map(() => new THREE.Vector3()), lastScale = new Float64Array(tracked.length), lastIn = new Uint8Array(tracked.length), lastV = new Uint8Array(tracked.length);
+      const lastPos = tracked.map(() => new THREE.Vector3()), lastW = tracked.map(() => new THREE.Vector3()), lastC = tracked.map(() => null), lastScale = new Float64Array(tracked.length), lastIn = new Uint8Array(tracked.length), lastV = new Uint8Array(tracked.length);
       const local0 = movers ? new Map() : null, moved = movers ? new Map() : null;
-      const ws = new THREE.Vector3(), tp = new THREE.Vector3();   // tp: posição medida (v3 é rascunho de areaOf)
+      const ws = new THREE.Vector3(), tp = new THREE.Vector3(), tw = new THREE.Vector3(), pp = new THREE.Vector3();   // tp: posição medida (v3 é rascunho de areaOf)
       for (let i = 0; i <= N; i++) {
         const t = t0 + i * dt, q0 = performance.now(), s = stateAt(t);
         w.update(s); scene.updateMatrixWorld(true); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -90,17 +90,19 @@ async function scan({ t0 = 0, t1, fps = 30, frames = false, movers = false } = {
         // pessoas e equipamentos
         tracked.forEach((o, k) => {
           const id = o.userData.actor || o.userData.prop, v = tvis[k] === 1;
-          o.getWorldPosition(tp); o.getWorldScale(ws);
-          const inF = v ? areaOf(boxOf(o)) > 0.0005 : false, sc = ws.x;
-          if (carriers[k]) carriers[k].worldToLocal(tp);   // velocidade relativa ao portador
+          o.getWorldPosition(tw); o.getWorldScale(ws); tp.copy(tw);
+          const inF = v ? areaOf(boxOf(o)) > 0.0005 : false, sc = ws.x, car = carrierOf(o);
+          if (car) car.worldToLocal(tp);   // velocidade relativa ao portador
+          // troca de portador: a posição do quadro anterior (mundo) vai para o referencial do portador novo
+          const prevP = car === lastC[k] ? lastPos[k] : (car ? car.worldToLocal(pp.copy(lastW[k])) : pp.copy(lastW[k]));
           if (i > 0 && !cut && v && lastV[k] && (inF || lastIn[k])) {
-            const vmax = o.userData.vmax ?? (o.userData.actor ? 3 : 12), d = tp.distanceTo(lastPos[k]);
+            const vmax = o.userData.vmax ?? (o.userData.actor ? 3 : 12), d = tp.distanceTo(prevP);
             if (d > vmax * dt + 0.02) jumps.push({ id, kind: 'salto', t: r3(t), d: r3(d), vmax });
             if (Math.abs(sc / (lastScale[k] || sc) - 1) > 0.005) scales.push({ id, kind: 'escala', t: r3(t), from: r3(lastScale[k]), to: r3(sc) });
           }
           if (fr) fr.objs[id] = { vis: v, inFrame: inF, pos: tp.toArray().map(r3), scale: r3(sc) };
           (seen[id] ||= { kind: tagOf(o), frames: 0 }).frames += v && inF ? 1 : 0;
-          lastPos[k].copy(tp); lastScale[k] = sc; lastIn[k] = inF ? 1 : 0; lastV[k] = v ? 1 : 0;
+          lastPos[k].copy(tp); lastW[k].copy(tw); lastC[k] = car; lastScale[k] = sc; lastIn[k] = inF ? 1 : 0; lastV[k] = v ? 1 : 0;
         });
         // trocas de visibilidade de qualquer malha
         if (i > 0 && !cut) {
