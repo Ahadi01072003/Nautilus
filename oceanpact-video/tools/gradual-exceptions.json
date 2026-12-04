@@ -1,8 +1,6 @@
 [
   { "id": "navio", "kind": "salto", "t0": 0.78, "t1": 5.12, "owner": "Task 13" },
   { "id": "ceu", "kind": "pop", "t0": 11.41, "t1": 11.46, "owner": "Task 13" },
-  { "id": "navio", "kind": "pop", "t0": 52.21, "t1": 52.26, "owner": "Task 12" },
-  { "id": "plataforma-cesto", "kind": "salto", "t0": 77.91, "t1": 78.52, "owner": "Task 12" },
   { "id": "subaquatico/causticas-fundo", "kind": "pop", "t0": 87.54, "t1": 87.59, "owner": "Task 13" },
   { "id": "ceu", "kind": "pop", "t0": 87.61, "t1": 87.66, "owner": "Task 13" },
   { "id": "rov", "kind": "salto", "t0": 89.31, "t1": 89.36, "owner": "Task 13" },

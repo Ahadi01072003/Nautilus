@@ -101,7 +101,8 @@ export function sparks({ seed = 1, rate = 1, color = 0xff6a1a, origin = [0, 1, 0
 }
 
 // ---------- névoa de tinta: cone de gotículas que se abre e some (pistola airless) ----------
-export function paintMist({ seed = 2, origin = [0, 0, 0], dir = [1, 0, 0], color = 0xdfe7ea, count = 260, length = 1.6, spread = 0.5 } = {}) {
+// fan = [lateral, vertical]: escala do espalhamento nos dois eixos da seção (leque plano da pistola airless: [0.2, 1])
+export function paintMist({ seed = 2, origin = [0, 0, 0], dir = [1, 0, 0], color = 0xdfe7ea, count = 260, length = 1.6, spread = 0.5, fan = [1, 1], alpha = 0.42 } = {}) {
   const R = K.rng(seed), P = [];
   for (let i = 0; i < count; i++) P.push({ phase: R(), life: 0.5 + 0.5 * R(), j: [R() * 2 - 1, R() * 2 - 1], drift: R() });
   const group = fxGroup(), pts = softPoints(count, new THREE.Color(color).multiplyScalar(0.9), { additive: false }); group.add(pts);
@@ -111,9 +112,36 @@ export function paintMist({ seed = 2, origin = [0, 0, 0], dir = [1, 0, 0], color
     const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
     P.forEach((p, i) => {
       const a = fract(t * 2.2 / p.life + p.phase), r = a * spread * length;
-      const q = o.clone().addScaledVector(d, a * length).addScaledVector(s1, p.j[0] * r).addScaledVector(s2, p.j[1] * r).add(new THREE.Vector3(0, -0.15 * a * a * p.drift, 0));
-      pp.set([q.x, q.y, q.z], i * 3); ps[i] = 0.02 + 0.09 * a; pa[i] = u * 0.42 * Math.sin(Math.PI * Math.min(1, a * 1.2));
+      const q = o.clone().addScaledVector(d, a * length).addScaledVector(s1, p.j[0] * r * fan[0]).addScaledVector(s2, p.j[1] * r * fan[1]).add(new THREE.Vector3(0, -0.15 * a * a * p.drift, 0));
+      pp.set([q.x, q.y, q.z], i * 3); ps[i] = (0.02 + 0.09 * a) * Math.min(1, 0.4 + 0.6 * Math.max(fan[0], fan[1])); pa[i] = u * alpha * Math.sin(Math.PI * Math.min(1, a * 1.2));
     });
+    pts.geometry.attributes.position.needsUpdate = pts.geometry.attributes.aSize.needsUpdate = pts.geometry.attributes.aAlpha.needsUpdate = true;
+    group.visible = u > 0.001;
+  };
+  update(0, 0);
+  return wrap({ group, update });
+}
+
+// ---------- poeira do jateamento: nuvens que nascem no ponto de impacto do bico no instante da emissão ----------
+// Sem estado, como a fumaça: a nuvem id nasce em te = id/rate, na posição originAt(te), só se emit(te); depois rola para
+// fora do costado (dir), cai devagar e cresce. Parar o jato para a emissão; as nuvens soltas seguem até sumir.
+export function dust({ seed = 9, originAt = () => [0, 0, 0], emit = () => true, dir = [-1, 0, 0], speed = 1.6, fall = 0.35, rate = 18, life = 2.6,
+  size0 = 0.08, size1 = 0.9, color = 0x8a7f72, alpha = 0.5 } = {}) {
+  const N = Math.ceil(life * rate), group = fxGroup(), pts = softPoints(N * 2, new THREE.Color(color), { additive: false }); group.add(pts);
+  const d = new THREE.Vector3(...dir).normalize();
+  const update = (u, t) => {
+    const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
+    const n0 = Math.floor(t * rate);
+    for (let k = 0; k < N; k++) for (let j = 0; j < 2; j++) {
+      const i = k * 2 + j, id = n0 - k, te = id / rate, age = t - te, h = hash(id * 17.3 + j * 5.1 + seed), h2 = hash(id * 3.7 + j * 11.9 + seed * 2);
+      const on = age >= 0 && age < life && emit(te), o = on ? originAt(te) : [0, -100, 0];
+      const slow = 1 - Math.exp(-age * 2.2), k1 = age / life;
+      const x = o[0] + d.x * speed * slow / 2.2 + (h - 0.5) * 0.5 * slow, z = o[2] + d.z * speed * slow / 2.2 + (h2 - 0.5) * 1.1 * slow;
+      const y = o[1] + (h2 - 0.5) * 0.35 * slow - fall * age * age * 0.5;
+      pp.set([x, y, z], i * 3);
+      ps[i] = (size0 + (size1 - size0) * Math.sqrt(Math.max(0, k1))) * (0.7 + 0.6 * h);
+      pa[i] = on ? alpha * u * Math.pow(1 - k1, 1.4) * K.smooth(age / 0.12) * (0.6 + 0.4 * h2) : 0;
+    }
     pts.geometry.attributes.position.needsUpdate = pts.geometry.attributes.aSize.needsUpdate = pts.geometry.attributes.aAlpha.needsUpdate = true;
     group.visible = u > 0.001;
   };

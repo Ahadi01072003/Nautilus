@@ -1,143 +1,54 @@
-// people.js — pessoas e manutenção externa (Task 8; spec 0:40–0:44 e 1:08–1:17).
+// people.js — pessoas e manutenção externa (Task 8; v2 Task 12, spec §9.6: tudo gradual).
 //   • person({ ppe, seed }) e figure(o) vêm de figure.js (v2, Task 5): figura articulada de ~1,75 m, formas contínuas e
 //     fechadas, tronco por revolução, pernas e braços por IK de duas barras em segmentos rígidos. Cada peça de EPI é uma
-//     malha com nome (capacete, mascara, respirador, cinto, detector...). Aqui ficam os personagens das cenas.
-//   • 1.1 solda no convés de ré, bombordo: soldador ajoelhado com máscara, cordão avançando na chapa nova da borda falsa,
-//     faíscas e luz do arco; vigia de fogo com extintor, manta, etiqueta de PT e zona de trabalho a quente (safety['1.1']).
-//     A cena é sempre real no raio-X (userData.xraySkip): a peça em reparo se destaca no navio translúcido.
-//   • 2.3/2.1 plataforma elevatória de lança no cais: pintor com cinto e talabarte preso ao cesto, pistola airless com névoa
-//     (primer cinza no tratamento, tinta azul na pintura) acompanhando as frentes do costado (s.hullCoat; vessels.js).
-//   • 2.4 convés: piso, base, escada e defensa passam de gastos a recuperados em sequência (varredura com linha neon).
-//   • 6.2 técnico de espaço confinado e vigia de escotilha nas vagas do tanque (interior.js), no lugar dos bonecos do kit.
-//   • mergulhador com capacete comercial e umbilical (a Task 9 posiciona e anima; fica oculto aqui).
-// Coordenadas: as cenas do navio ficam no grupo do navio (x = proa, y = cima, z = boreste); a plataforma fica no mundo.
+//     malha com nome (capacete, mascara, respirador, cinto, detector...).
+//   • 1.1 solda e 2.4 troca de chapa do convés: hotwork.js (soldador e vigia de fogo chegam pelo portaló, montam manta,
+//     extintor e PT; o cordão nasce atrás do arco; o corte avança pelo contorno, o pórtico troca a chapa, esmerilhadeira e
+//     antiderrapante com rolo, pelo pintor do convés).
+//   • 2.3/2.1 costado: painting.js (plataforma elevatória chega e sai andando, pintor embarca, jato/primer/tinta só onde o
+//     leque toca; as camadas do costado são o campo de cobertura no tempo de coat.js, desenhado por vessels.js).
+//   • 6.2 técnico de espaço confinado e vigia de escotilha: pessoas animadas do interior (interior.crew), só indexadas aqui.
+//   • mergulhador com capacete comercial e umbilical (underwater.js posiciona e anima; fica oculto aqui).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as K from './kit.js';
-import * as fx from './fx.js';
-import { SPOTS, BERTH, QUAY, COAT, shipToWorld, toShipLocal, stateAt } from './director.js';
-import { rel, beat } from './timeline.js';
+import { SPOTS, stateAt } from './director.js';
+import { rel } from './timeline.js';
 import { parcelDosReis } from './vessels.js';
 import { interior as interiorModule } from './interior.js';
 import { xray as xrayModule } from './xray.js';
 import { figure, person, MAT, torsoShell } from './figure.js';
 import { hoseAlong } from './parts.js';
+import { painting } from './painting.js';
+import { hotwork, welderPose, fireWatchPose } from './hotwork.js';
 export { person } from './figure.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const YUP = V(0, 1, 0);
-const ACCENT = 0xff6a1a;
 const r3 = (v) => Math.round(v * 1000) / 1000;
-const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // ---------------------------------------------------------------- geometria
-function merge(list) {
-  const norm = list.filter(Boolean).map(g => { let h = g.index ? g.toNonIndexed() : g; if (!h.attributes.normal) h.computeVertexNormals(); if (!h.attributes.uv) h.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(h.attributes.position.count * 2), 2)); ['color', 'uv1', 'uv2'].forEach(a => h.deleteAttribute(a)); return h; });
-  return norm.length ? mergeGeometries(norm, false) : null;
-}
 const qFrom = (d) => new THREE.Quaternion().setFromUnitVectors(YUP, d.clone().normalize());
 function cylAt(r, a, b, seg = 10, open = false, r2 = r) {   // cilindro entre dois pontos
   const d = b.clone().sub(a), L = d.length(), g = new THREE.CylinderGeometry(r2, r, Math.max(0.001, L), seg, 1, open);
   g.applyQuaternion(qFrom(d)); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return g;
 }
-const boxAt = (w, h, d, p, q = null) => { const g = new THREE.BoxGeometry(w, h, d); if (q) g.applyQuaternion(q); g.translate(p.x, p.y, p.z); return g; };
 const tube = (pts, r) => hoseAlong(pts.map(p => p.isVector3 ? p : V(...p)), r, null).geometry;   // mangueira fechada (pontas tampadas)
 function mesh(g, m, name, cast = true) { const o = new THREE.Mesh(g, m); o.name = name; o.castShadow = cast; o.receiveShadow = true; o.userData.noEdges = true; return o; }
-
+// EPI e ferramentas da pessoa: malhas com nome (as ferramentas soltas — userData.loose — contam como equipamento que ela leva)
 const gearOf = (g) => { const s = new Set(); g.traverse(o => { if (o.isMesh && o.name) s.add(o.name); }); return [...s]; };
-
-// ---------------------------------------------------------------- ferramentas
-// extintor de pó (carregado pela alça): origem na alça, corpo pendurado abaixo
-function extinguisher() {
-  const g = new THREE.Group(), red = MAT.red();
-  const body = [[0, -0.55], [0.078, -0.55], [0.085, -0.542], [0.085, -0.115], [0.077, -0.09], [0.055, -0.074], [0.03, -0.069], [0, -0.0675]];
-  g.add(mesh(new THREE.LatheGeometry(body.map(([r, y]) => new THREE.Vector2(r, y)), 20), red, 'extintor'));
-  g.add(mesh(merge([new THREE.CylinderGeometry(0.03, 0.035, 0.07, 12).translate(0, -0.075, 0), new RoundedBoxGeometry(0.03, 0.02, 0.14, 1, 0.006).translate(0, -0.02, 0.03), new RoundedBoxGeometry(0.03, 0.015, 0.12, 1, 0.005).translate(0, 0.005, 0.02).rotateX(-0.25)]), MAT.chrome(), 'extintor'));
-  g.add(mesh(new RoundedBoxGeometry(0.1, 0.12, 0.004, 1, 0.0015).translate(0, -0.3, 0.086), K.mat(0xf2f2f2, { rough: 0.6 }), 'extintor'));   // rótulo
-  return g;
-}
-// pistola airless: origem na empunhadura; +z = cano; bico em (0, 0.06, 0.24)
-function sprayGun() {
-  const g = new THREE.Group();
-  g.add(mesh(merge([new RoundedBoxGeometry(0.03, 0.12, 0.04, 1, 0.008).translate(0, -0.02, 0).rotateX(0.25), new RoundedBoxGeometry(0.035, 0.04, 0.2, 1, 0.008).translate(0, 0.055, 0.07)]), MAT.dark(), 'pistola'));
-  g.add(mesh(merge([new THREE.CylinderGeometry(0.008, 0.008, 0.06, 8).rotateX(Math.PI / 2).translate(0, 0.055, 0.2), new RoundedBoxGeometry(0.045, 0.02, 0.02, 1, 0.005).translate(0, 0.06, 0.235)]), MAT.chrome(), 'pistola'));
-  g.add(mesh(new RoundedBoxGeometry(0.008, 0.05, 0.03, 1, 0.003).translate(0, 0.02, 0.035), MAT.accent(), 'pistola'));   // gatilho
-  const nozzle = new THREE.Group(); nozzle.position.set(0, 0.06, 0.245); g.add(nozzle);
-  return { group: g, nozzle };
-}
-// tocha MIG: origem na empunhadura, +z = bico; ponta em (0, 0, 0.26)
-function torch() {
-  const g = new THREE.Group();
-  g.add(mesh(merge([new THREE.CylinderGeometry(0.018, 0.02, 0.14, 10).rotateX(Math.PI / 2).translate(0, 0, 0.02), cylAt(0.012, V(0, 0, 0.09), V(0, -0.02, 0.2), 8)]), MAT.dark(), 'tocha'));
-  g.add(mesh(cylAt(0.014, V(0, -0.02, 0.2), V(0, -0.03, 0.26), 10, false, 0.009), MAT.chrome(), 'tocha'));
-  return g;
+// caixa do corpo: sem as ferramentas soltas (tocha pendurada no corrimão, extintor no posto, rolo encostado na bandeja)
+function bodyBox(o, box) {
+  box.makeEmpty(); o.updateWorldMatrix(true, true); const tmp = new THREE.Box3();
+  const walk = (n) => {
+    if (n.userData.loose || !n.visible) return;
+    if (n.isMesh && n.geometry) { if (!n.geometry.boundingBox) n.geometry.computeBoundingBox(); box.union(tmp.copy(n.geometry.boundingBox).applyMatrix4(n.matrixWorld)); }
+    n.children.forEach(walk);
+  };
+  walk(o); return box;
 }
 
-// ---------------------------------------------------------------- personagens (montados por pose; as cenas só posicionam)
-// soldador ajoelhado, tocha MIG na mão direita, mão esquerda no joelho; placeTorch(u) leva a ponta pelo cordão (u 0 → 1)
-function welderRig() {
-  const W = figure({ suit: { top: MAT.fr(), bottom: MAT.frPants() }, head: 'welder', gauntlets: true, gear: ['jaqueta-fr'],
-    pelvis: [0, 0.5, -0.06], pitch: 0.5, headPitch: 0.25,
-    ankles: { l: [0.16, 0.12, 0.42], r: [-0.12, 0.17, -0.4] }, knees: { l: [0.05, 1, 0.5], r: [0, -0.3, 1] },
-    foot: { r: { dir: [0, -0.85, -0.5], up: [0, 0, 1] } }, elbows: { l: [0.7, -0.5, -0.3], r: [-0.8, -0.4, -0.2] } });
-  W.group.name = 'soldador'; W.group.userData.actor = 'soldador';
-  const lensM = K.realize(new THREE.MeshStandardMaterial({ color: 0x0c2a1a, roughness: 0.05, metalness: 0.6, emissive: 0xff7a20, emissiveIntensity: 0 }));
-  W.head.add(mesh(new RoundedBoxGeometry(0.1, 0.045, 0.014, 1, 0.005).translate(0, 0.13, 0.152), lensM, 'mascara'));   // visor na máscara (acompanha a cabeça)
-  const tch = torch(); W.group.add(tch);
-  const D = V(0.15, -0.35, 0.92).normalize();      // direção da tocha no referencial da pessoa
-  const tipLocal = (u) => { const x = THREE.MathUtils.lerp(0.05, -0.4, u); return V(x, 0.565 + 0.004, 0.70); };   // ponta (pessoa)
-  const placeTorch = (u) => {
-    const tip = tipLocal(u), grip = tip.clone().addScaledVector(D, -0.26);
-    tch.position.copy(grip); tch.quaternion.setFromUnitVectors(V(0, 0, 1), D);
-    const kl = W.pts.knees.l;
-    W.setHands({ r: grip.clone().addScaledVector(D, -0.05), l: V(kl.x + 0.02, kl.y + 0.12, kl.z + 0.06) });
-    return tip;
-  };
-  placeTorch(0);
-  return { W, lensM, tch, placeTorch };
-}
-// vigia de fogo em pé: extintor na mão esquerda (pela alça), esguicho apontado na direita
-function fireWatchRig() {
-  const F = figure({ helmet: 'white', gear: ['oculos'], pelvis: [0, 0.905, 0], ankles: { l: [0.13, 0.12, 0.08], r: [-0.13, 0.12, -0.05] },
-    elbows: { l: [0.7, -0.3, -0.5], r: [-0.6, -0.5, -0.4] } });
-  F.group.name = 'vigia-de-fogo'; F.group.userData.actor = 'vigia-de-fogo';
-  const ext = extinguisher(); ext.position.set(0.24, 0.84, 0.1); F.group.add(ext);
-  const nz = V(-0.1, 1.02, 0.36);
-  F.group.add(mesh(tube([[0.24, 0.79, 0.15], [0.18, 0.62, 0.25], [0.02, 0.8, 0.34], [nz.x + 0.02, nz.y - 0.02, nz.z + 0.02]], 0.012, 20, 6), MAT.dark(), 'extintor'));
-  F.group.add(mesh(cylAt(0.016, nz.clone().add(V(0, -0.01, 0)), nz.clone().add(V(0.0, -0.06, 0.14)), 8, false, 0.024), MAT.dark(), 'extintor'));
-  F.setHands({ l: V(0.24, 0.9, 0.1), r: nz.clone().add(V(0, 0.02, -0.06)) });
-  return F;
-}
-// pintor: macacão descartável, óculos ampla visão, respirador, cinto paraquedista e talabarte até anchor (referencial dele);
-// pose(w, active): golpes verticais da pistola airless (as mãos e a mangueira seguem a pistola)
-function painterRig(anchor) {
-  const Pn = figure({ suit: { top: MAT.white() }, helmet: 'white', gear: ['oculos', 'respirador', 'cinto'], goggles: true,
-    pelvis: [0, 0.905, -0.02], pitch: 0.08, ankles: { l: [0.13, 0.12, 0.02], r: [-0.14, 0.12, -0.08] }, elbows: { l: [0.6, -0.6, -0.3], r: [-0.8, -0.5, -0.4] } });
-  Pn.group.name = 'pintor'; Pn.group.userData.actor = 'pintor';
-  const dr = Pn.pts.dring;
-  const lanyardPts = [dr, dr.clone().lerp(anchor, 0.35).add(V(0, -0.25, 0)), dr.clone().lerp(anchor, 0.75).add(V(0, -0.12, 0)), anchor];
-  Pn.group.add(mesh(tube(lanyardPts, 0.014, 24, 6), K.mat(0x1f5fa8, { rough: 0.7 }), 'talabarte'));
-  Pn.group.add(mesh(new RoundedBoxGeometry(0.05, 0.11, 0.04, 1, 0.012).translate(...lanyardPts[1].clone().lerp(lanyardPts[2], 0.5).toArray()), MAT.dark(), 'talabarte'));   // absorvedor de energia
-  const lanyard = Math.max(lanyardPts[0].distanceTo(dr), lanyardPts[3].distanceTo(anchor));
-  const gun = sprayGun(); Pn.group.add(gun.group);
-  let hose = null; const hoseM = K.mat(0x22262a, { rough: 0.7 }), q = new THREE.Quaternion();
-  const pose = (w, active) => {
-    const G = V(-0.07, 1.2 + 0.07 * w * active, 0.36), pitch = 0.1 - 0.16 * w * active;
-    gun.group.position.copy(G); gun.group.rotation.set(pitch, 0, 0); q.copy(gun.group.quaternion);
-    Pn.setHands({ r: G.clone().add(V(0, -0.05, -0.055).applyQuaternion(q)), l: G.clone().add(V(0.035, 0.03, 0.1).applyQuaternion(q)) });
-    const hk = (w * active).toFixed(2);   // mangueira refeita só quando a pistola anda
-    if (hose?.userData.key !== hk) {
-      const g0 = G.clone().add(V(0, -0.1, 0.02).applyQuaternion(q));
-      const pts = [g0, g0.clone().add(V(0.05, -0.25, -0.05)), V(0.12, 0.4, -0.15), V(0.2, 0.08, -0.3)];
-      if (hose) { hose.geometry.dispose(); Pn.group.remove(hose); }
-      hose = mesh(tube(pts, 0.012, 20, 6), hoseM, 'mangueira', false); hose.userData.key = hk; Pn.group.add(hose);
-    }
-  };
-  pose(0, 0);
-  return { rig: Pn, gun, lanyard, pose };
-}
-// técnico de espaço confinado: máscara facial inteira, lanterna de capacete, detector no peito, cinto; lança de sucção nas duas mãos
+// ---------------------------------------------------------------- 6.2 personagens da vitrine (técnico e vigia de escotilha)
 function techRig() {
   const T = figure({ helmet: 'white', gear: ['respirador', 'lanterna', 'detector', 'cinto'], fullFace: true,
     pelvis: [0, 0.9, 0.0], pitch: 0.12, headPitch: 0.15, ankles: { l: [0.13, 0.12, 0.1], r: [-0.13, 0.12, -0.08] }, elbows: { l: [0.7, -0.5, -0.3], r: [-0.7, -0.5, -0.3] } });
@@ -161,237 +72,6 @@ function watchRig() {
   radio.add(mesh(cylAt(0.006, V(0.015, 0.05, 0), V(0.015, 0.16, 0), 6), MAT.dark(), 'radio'));
   Wt.setHands({ l: V(0.09, 1.07, 0.29), r: V(-0.11, 1.4, 0.12) });
   return Wt;
-}
-
-// ---------------------------------------------------------------- 1.1 solda
-// cartão da permissão de trabalho (canvas)
-function ptCard() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 384; const x = c.getContext('2d');
-  x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, 512, 384); x.fillStyle = '#ff6a1a'; x.fillRect(0, 0, 512, 92);
-  x.fillStyle = '#ffffff'; x.font = 'bold 34px Montserrat, Arial, sans-serif'; x.fillText('PERMISSÃO DE TRABALHO', 22, 44); x.font = 'bold 28px Montserrat, Arial, sans-serif'; x.fillText('TRABALHO A QUENTE', 22, 80);
-  x.fillStyle = '#16202a'; x.font = '600 24px Montserrat, Arial, sans-serif'; x.fillText('PT Nº 0412  ·  VÁLIDA 08:00–17:00', 22, 130);
-  x.font = '600 26px Montserrat, Arial, sans-serif';
-  ['Vigia de fogo', 'Extintor no local', 'Manta antichama', 'Gás: 0% LIE'].forEach((t, i) => { x.fillStyle = '#1e9e57'; x.fillText('✓', 30, 182 + i * 50); x.fillStyle = '#16202a'; x.fillText(t, 70, 182 + i * 50); });
-  x.strokeStyle = '#16202a'; x.lineWidth = 6; x.strokeRect(3, 3, 506, 378);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-}
-function weldScene(ship, hull) {
-  const g = new THREE.Group(); g.name = 'solda'; g.userData.xraySkip = true; ship.add(g);
-  const DECK = 3.41, [wx] = toShipLocal(BERTH, SPOTS.weld), zIn = -(hull.zs(wx, 4.1) - 0.03);   // face interna da borda falsa
-  const team = new THREE.Group(); g.add(team);
-  // chapa nova na borda falsa (0,95 × 0,55) e cordão na aresta de baixo
-  const plateY = DECK + 0.565, plate = new THREE.Group(); g.add(plate);
-  plate.add(mesh(new THREE.BoxGeometry(0.95, 0.55, 0.014).translate(wx, plateY + 0.275, zIn + 0.009), K.mat(0x9aa2a5, { rough: 0.45, metal: 0.55 }), 'chapa'));
-  // cordão de topo na aresta de baixo da chapa, atravessando a espessura (penetração total: aparece dos dois lados)
-  const seam = [V(wx - 0.05, plateY + 0.004, zIn + 0.009), V(wx + 0.4, plateY + 0.004, zIn + 0.009)];   // destro: a tocha puxa para a direita dele
-  const seamG = new THREE.TubeGeometry(new THREE.LineCurve3(...seam), 40, 0.012, 6, false);
-  const bead = mesh(seamG, K.mat(0x3c3f42, { rough: 0.7, metal: 0.6 }), 'cordao'); plate.add(bead);
-  const hotM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(3.0), toneMapped: false });
-  const hot = mesh(seamG, hotM, 'cordao-quente', false); plate.add(hot);
-  // soldador ajoelhado de frente para a borda falsa (olha para −z do navio)
-  const { W, lensM, tch, placeTorch } = welderRig();
-  W.group.position.set(wx, DECK, zIn + 0.72); W.group.rotation.y = Math.PI; team.add(W.group);
-  // faíscas (sem luz própria: a luz do arco fica sempre na cena, para não recompilar shaders), luz do arco
-  const sp = fx.sparks({ seed: 11, origin: [0, 0, 0], floorY: -(plateY - DECK) - 0.01, count: 170, speed: 3.0, cone: 1.0, dir: [0, 0.35, 1], light: false });
-  g.add(sp.group);
-  const arc = new THREE.PointLight(0xffb070, 0, 9, 2); g.add(arc);
-  // vigia de fogo em pé, de frente para a solda, com o extintor
-  const F = fireWatchRig(); team.add(F.group);
-  const fwPos = V(wx + 1.1, DECK, zIn + 1.75), fwTo = V(wx - 0.15, DECK, zIn + 0.7).sub(fwPos);
-  F.group.position.copy(fwPos); F.group.rotation.y = Math.atan2(fwTo.x, fwTo.z);
-  // manta antichama no convés, máquina de solda e cabos
-  const blanketG = new THREE.PlaneGeometry(1.5, 1.1, 14, 10).rotateX(-Math.PI / 2); { const a = blanketG.attributes.position.array, R = K.rng(9); for (let i = 1; i < a.length; i += 3) a[i] += 0.012 * R(); blanketG.computeVertexNormals(); }
-  const blanket = mesh(blanketG.translate(wx - 0.05, DECK + 0.012, zIn + 0.62), K.mat(0xa59a80, { rough: 0.95 }), 'manta', false); team.add(blanket);
-  team.add(mesh(merge([new THREE.BoxGeometry(0.55, 0.42, 0.32).translate(wx - 1.3, DECK + 0.21, zIn + 1.05)]), K.mat(0x1f5fa8, { rough: 0.45, metal: 0.3 }), 'maquina-de-solda'));
-  team.add(mesh(merge([new THREE.BoxGeometry(0.4, 0.26, 0.01).translate(wx - 1.3, DECK + 0.24, zIn + 0.885), cylAt(0.012, V(wx - 1.5, DECK + 0.45, zIn + 1.05), V(wx - 1.1, DECK + 0.45, zIn + 1.05))]), MAT.dark(), 'maquina-de-solda'));
-  const cableM = MAT.dark(); let cable = null;
-  // etiqueta de PT num cavalete virado para fora (câmera do lado do cais) e zona de trabalho a quente
-  const tagM = K.realize(new THREE.MeshStandardMaterial({ map: ptCard(), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.7 }));
-  tagM.emissiveMap = tagM.map;
-  const tag = new THREE.Group(); tag.position.set(wx + 1.5, DECK, zIn + 0.35); { const c = toShipLocal(BERTH, stateAt(rel('s1.1', 1.5)).cam.pos); tag.rotation.y = Math.atan2(c[0] - tag.position.x, c[2] - tag.position.z); }   // de frente para a câmera do 1.1
-  team.add(tag);
-  tag.add(mesh(new THREE.PlaneGeometry(0.42, 0.315).translate(0, 0.92, 0.012), tagM, 'etiqueta-pt', false));
-  tag.add(mesh(merge([new THREE.BoxGeometry(0.46, 0.355, 0.02).translate(0, 0.92, 0), cylAt(0.015, V(-0.18, 0, -0.12), V(-0.18, 0.8, 0)), cylAt(0.015, V(0.18, 0, -0.12), V(0.18, 0.8, 0)), cylAt(0.015, V(0, 0, 0.14), V(0, 0.8, 0))]), MAT.accent(), 'etiqueta-pt'));
-  const zone = fx.perimeter([[wx - 1.75, zIn + 0.15], [wx + 1.75, zIn + 0.15], [wx + 1.75, zIn + 2.45], [wx - 1.75, zIn + 2.45]], ACCENT, { width: 0.07, y: 0, fill: 0.05 });
-  zone.group.position.y = DECK + 0.015; team.add(zone.group);
-  let last = {};
-  const B11 = [beat('s1.1').t0, beat('s1.1').t1];
-  const inScene = (o) => { for (let p = o; p; p = p.parent) { if (p === g) return true; if (!p.visible) return false; } return false; };   // pendurado na cena de solda e visível
-  function update(s, t) {
-    const safe = s.safety?.['1.1'] || 0, u = s.svc?.['1.1'] || 0, on = safe > 0.001;
-    team.visible = on; plate.visible = on || t >= rel('s2.3', 1.2);
-    const p = K.clamp01(K.range(t, B11[0] + 0.3, B11[1] - 0.3));
-    const tipP = placeTorch(p);
-    // ponta da tocha no navio (para faíscas, luz e cordão): pessoa → navio
-    W.group.updateMatrix(); const toG = (v) => v.clone().applyMatrix4(W.group.matrix);   // pessoa → navio (a equipe fica na origem do grupo)
-    const tipShip = toG(tipP);
-    sp.group.position.copy(tipShip); sp.update(u > 0.02 ? u : 0, t);
-    const flick = 0.55 + 0.45 * hash(Math.floor(t * 24) + 11);
-    arc.position.copy(tipShip).add(V(0, 0.08, 0.2)); arc.intensity = u > 0.02 ? 28 * u * flick : 0;
-    lensM.emissiveIntensity = u > 0.02 ? 1.6 * u * flick : 0;
-    const per = seamG.parameters.radialSegments * 6, n = seamG.parameters.tubularSegments, k = Math.round(p * n);
-    bead.geometry.setDrawRange(0, (t >= B11[1] ? n : k) * per);
-    hot.visible = u > 0.02;
-    hotDraw.start = Math.max(0, k - 3) * per; hotDraw.count = Math.min(3, k) * per;
-    tagM.emissiveIntensity = 0.4 * safe; zone.update(safe, t);
-    // cabo da máquina até a tocha (refeito só quando a tocha anda)
-    if (on) {
-      const key = p.toFixed(3);
-      if (cable?.userData.key !== key) {
-        const rear = toG(tch.position.clone().add(V(0, 0, -0.06).applyQuaternion(tch.quaternion)));
-        const pts = [V(wx - 1.3, DECK + 0.3, zIn + 0.88), V(wx - 0.9, DECK + 0.03, zIn + 0.95), V(wx - 0.3, DECK + 0.03, zIn + 1.2), V(rear.x + 0.15, DECK + 0.25, rear.z + 0.35), rear];
-        if (cable) { cable.geometry.dispose(); team.remove(cable); }
-        cable = mesh(tube(pts, 0.011, 30, 6), cableM, 'cabo-solda', false); cable.userData.key = key; team.add(cable);
-      }
-    }
-    last = { sparks: r3(u > 0.02 ? u : 0), arc: r3(arc.intensity), blanket: blanket.visible && team.visible, tag: r3(inScene(tag) ? safe : 0), zone: r3(inScene(zone.group) ? safe : 0) };
-  }
-  // cordão quente: uma segunda malha com a mesma geometria e janela própria
-  const hotG = new THREE.TubeGeometry(new THREE.LineCurve3(...seam), 40, 0.0135, 6, false); hot.geometry = hotG; const hotDraw = hotG.drawRange;
-  return { group: g, team, plate, welder: W, fireWatch: F, update, status: () => last };
-}
-
-// ---------------------------------------------------------------- 2.3 / 2.1 plataforma elevatória e pintor
-function mewp(ship) {
-  const root = new THREE.Group(); root.name = 'plataforma'; root.userData.prop = 'plataforma'; root.userData.vmax = 3;
-  const X0 = -3.5, yel = K.mat(0xe0a21a, { rough: 0.5, metal: 0.2 }), dk = MAT.dark(), tire = K.mat(0x18191b, { rough: 0.9 }), steel = K.mat(0x8c9196, { rough: 0.4, metal: 0.7 });
-  root.position.set(X0, QUAY.topY, 0);
-  // chassi, rodas, giro e contrapeso (frente do chassi ao longo do cais)
-  root.add(mesh(merge([new RoundedBoxGeometry(1.6, 0.62, 2.5, 2, 0.06).translate(0, 0.56, 0)]), yel, 'chassi'));
-  [[-0.72, -0.9], [0.72, -0.9], [-0.72, 0.9], [0.72, 0.9]].forEach(([x, z]) => { root.add(mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 18).rotateZ(Math.PI / 2).translate(x, 0.36, z), tire, 'roda')); root.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.31, 12).rotateZ(Math.PI / 2).translate(x, 0.36, z), steel, 'roda')); });
-  const turn = new THREE.Group(); turn.position.set(0, 0.87, 0); root.add(turn);
-  turn.add(mesh(merge([new RoundedBoxGeometry(1.35, 0.6, 1.3, 2, 0.05).translate(-0.05, 0.3, 0), new THREE.BoxGeometry(0.5, 0.62, 1.25).translate(-0.6, 0.33, 0)]), yel, 'giro'));
-  turn.add(mesh(merge([new THREE.BoxGeometry(0.02, 0.3, 0.9).translate(-0.86, 0.35, 0), new THREE.BoxGeometry(0.3, 0.22, 0.22).translate(0.45, 0.62, 0)]), dk, 'giro'));
-  const PIV = V(0.35, 0.87 + 0.68, 0);   // pino da lança (referencial da plataforma)
-  // lança telescópica: três seções encaixadas, do pino ao suporte do cesto
-  const secs = [[0.34, 0.38, 2.3], [0.27, 0.31, 2.3], [0.21, 0.25, 2.3]].map(([w, h, L]) => { const m = mesh(new THREE.BoxGeometry(w, h, L).translate(0, 0, L / 2), yel, 'lanca'); root.add(m); return m; });
-  const cyl = mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5), steel, 'lanca'); root.add(cyl);
-  // cesto: piso 0,8 × 1,8, corrimão a 1,1 m, travessa intermediária, rodapé, caixa de comando e ponto de ancoragem
-  const basket = new THREE.Group(); basket.name = 'cesto'; basket.userData.prop = 'plataforma-cesto'; basket.userData.vmax = 1.5; root.add(basket);
-  const rail = K.mat(0xe0a21a, { rough: 0.45, metal: 0.3 });
-  const posts = [[0, -0.9], [0, 0.9], [0.8, -0.9], [0.8, 0.9], [0.8, 0], [0, 0]];
-  basket.add(mesh(new THREE.BoxGeometry(0.8, 0.05, 1.8).translate(0.4, 0.025, 0), K.mat(0x3a3f44, { rough: 0.8, metal: 0.4 }), 'cesto'));
-  basket.add(mesh(merge([...posts.map(([x, z]) => new THREE.CylinderGeometry(0.022, 0.022, 1.1, 8).translate(x, 0.6, z)),
-    ...[0.6, 1.12].flatMap(y => [cylAt(0.022, V(0, y, -0.9), V(0.8, y, -0.9)), cylAt(0.022, V(0, y, 0.9), V(0.8, y, 0.9)), cylAt(0.022, V(0, y, -0.9), V(0, y, 0.9)), cylAt(0.022, V(0.8, y, -0.9), V(0.8, y, 0.9))]),
-    new THREE.BoxGeometry(0.8, 0.15, 0.01).translate(0.4, 0.125, -0.9), new THREE.BoxGeometry(0.8, 0.15, 0.01).translate(0.4, 0.125, 0.9), new THREE.BoxGeometry(0.01, 0.15, 1.8).translate(0, 0.125, 0), new THREE.BoxGeometry(0.01, 0.15, 1.8).translate(0.8, 0.125, 0)]), rail, 'cesto'));
-  basket.add(mesh(merge([new RoundedBoxGeometry(0.32, 0.26, 0.14, 1, 0.02).translate(0.8, 1.0, 0.55)]), dk, 'comando'));
-  basket.add(mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06).translate(0.83, 1.05, 0.48), K.realize(new THREE.MeshStandardMaterial({ color: 0xd22020, emissive: 0x500000 })), 'comando'));   // botão de emergência
-  basket.add(mesh(merge([new THREE.BoxGeometry(0.4, 0.3, 0.12).translate(-0.06, 0.28, 0), new THREE.BoxGeometry(0.12, 0.6, 0.16).translate(-0.15, 0.3, 0)]), yel, 'suporte'));
-  const ANCHOR = V(0.07, 0.16, -0.3);
-  basket.add(mesh(new THREE.TorusGeometry(0.04, 0.01, 6, 14).rotateY(Math.PI / 2).translate(ANCHOR.x, ANCHOR.y, ANCHOR.z), MAT.chrome(), 'ancoragem'));
-  // pintor em pé no cesto, de frente para o costado (+x); talabarte até o ponto de ancoragem do cesto
-  const pm = new THREE.Matrix4().compose(V(0.38, 0.05, 0.15), new THREE.Quaternion().setFromAxisAngle(YUP, Math.PI / 2), V(1, 1, 1));
-  const PR = painterRig(ANCHOR.clone().applyMatrix4(pm.clone().invert())), Pn = PR.rig, gun = PR.gun, lanyard = PR.lanyard;
-  Pn.group.position.set(0.38, 0.05, 0.15); Pn.group.rotation.y = Math.PI / 2; basket.add(Pn.group);
-  const mists = { primer: fx.paintMist({ seed: 21, origin: [0, 0, 0], dir: [0, 0, 1], color: 0xb9c1c4, count: 280, length: 0.62, spread: 0.45 }),
-                  tinta: fx.paintMist({ seed: 22, origin: [0, 0, 0], dir: [0, 0, 1], color: 0x2a6f9a, count: 280, length: 0.62, spread: 0.45 }) };
-  Object.values(mists).forEach(m => gun.nozzle.add(m.group));
-  const basketLx = (t) => {
-    const T = COAT.treat, P = COAT.paint;
-    if (t < T.slow[0]) return T.x[0];
-    if (t < T.slow[1]) return K.lerp(T.x[0], T.x[1], K.range(t, ...T.slow));
-    if (t < P.slow[0]) return K.lerp(T.x[1], P.x[0], K.smooth(K.range(t, T.slow[1], P.slow[0])));
-    if (t < P.slow[1]) return K.lerp(P.x[0], P.x[1], K.range(t, ...P.slow));
-    return P.x[1];
-  };
-  const raiseAt = (t) => K.smooth(K.range(t, rel('s6.4', 2.6), rel('s2.3', 0.8))) * (1 - K.smooth(K.range(t, rel('s2.4'), rel('s2.4', 1))));
-  let last = {};
-  const tmp = V(), dir = V();
-  function update(s, t) {
-    const lx = basketLx(t), r = raiseAt(t), rs = K.smooth(r);
-    const [, , zc] = shipToWorld(lx, 0, 0);   // berço (a plataforma trabalha com o navio atracado)
-    root.position.z = zc;
-    // cesto: recolhido junto ao chassi → trabalhando (piso a 6,2 m, frente a 0,7 m do costado)
-    const rearX = K.lerp(2.75, 3.45, rs), floorY = K.lerp(0.95, 6.2 - QUAY.topY, rs);   // recolhido: lança deitada sobre o chassi
-    basket.position.set(rearX, floorY, 0);
-    const R = V(rearX - 0.12, floorY + 0.28, 0), d = R.clone().sub(PIV), L = d.length(), a = Math.atan2(d.y, d.x);
-    secs.forEach((m, i) => { m.position.copy(PIV); m.rotation.set(0, Math.PI / 2, 0); m.rotateX(-a); m.position.addScaledVector(d.clone().normalize(), i === 0 ? 0 : (L - 2.3) * i / 2); });
-    const cv = V(d.x / L * 1.1 - 0.25, d.y / L * 1.1 + 0.3, 0);   // cilindro de elevação: do giro até 1,1 m da lança
-    cyl.position.copy(PIV).add(V(0.25, -0.3, 0)); cyl.rotation.set(0, Math.PI / 2, 0); cyl.rotateX(-Math.atan2(cv.y, cv.x)); cyl.scale.set(1, 1, cv.length());
-    // pistola: golpes verticais enquanto pinta; as mãos seguem a pistola
-    const spray = { primer: (s.svc?.['2.3'] || 0) * K.smooth(K.range(t, COAT.treat.slow[0], COAT.treat.slow[0] + 0.25)) * (1 - K.smooth(K.range(t, COAT.treat.slow[1] - 0.2, COAT.treat.slow[1]))),
-                    tinta: (s.svc?.['2.1'] || 0) * K.smooth(K.range(t, COAT.paint.slow[0], COAT.paint.slow[0] + 0.25)) * (1 - K.smooth(K.range(t, COAT.paint.slow[1] - 0.2, COAT.paint.slow[1]))) };
-    const active = Math.max(spray.primer, spray.tinta), w = Math.sin(t * 4.8);
-    PR.pose(w, active);
-    mists.primer.update(spray.primer > 0.02 ? spray.primer : 0, t); mists.tinta.update(spray.tinta > 0.02 ? spray.tinta : 0, t);
-    // onde o jato toca o costado (coordenadas locais do navio)
-    root.updateMatrixWorld(true);
-    gun.nozzle.getWorldPosition(tmp); dir.set(0, 0, 1).applyQuaternion(gun.nozzle.getWorldQuaternion(new THREE.Quaternion()));
-    const hullX = shipToWorld(lx, tmp.y, -ship.userData.hull.zs(lx, Math.max(1.3, tmp.y)))[0], k = (hullX - tmp.x) / Math.max(1e-3, dir.x);
-    const hit = tmp.clone().addScaledVector(dir, k), hl = toShipLocal(s.ship || BERTH, hit.toArray());
-    const mist = spray.primer > 0.02 ? spray.primer : spray.tinta > 0.02 ? spray.tinta : 0;
-    last = { basketLx: r3(lx), floorY: r3(floorY + QUAY.topY), raise: r3(r), mist: r3(mist), mistColor: spray.primer > 0.02 ? 'primer' : spray.tinta > 0.02 ? 'tinta' : null,
-      lanyard: r3(lanyard), nozzleHit: [r3(hl[0]), r3(hl[1])] };
-  }
-  return { group: root, painter: Pn, basket, update, status: () => last };
-}
-
-// 2.4: a etiqueta acompanha a peça em recuperação (piso → base → escada), deslizando entre elas
-const DECK_ITEMS = [[rel('s2.4', 1.1), [-36, 3.45, -2]], [rel('s2.4', 1.9), [-32, 3.85, 2]], [Infinity, [-22.05, 5.3, 5.2]]];
-function deckAnchor(s) {
-  let p = DECK_ITEMS[0][1];
-  for (let i = 1; i < DECK_ITEMS.length; i++) { const u = K.smooth(K.range(s.t, DECK_ITEMS[i - 1][0] - 0.1, DECK_ITEMS[i - 1][0] + 0.15)); p = p.map((v, k) => K.lerp(v, DECK_ITEMS[i][1][k], u)); }
-  return shipToWorld(...p);
-}
-// ---------------------------------------------------------------- 2.4 convés: peças gastas → recuperadas
-function deckScene(ship, hull) {
-  const g = new THREE.Group(); g.name = 'conves-2.4'; ship.add(g);
-  const DECK = 3.41, items = [];
-  const neon = new THREE.MeshBasicMaterial({ color: new THREE.Color(K.BRAND.neon).multiplyScalar(2.6), transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
-  // item: center/size do volume (navio), eixo da varredura, janela de tempo, malhas gasta e nova
-  const item = (id, axis, t0, t1, box, worn, fresh) => {
-    const planes = { worn: new THREE.Plane(), fresh: new THREE.Plane() };
-    const wg = new THREE.Group(), fg = new THREE.Group(); wg.name = id + '-gasto'; fg.name = id + '-novo'; g.add(wg, fg);
-    worn.forEach(([geo, m]) => { const mm = m.clone(); mm.onBeforeCompile = m.onBeforeCompile; mm.customProgramCacheKey = m.customProgramCacheKey; mm.clippingPlanes = [K.PLANES.real, planes.worn]; wg.add(mesh(geo, mm, id)); });
-    fresh.forEach(([geo, m]) => { const mm = m.clone(); mm.onBeforeCompile = m.onBeforeCompile; mm.customProgramCacheKey = m.customProgramCacheKey; mm.clippingPlanes = [K.PLANES.real, planes.fresh]; const o = mesh(geo, mm, id); o.userData.noXrayTwin = true; fg.add(o); });
-    const n = V(...axis).normalize(), c = V(...box.c), e = Math.abs(V(...box.s).dot(n)) / 2 + 0.05;
-    // lâmina de luz na frente da varredura, do tamanho do corte da peça
-    const i0 = [0, 1, 2].find(i => Math.abs(n.getComponent(i)) > 0.5), i1 = (i0 + 1) % 3, i2 = (i0 + 2) % 3, ax = (i) => V().setComponent(i, 1);
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), neon);   // base (a1, a2, n) destra: plano perpendicular ao eixo da varredura
-    sheet.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax(i1), ax(i2), ax(i0))); sheet.scale.set(box.s[i1] + 0.12, box.s[i2] + 0.12, 1);
-    sheet.renderOrder = 4; sheet.visible = false; sheet.userData.noEdges = true; sheet.userData.fx = true; g.add(sheet);
-    items.push({ id, n, c, e, t0, t1, planes, wg, fg, sheet, k: 0 });
-  };
-  const rustT = (c) => K.mat(c, { tri: 'painted', triScale: 2.2, aS: 0.95, nS: 1.5, rough: 0.95, metal: 0.25 });
-  // piso: chapa do convés 3 × 2 m (gasta e amassada → nova com faixa amarela)
-  { const c = [-36, DECK + 0.007, -2], wG = new THREE.PlaneGeometry(3, 2, 12, 8).rotateX(-Math.PI / 2); { const a = wG.attributes.position.array, R = K.rng(31); for (let i = 1; i < a.length; i += 3) a[i] += -0.012 * R(); wG.computeVertexNormals(); }
-    item('piso', [1, 0, 0], rel('s2.4', 0.4), rel('s2.4', 1.0), { c, s: [3, 0.04, 2] },
-      [[wG.translate(...c), rustT(0x7b5338)], [boxAt(3.04, 0.01, 0.04, V(c[0], c[1] + 0.003, c[2] - 1.0)), rustT(0x4a3324)], [boxAt(3.04, 0.01, 0.04, V(c[0], c[1] + 0.003, c[2] + 1.0)), rustT(0x4a3324)]],
-      [[boxAt(3, 0.012, 2, V(c[0], c[1] + 0.003, c[2])), K.mat(0x5b6763, { tri: 'painted', triScale: 6, aS: 0.12, nS: 0.08, rough: 0.6 })],
-       [merge([boxAt(3, 0.014, 0.1, V(c[0], c[1] + 0.006, c[2] - 0.95)), boxAt(3, 0.014, 0.1, V(c[0], c[1] + 0.006, c[2] + 0.95))]), MAT.helmetYellow()]]); }
-  // base: fundação de equipamento (berço do guincho) 1,6 × 0,45 × 1,2 com flange e parafusos
-  { const c = [-32, DECK + 0.23, 2], fb = (dy = 0) => merge([boxAt(1.6, 0.06, 1.2, V(c[0], DECK + 0.03, c[2])), boxAt(1.5, 0.34, 0.06, V(c[0], DECK + 0.23, c[2] - 0.55)), boxAt(1.5, 0.34, 0.06, V(c[0], DECK + 0.23, c[2] + 0.55)), boxAt(0.06, 0.34, 1.1, V(c[0] - 0.72, DECK + 0.23, c[2])), boxAt(0.06, 0.34, 1.1, V(c[0] + 0.72, DECK + 0.23, c[2])), boxAt(1.6, 0.04, 1.2, V(c[0], DECK + 0.42 + dy, c[2]))]);
-    const bolts = (miss) => merge([-0.6, -0.2, 0.2, 0.6].flatMap((x, i) => [-0.5, 0.5].filter((_, j) => !(miss && (i + j) % 3 === 0)).map(z => cylAt(0.028, V(c[0] + x, DECK + 0.44, c[2] + z), V(c[0] + x, DECK + 0.49, c[2] + z), 6))));
-    item('base', [0, 1, 0], rel('s2.4', 1.2), rel('s2.4', 1.8), { c, s: [1.6, 0.5, 1.2] },
-      [[fb(-0.015), rustT(0x6f4a33)], [bolts(true), rustT(0x3e2a1d)]],
-      [[fb(), K.mat(0x2f5f86, { tri: 'painted', triScale: 5, aS: 0.12, nS: 0.08, rough: 0.5, metal: 0.25 })], [bolts(false), MAT.chrome()]]); }
-  // escada vertical de acesso ao guindaste (no pedestal, face de ré), 3,7 m, com degraus a cada 0,3 m
-  { const x = -20.5 - 1.35 - 0.2, z = 5.2, y0 = DECK, y1 = 7.15, c = [x, (y0 + y1) / 2, z];
-    const ladder = (bent) => merge([cylAt(0.025, V(x, y0, z - 0.22), V(x, y1, z - 0.22), 8), cylAt(0.025, V(x, y0, z + 0.22), V(x, y1, z + 0.22), 8),
-      ...Array.from({ length: 12 }, (_, i) => y0 + 0.3 + i * 0.3).filter((_, i) => !(bent && i === 7)).map((y, i) => bent && i === 4 ? cylAt(0.016, V(x, y, z - 0.22), V(x - 0.08, y - 0.06, z + 0.22), 6) : cylAt(0.016, V(x, y, z - 0.22), V(x, y, z + 0.22), 6)),
-      ...[0, 1].map(i => cylAt(0.02, V(x, y0 + 0.02, z + (i ? 0.22 : -0.22)), V(x + 0.18, y0 + 0.02, z + (i ? 0.22 : -0.22)), 6))]);
-    item('escada', [0, 1, 0], rel('s2.4', 2.0), rel('s2.4', 2.6), { c, s: [0.12, y1 - y0, 0.5] }, [[ladder(true), rustT(0x7a5236)]], [[ladder(false), MAT.helmetYellow()]]); }
-  // defensa de borracha (perfil D) no costado de bombordo, 6 m, na altura do convés principal
-  { const x0 = -27, x1 = -21, y = 3.45, zO = -(hull.zs(-24, y)), c = [(x0 + x1) / 2, y, zO - 0.1];
-    const prof = (gaps) => merge((gaps ? [[x0, -25.4], [-24.6, -23.3], [-22.7, x1]] : [[x0, x1]]).map(([a, b]) => new THREE.CylinderGeometry(0.17, 0.17, b - a, 12, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).translate((a + b) / 2, y, zO - 0.01)));
-    item('defensa', [1, 0, 0], rel('s2.4', 2.05), rel('s2.4', 2.65), { c, s: [x1 - x0, 0.34, 0.2] }, [[prof(true), K.mat(0x5a5d5f, { rough: 1 })]], [[prof(false), K.mat(0x111214, { rough: 0.85 })]]); }
-  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Pv = new THREE.Vector3(), ONE = V(1, 1, 1);
-  const nn = V();
-  function update(s, t) {
-    const sh = s.ship || { x: 12, z: 0, ry: Math.PI / 2 }, kb = s.bob || { roll: 0, pitch: 0, heave: 0 };
-    E.set(kb.roll, sh.ry, kb.pitch, 'YXZ'); Q.setFromEuler(E); Pv.set(sh.x, kb.heave, sh.z); M4.compose(Pv, Q, ONE);
-    for (const it of items) {
-      const k = K.clamp01(K.range(t, it.t0, it.t1)); it.k = k;
-      const f = it.n.dot(it.c) + K.lerp(-it.e, it.e, K.smooth(k));
-      // novo onde n·p ≤ f; gasto onde n·p ≥ f (planos do navio → mundo)
-      it.planes.fresh.normal.copy(nn.copy(it.n).negate()); it.planes.fresh.constant = f; it.planes.fresh.applyMatrix4(M4);
-      it.planes.worn.normal.copy(it.n); it.planes.worn.constant = -f; it.planes.worn.applyMatrix4(M4);
-      it.wg.visible = k < 1; it.fg.visible = k > 0;
-      it.sheet.visible = k > 0 && k < 1; it.sheet.position.copy(it.c).addScaledVector(it.n, f - it.n.dot(it.c));
-    }
-  }
-  const status = () => Object.fromEntries(items.map(i => [i.id, r3(i.k)]));
-  return { group: g, items, update, status };
 }
 
 // ---------------------------------------------------------------- 6.2 tanque: técnico e vigia de escotilha
@@ -454,41 +134,40 @@ export function tenderRig() {
 // ---------------------------------------------------------------- módulo
 export function people(tex = {}, { ship = null, interior = null } = {}) {
   const group = new THREE.Group(); group.name = 'pessoas';
-  const hull = ship?.userData?.hull || { zs: () => 9.5, top: () => 4.9, boot: 1.25 };
-  const weld = ship ? weldScene(ship, hull) : null;
-  const deck = ship ? deckScene(ship, hull) : null;
-  const lift = mewp(ship || { userData: { hull } }); group.add(lift.group);
+  const paint = ship ? painting(ship) : null; if (paint) group.add(paint.group);
+  const hot = ship ? hotwork(ship) : null; if (hot) group.add(hot.group);
   const crew = interior?.crew ? { tech: interior.crew.tankTech, watch: interior.crew.hatchWatch } : null;
   const dv = diverModel(); group.add(dv.group);
-  const at = { welder: weld?.welder.group, fireWatch: weld?.fireWatch.group, painter: lift.painter.group, tankTech: crew?.tech.group, hatchWatch: crew?.watch.group, diver: dv.group };
-  const rigs = { welder: weld?.welder, fireWatch: weld?.fireWatch, painter: lift.painter, tankTech: crew?.tech.rig, hatchWatch: crew?.watch.rig, diver: dv.person };
+  const at = { welder: hot?.at.welder, fireWatch: hot?.at.fireWatch, deckPainter: hot?.at.deckPainter, painter: paint?.painter, tankTech: crew?.tech.group, hatchWatch: crew?.watch.group, diver: dv.group };
+  const rigs = { welder: hot?.rigs.welder, fireWatch: hot?.rigs.fireWatch, deckPainter: hot?.rigs.deckPainter, painter: paint?.rig, tankTech: crew?.tech.rig, hatchWatch: crew?.watch.rig, diver: dv.person };
   let lastS = stateAt(0);
-  function update(s) {
-    lastS = s; const t = s.t;
-    weld?.update(s, t); lift.update(s, t); deck?.update(s, t);
-  }
+  function update(s) { lastS = s; paint?.update(s); hot?.update(s); }
   const bb = new THREE.Box3(), wp = V(), wd = V();
   const visibleNow = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   function obstacles() {
     const out = {};
-    const add = (id, o) => { if (!o || !visibleNow(o)) return; o.updateWorldMatrix(true, true); bb.setFromObject(o); if (!bb.isEmpty()) out[id] = [bb.min.toArray().map(r3), bb.max.toArray().map(r3)]; };
-    Object.entries(at).forEach(([k, o]) => add(k, o));
-    add('chassi', lift.group.children.find(o => o.name === 'chassi')); lift.group.children.filter(o => o.name === 'lanca').forEach((o, i) => add('lanca' + i, o)); add('cesto', lift.basket);
-    if (weld) { add('maquina', weld.team.children.find(o => o.name === 'maquina-de-solda')); add('chapa', weld.plate); }
-    deck?.items.forEach(i => { add(i.id, i.fg.visible ? i.fg : i.wg); });
+    const add = (id, o, body = false) => {
+      if (!o || !visibleNow(o)) return; o.updateWorldMatrix(true, true);
+      if (body) bodyBox(o, bb); else bb.setFromObject(o);
+      if (!bb.isEmpty()) out[id] = [bb.min.toArray().map(r3), bb.max.toArray().map(r3)];
+    };
+    Object.entries(at).forEach(([k, o]) => add(k, o, true));
+    Object.entries(paint?.obstacles || {}).forEach(([k, o]) => add(k, o));
+    Object.entries(hot?.obstacles || {}).forEach(([k, o]) => add(k, o));
     return out;
   }
   function status() {
     const A = {};
     for (const [k, o] of Object.entries(at)) {
       if (!o) continue; o.updateWorldMatrix(true, true); o.getWorldPosition(wp); o.getWorldDirection(wd);
-      bb.setFromObject(o);
+      bodyBox(o, bb);
       A[k] = { pos: wp.toArray().map(r3), facing: [r3(wd.x), r3(wd.z)], height: r3(bb.max.y - bb.min.y), gear: gearOf(o), visible: visibleNow(o), grip: rigs[k] ? r3(rigs[k].grip) : null };
     }
-    return { at: A, weld: weld?.status() || {}, mewp: lift.status(), deck: deck?.status() || {}, obstacles: obstacles() };
+    const ps = paint?.status() || {}, hs = hot?.status() || {};
+    return { at: A, weld: hs.weld || {}, plate: hs.plate || {}, grinder: hs.grinder ?? 0, nonslip: hs.nonslip ?? 0, platform: ps, mist: ps.mist ?? 0, dust: ps.dust ?? 0, obstacles: obstacles() };
   }
   update(lastS);
-  return { group, update, status, at, rigs, anchors: { '1.1': SPOTS.weld, '2.3': SPOTS.coat, '2.1': SPOTS.paint, '2.4': deckAnchor } };
+  return { group, update, status, at, rigs, anchors: { '1.1': SPOTS.weld, '2.3': SPOTS.coat, '2.1': SPOTS.paint, '2.4': SPOTS.deckRepair } };
 }
 
 // ---------------------------------------------------------------- sonda (tools/test_people.cjs, model_shot)
@@ -520,15 +199,15 @@ export function peopleDemo(tex = {}) {
   return { group, update, status, set, people: P };
 }
 
-// ---------------------------------------------------------------- vitrine (model_shot): os seis personagens lado a lado, de frente para +z
+// ---------------------------------------------------------------- vitrine (model_shot): os personagens lado a lado, de frente para +z
 export function peopleLineup() {
   const group = new THREE.Group();
-  group.add(mesh(new THREE.BoxGeometry(9, 0.04, 5).translate(0.4, -0.02, -0.4), K.mat(0x6d7275, { rough: 0.85 }), 'piso', false));
+  group.add(mesh(new RoundedBoxGeometry(9, 0.04, 5, 2, 0.01).translate(0.4, -0.02, -0.4), K.mat(0x6d7275, { rough: 0.85 }), 'piso', false));
   const row = (o, x, z = 0) => { o.position.set(x, 0, z); group.add(o); return o; };
-  const w = welderRig(); w.placeTorch(0.5); row(w.W.group, -3.2, -0.3);
-  group.add(mesh(new THREE.BoxGeometry(0.7, 0.55, 0.014).translate(-3.2 + 0.15, 0.565 + 0.275, -0.3 + 0.715), K.mat(0x9aa2a5, { rough: 0.45, metal: 0.55 }), 'chapa'));
-  row(fireWatchRig().group, -1.9);
-  const p = painterRig(V(0.15, -0.6, -0.4)); p.pose(0.6, 1); row(p.rig.group, -0.6);
+  row(welderPose().group, -3.2, -0.3);
+  group.add(mesh(new RoundedBoxGeometry(0.7, 0.55, 0.014, 1, 0.003).translate(-3.2 + 0.15, 0.565 + 0.275, -0.3 + 0.715), K.mat(0x9aa2a5, { rough: 0.45, metal: 0.55 }), 'chapa'));
+  row(fireWatchPose().group, -1.9);
+  const pn = person({ ppe: 'paint', seed: 7, actor: 'pintor' }); pn.pose('reach', 1); row(pn.group, -0.6);
   row(techRig().T.group, 0.7);
   row(watchRig().group, 2.0);
   const d = diverModel(); d.group.visible = true; d.person.group.position.set(0, 0.35, -0.9); row(d.group, 3.6, 0);

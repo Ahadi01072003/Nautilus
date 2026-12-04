@@ -2000,30 +2000,21 @@
       "ref": "1.4"
     },
     {
+      "t": 66.04,
+      "kind": "whoosh",
+      "gain": 0.161,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
+    },
+    {
       "t": 66.2,
       "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "6.1"
-    },
-    {
-      "t": 66.24,
-      "kind": "whoosh",
-      "gain": 0.348,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
-    },
-    {
-      "t": 69,
-      "kind": "whoosh",
-      "gain": 0.4,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
     },
     {
       "t": 69.2,
@@ -2036,7 +2027,7 @@
     {
       "t": 72.08,
       "kind": "whoosh",
-      "gain": 0.162,
+      "gain": 0.155,
       "dur": 0.8,
       "variant": "cam",
       "src": "3d",
@@ -2051,9 +2042,9 @@
       "ref": "6.3"
     },
     {
-      "t": 75.04,
+      "t": 75,
       "kind": "whoosh",
-      "gain": 0.131,
+      "gain": 0.132,
       "dur": 0.8,
       "variant": "cam",
       "src": "3d",
@@ -2079,7 +2070,7 @@
     {
       "t": 78.12,
       "kind": "whoosh",
-      "gain": 0.222,
+      "gain": 0.234,
       "dur": 0.8,
       "variant": "cam",
       "src": "3d",
@@ -2110,7 +2101,7 @@
       "ref": "guindaste"
     },
     {
-      "t": 84.04,
+      "t": 84,
       "kind": "whoosh",
       "gain": 0.4,
       "dur": 0.8,
@@ -2127,15 +2118,6 @@
       "ref": "2.4"
     },
     {
-      "t": 86.52,
-      "kind": "whoosh",
-      "gain": 0.234,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
-    },
-    {
       "t": 87.2,
       "kind": "tick",
       "gain": 0.36,
@@ -2146,7 +2128,7 @@
     {
       "t": 87.24,
       "kind": "whoosh",
-      "gain": 0.264,
+      "gain": 0.258,
       "dur": 0.8,
       "variant": "cam",
       "src": "3d",

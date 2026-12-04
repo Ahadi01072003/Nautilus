@@ -1,8 +1,8 @@
 // node tools/test_people.cjs — pessoas e manutenção externa (people.js + camada do costado em vessels.js):
-//   1.1 soldador ajoelhado com máscara e faíscas, vigia de fogo ao lado com extintor, manta, etiqueta de PT e zona de trabalho a quente;
-//   2.3/2.1 pintor numa plataforma elevatória (cesto a ≥ 2,5 m do cais), talabarte preso ao cesto, névoa cinza (primer) e azul (tinta)
-//       sempre na frente do costado; ferrugem → primer → pintura só acima da linha d'água, nos dois bordos;
-//   2.4 convés: piso, base, escada e defensa recuperados em sequência; técnico e vigia do tanque nas vagas do interior (6.2);
+//   1.1 equipe chega andando, monta manta, extintor, etiqueta de PT e vigia; só então o arco (cordão cresce atrás da tocha e esfria);
+//   2.3/2.1 plataforma elevatória chega rodando, sapatas, pintor embarca no chão e prende o talabarte; jato → primer → tinta num painel
+//       pelo campo de cobertura no tempo (coat.js), névoa só nas passadas; resto do casco pintado fora de quadro; só acima da linha d'água;
+//   2.4 convés: corte pelo contorno, chapa trocada, esmerilhadeira depois e antiderrapante com rolo; técnico e vigia do tanque (6.2);
 //   mergulhador (Task 9) pronto e oculto; EPI completo e proporções humanas; câmera nunca dentro das pessoas e equipamentos.
 // Sonda: peopleDemo(tex) monta o Parcel no berço + interior + pessoas + raio-X.
 // v2 (Task 5) — pessoa articulada: person({ ppe, seed }) com altura 1,70–1,85 m, corpo de formas contínuas (malhas fechadas,
@@ -75,7 +75,9 @@ function personChecks() {
   });
 }
 
-const T = [0, rel('s3.4', 3), rel('section', 1.5), rel('s1.1', 1.5), rel('s1.2', 1), rel('s6.2', 1.5), rel('s6.2', 3.1), rel('s2.3', 0.7), rel('s2.3', 1.5), rel('s2.3', 2.8), rel('s2.1', 1.5), rel('s2.4', 0.05), rel('s2.4', 0.3), rel('s2.4', 1.1), rel('s2.4', 1.9), rel('s2.4', 2.8), rel('s2.2', 1.667), rel('dossier', 0.7)];
+const T = [0, rel('s3.4', 3), rel('section', 1.5), rel('s1.1', -1.5), rel('s1.1', 0.6), rel('s1.1', 1.0), rel('s1.1', 1.5), rel('s1.1', 2.5), rel('s1.1', 2.9), rel('s1.2', 1),
+  rel('s6.2', 1.5), rel('s6.2', 3.1), rel('s6.4', -0.5), rel('s6.4', 1.7), rel('s2.3', 0.7), rel('s2.3', 1.5), rel('s2.3', 2.1), rel('s2.3', 2.8), rel('s2.1', 0.5), rel('s2.1', 1.5), rel('s2.1', 2.5),
+  rel('s2.4', 0.6), rel('s2.4', 1.2), rel('s2.4', 1.7), rel('s2.4', 2.3), rel('s2.4', 2.9), rel('s2.2', 1.667), rel('dossier', 0.7)];
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'people.js', 'peopleDemo', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 400000 }); }
 catch (e) { log = (e.stdout || '') + (e.stderr || ''); }
@@ -103,37 +105,51 @@ ok(tall.every(([, h]) => h >= 1.7 && h <= 1.95) && at(rel('s1.1', 1.5), 'welder'
 const grips = NAMES.filter(k => k !== 'diver').map(k => [k, at(rel('s1.1', 1.5), k).grip]);
 ok(grips.every(([, v]) => typeof v === 'number' && v <= 0.04), `mãos nas ferramentas (${grips.map(([k, v]) => `${k} ${v}`).join(', ')})`);
 
-// 1.1 trabalho a quente
+// 1.1 trabalho a quente (spec §9.6): a equipe chega andando, monta manta, extintor, etiqueta de PT e vigia; o arco só com os quatro
 const W = (t) => g(t).weld || {};
-ok(W(rel('s1.1', 1.5)).sparks > 0.5 && W(rel('s1.1', 1.5)).arc > 0, `1.1: faíscas e luz do arco no beat (${W(rel('s1.1', 1.5)).sparks}, ${W(rel('s1.1', 1.5)).arc})`);
-ok([rel('s3.4', 3), rel('section', 1.5), rel('s1.2', 1)].every(t => W(t).sparks === 0 && W(t).arc === 0), 'sem faíscas fora do beat');
-ok(at(rel('s1.1', 1.5), 'welder').visible && at(rel('s1.1', 1.5), 'fireWatch').visible && !at(rel('s3.4', 3), 'welder').visible && !at(rel('s6.2', 1.5), 'fireWatch').visible, 'equipe de solda só durante o trabalho a quente');
+const W11 = [rel('s1.1', -1.5), rel('s1.1', 0.6), rel('s1.1', 1.0), rel('s1.1', 1.5), rel('s1.1', 2.5), rel('s1.1', 2.9)];
+ok(W(rel('s1.1', 1.5)).sparks > 0.5 && W(rel('s1.1', 1.5)).arc > 0 && W(rel('s1.1', 2.5)).arc > 0, `1.1: faíscas e luz do arco no beat (${W(rel('s1.1', 1.5)).sparks}, ${W(rel('s1.1', 1.5)).arc})`);
+ok([rel('s3.4', 3), rel('section', 1.5), rel('s1.1', -1.5), rel('s1.1', 0.6), rel('s1.2', 1)].every(t => W(t).sparks === 0 && W(t).arc === 0), 'sem faíscas fora da solda (nem na chegada, nem na montagem)');
+const four = (w) => w.lookout === true && w.blanket === true && w.extinguisher === true && w.ptTag === true;
+ok(W11.every(t => !(W(t).arc > 0) || four(W(t))) && four(W(rel('s1.1', 1.5))), `arco só com vigia, manta, extintor e etiqueta de PT (${W11.map(t => `${t}: arco ${W(t).arc} vigia ${W(t).lookout} manta ${W(t).blanket} extintor ${W(t).extinguisher} PT ${W(t).ptTag}`).join(' | ')})`);
+ok(!W(rel('s1.1', -1.5)).blanket && !W(rel('s1.1', -1.5)).ptTag && !W(rel('s1.1', 0.6)).lookout, `manta e PT montadas na hora, vigia em posição só depois (${JSON.stringify(W(rel('s1.1', 0.6)))})`);
+ok(at(rel('s1.1', -1.5), 'welder').visible && at(rel('s1.1', -1.5), 'fireWatch').visible && at(rel('s3.4', 3), 'welder').visible, 'equipe de solda sempre presente (chega andando, nada aparece do nada)');
+// o soldador traz a manta no ombro e a estende antes de pegar a tocha: a chegada é medida desde o portaló (rel('s3.4', 3))
+const wPath = W11.map(t => at(t, 'welder').pos), wFar = at(rel('s3.4', 3), 'welder').pos, wd0 = Math.hypot(wFar[0] - wPath[3][0], wFar[2] - wPath[3][2]);
+ok(wd0 > 3, `soldador chega andando ao posto (${wd0.toFixed(2)} m entre o portaló e o arco)`);
 const fw = at(rel('s1.1', 1.5), 'fireWatch'), wd = at(rel('s1.1', 1.5), 'welder'), dx = wd.pos?.[0] - fw.pos?.[0], dz = wd.pos?.[2] - fw.pos?.[2], dl = Math.hypot(dx, dz);
 ok(dl >= 0.8 && dl <= 2.5 && (fw.facing?.[0] * dx + fw.facing?.[1] * dz) / dl > 0.6, `vigia de fogo ao lado do soldador e olhando para ele (${dl?.toFixed?.(2)} m)`);
-ok(W(rel('s1.1', 1.5)).blanket && W(rel('s1.1', 1.5)).tag > 0.5 && W(rel('s1.1', 1.5)).zone > 0.5 && W(rel('s3.4', 3)).tag === 0 && W(rel('s3.4', 3)).zone === 0, `manta, etiqueta de PT e zona de trabalho a quente com safety['1.1'] (${W(rel('s1.1', 1.5)).tag}, ${W(rel('s1.1', 1.5)).zone})`);
+ok(W(rel('s1.1', 1.5)).tag > 0.5 && W(rel('s1.1', 1.5)).zone > 0.5 && W(rel('s3.4', 3)).zone === 0, `etiqueta de PT e zona de trabalho a quente com safety['1.1'] (${W(rel('s1.1', 1.5)).tag}, ${W(rel('s1.1', 1.5)).zone})`);
+const bead = W11.map(t => W(t).bead);
+ok(bead.every((v, i) => i === 0 || v >= bead[i - 1] - 1e-9) && bead[2] === 0 && bead[4] > bead[3] && bead[5] > 0.95, `cordão cresce só durante o arco (${bead})`);
 
-// 2.3 / 2.1 plataforma e pintor
-const P = (t) => g(t).mewp || {}, C = (t) => g(t).coat || {};
-ok(Math.abs(P(rel('s2.3', 1.5)).basketLx - C(rel('s2.3', 1.5)).treat) < 0.6 && P(rel('s2.3', 1.5)).mist > 0.5 && P(rel('s2.3', 1.5)).mistColor === 'primer', `2.3: cesto na frente do tratamento, névoa de primer (${P(rel('s2.3', 1.5)).basketLx} × ${C(rel('s2.3', 1.5)).treat})`);
-ok(Math.abs(P(rel('s2.1', 1.5)).basketLx - C(rel('s2.1', 1.5)).paint) < 0.6 && P(rel('s2.1', 1.5)).mist > 0.5 && P(rel('s2.1', 1.5)).mistColor === 'tinta', `2.1: cesto na frente da pintura, névoa azul (${P(rel('s2.1', 1.5)).basketLx} × ${C(rel('s2.1', 1.5)).paint})`);
-ok([0, rel('s3.4', 3), rel('s2.3', 2.8), rel('s2.4', 1.1), rel('s2.2', 1.667)].every(t => P(t).mist === 0), 'sem névoa fora dos trechos de pintura');
-ok(P(rel('s2.3', 1.5)).floorY >= 5.0 && P(rel('s2.1', 1.5)).floorY >= 5.0 && P(rel('s3.4', 3)).raise === 0 && P(rel('s2.2', 1.667)).raise === 0, `acesso em altura: cesto a ≥ 2,5 m do cais trabalhando, lança recolhida fora (${P(rel('s2.3', 1.5)).floorY}, ${P(rel('s2.1', 1.5)).floorY})`);
-ok(typeof P(rel('s2.1', 1.5)).lanyard === 'number' && P(rel('s2.1', 1.5)).lanyard < 0.05, `linha de vida: talabarte do cinto preso ao ponto de ancoragem do cesto (${P(rel('s2.1', 1.5)).lanyard})`);
-const nozzle = P(rel('s2.1', 1.5)).nozzleHit;
-ok(Array.isArray(nozzle) && Math.abs(nozzle[0] - C(rel('s2.1', 1.5)).paint) < 0.8 && nozzle[1] > 1.25, `jato atinge o costado na frente da pintura, acima da linha d'água (${nozzle})`);
+// 2.3 / 2.1 plataforma, pintor e costado (cobertura no tempo, coat.js)
+const P = (t) => g(t).platform || {}, C = (t) => g(t).coat || {};
+const S23 = [rel('s6.4', -0.5), rel('s6.4', 1.7), rel('s2.3', 0.7), rel('s2.3', 1.5), rel('s2.3', 2.1), rel('s2.3', 2.8), rel('s2.1', 0.5), rel('s2.1', 1.5), rel('s2.1', 2.5), rel('s2.4', 0.6)];
+const tr = S23.map(t => C(t).treat), pa = S23.map(t => C(t).paint);
+ok(tr.every((v, i) => typeof v === 'number' && (i === 0 || v >= tr[i - 1] - 1e-9)) && pa.every((v, i) => typeof v === 'number' && (i === 0 || v >= pa[i - 1] - 1e-9)) && tr[0] === 0 && tr[5] > 0.6 && pa[5] === 0 && pa[8] > 0.6,
+  `frentes do tratamento e da pintura monotônicas (treat ${tr}; paint ${pa})`);
+ok(g(rel('s2.3', 0.7)).dust > 0 && P(rel('s2.3', 0.7)).tool === 'jato', `2.3: jateamento com poeira (${g(rel('s2.3', 0.7)).dust}, ${P(rel('s2.3', 0.7)).tool})`);
+ok(P(rel('s2.3', 2.1)).mist > 0.3 && P(rel('s2.3', 2.1)).mistColor === 'primer' && g(rel('s2.3', 2.1)).dust >= 0, `2.3: primer com névoa cinza (${P(rel('s2.3', 2.1)).mist}, ${P(rel('s2.3', 2.1)).mistColor})`);
+ok([rel('s2.1', 0.5), rel('s2.1', 1.5)].every(t => g(t).mist > 0.3 && P(t).mistColor === 'tinta' && P(t).lifeline === true), `2.1: plataforma com linha de vida presa e névoa de tinta (${[rel('s2.1', 0.5), rel('s2.1', 1.5)].map(t => `${g(t).mist} ${P(t).mistColor} ${P(t).lifeline}`)})`);
+ok([0, rel('s3.4', 3), rel('s2.3', 1.5), rel('s2.1', 2.5), rel('s2.4', 1.2), rel('s2.2', 1.667)].every(t => !(g(t).mist > 0)), 'sem névoa fora das passadas (viradas, troca de ferramenta, descida)');
+const hitErr = [rel('s2.3', 0.7), rel('s2.3', 2.1), rel('s2.1', 0.5), rel('s2.1', 1.5)].map(t => P(t).nozzleErr);
+ok(hitErr.every(e => typeof e === 'number' && e < 0.1), `o jato da ferramenta na mão atinge o costado no ponto do campo de cobertura (erro ${hitErr} m)`);
+ok(P(rel('s2.3', 0.7)).floorY >= 4.4 && P(rel('s2.1', 1.5)).floorY >= 4.4 && P(rel('s6.4', -0.5)).raise === 0 && P(rel('s2.2', 1.667)).raise === 0, `acesso em altura: cesto ≥ 1,9 m acima do cais trabalhando, no chão fora (${P(rel('s2.3', 0.7)).floorY}, ${P(rel('s2.1', 1.5)).floorY})`);
+ok(P(rel('s6.4', 1.7)).aboard === true && P(rel('s6.4', 1.7)).raise === 0 && P(rel('s2.3', 0.7)).clipped === true && typeof P(rel('s2.1', 1.5)).lanyard === 'number' && P(rel('s2.1', 1.5)).lanyard < 0.05,
+  `pintor embarca no chão e sobe com o talabarte preso ao ponto de ancoragem (${P(rel('s6.4', 1.7)).aboard}, ${P(rel('s2.1', 1.5)).lanyard})`);
+ok(at(rel('s6.4', -0.5), 'painter').visible && !P(rel('s6.4', -0.5)).aboard && P(rel('s2.4', 1.2)).aboard === false, 'pintor anda até o cesto e sai dele depois (sempre presente)');
+ok(C(rel('s3.4', 3)).sides === 2 && C(rel('s3.4', 3)).minY >= 1.25 - 1e-3 && C(rel('s2.2', 1.667)).paint === 1, `camadas nos dois bordos, só acima da linha d'água (bota em 1,25 m; mínimo ${C(rel('s3.4', 3)).minY}); casco todo pintado depois`);
+ok(C(rel('s3.4', 3)).streaksCoat === true, 'escorridos de ferrugem do casco somem onde o costado é jateado (mesmo campo de cobertura)');
 
-// costado: ferrugem → primer → pintura, só acima da linha d'água, nos dois bordos
-ok(C(rel('s3.4', 3)).rust && !C(rel('s3.4', 3)).primer && C(rel('s2.3', 1.5)).rust && C(rel('s2.3', 1.5)).primer && C(rel('s2.3', 1.5)).treatLine, 'ferrugem antes; no 2.3 ferrugem à frente e primer atrás da linha do tratamento');
-ok(!C(rel('s2.1', 1.5)).rust && C(rel('s2.1', 1.5)).primer && C(rel('s2.1', 1.5)).paintLine && !C(rel('s2.4', 1.1)).rust && !C(rel('s2.4', 1.1)).primer && !C(rel('s2.4', 1.1)).treatLine && !C(rel('s2.4', 1.1)).paintLine, 'no 2.1 primer à frente da linha da pintura; depois do 2.1 só a pintura nova');
-ok(C(rel('s3.4', 3)).sides === 2 && C(rel('s3.4', 3)).minY >= 1.25 - 1e-3, `camadas nos dois bordos e só acima da linha d'água (bota em 1,25 m; mínimo ${C(rel('s3.4', 3)).minY})`);
-ok(C(rel('s3.4', 3)).streaksClipped === true, 'escorridos de ferrugem do casco somem com a ferrugem');
-
-// 2.4 convés em três planos
-const D = (t) => g(t).deck || {};
-const near = (v, x) => typeof v === 'number' && Math.abs(v - x) < 0.02;
-ok(['piso', 'base', 'escada', 'defensa'].every(k => near(D(rel('s3.4', 3))[k], 0) && near(D(rel('s2.2', 1.667))[k], 1)), 'peças do convés gastas antes e recuperadas depois do 2.4');
-ok(near(D(rel('s2.4', 0.3)).piso, 0) && near(D(rel('s2.4', 1.1)).piso, 1) && near(D(rel('s2.4', 1.1)).base, 0) && near(D(rel('s2.4', 1.9)).base, 1) && near(D(rel('s2.4', 1.9)).escada, 0) && near(D(rel('s2.4', 2.8)).escada, 1) && near(D(rel('s2.4', 1.9)).defensa, 0) && near(D(rel('s2.4', 2.8)).defensa, 1),
-  `piso, base, escada e defensa recuperados em sequência (${[rel('s2.4', 0.3), rel('s2.4', 1.1), rel('s2.4', 1.9), rel('s2.4', 2.8)].map(t => JSON.stringify(D(t))).join(' ')})`);
+// 2.4 convés: corte pelo contorno, chapa trocada, esmerilhamento e antiderrapante com rolo
+const PL = (t) => g(t).plate || {};
+const S24 = [rel('s2.4', 0.6), rel('s2.4', 1.2), rel('s2.4', 1.7), rel('s2.4', 2.3), rel('s2.4', 2.9)];
+const cut = S24.map(t => PL(t).cut), rep = S24.map(t => PL(t).replaced), gr = S24.map(t => g(t).grinder ?? -1), ns = S24.map(t => g(t).nonslip ?? -1);
+ok(cut[0] > 0.5 && cut[0] < 1 && cut[1] === 1 && PL(rel('s3.4', 3)).cut === 0, `corte avança pelo contorno (${cut}; antes ${PL(rel('s3.4', 3)).cut})`);
+ok(rep[0] === 0 && rep[1] === 0 && rep[3] === 1 && rep[4] === 1 && PL(rel('s3.4', 3)).replaced === 0, `chapa trocada 0 → 1 no beat (${rep})`);
+ok(gr[0] === 0 && gr[1] === 0 && gr[3] > 0 && S24.every((t, i) => !(gr[i] > 0) || rep[i] === 1), `esmerilhadeira com faíscas só depois da chapa nova (${gr})`);
+ok(ns[0] === 0 && ns[3] >= 0 && ns[4] > 0.3 && ns[4] >= ns[3], `antiderrapante entra com rolo no fim (${ns})`);
 
 // 6.2 tanque e mergulhador
 // v2 (Task 11): técnico e vigia são animados; as vagas são os postos da coreografia, ocupados ao fim da descida (rel(s6.2, 3,1))

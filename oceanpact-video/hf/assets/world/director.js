@@ -142,8 +142,8 @@ export const SPOTS = {
   weld: [3.6, SHIP.deckY, 40.5],                                      // 1.1 convés de ré, bombordo
   engine: [12, 1.4, 28], panel: [10, 1.5, 14], hpu: [10, 1, 9],       // 1.2, 1.3, 1.4 (interior, raio-X; piso de corte em y local 0,4)
   firePump: [12, 1.0, 3], tank: [10, 1.8, -8], hvac: [10, 12, -22], bridge: [10, 20, -38],   // 6.1–6.4
-  coat: [1.44, 4.5, -13], paint: [1.44, 7.0, -17.5],                  // 2.3, 2.1 costado de bombordo, trecho enquadrado das frentes (COAT)
-  deckRepair: [10, SHIP.deckY, 34],                                   // 2.4
+  coat: [1.44, 5.7, -19], paint: [1.44, 5.7, -19.2],                  // 2.3, 2.1 costado de bombordo: painel do pintor na plataforma (coat.js)
+  deckRepair: [10, SHIP.deckY, 36],                                   // 2.4 chapa trocada no convés de ré (hotwork.js)
   bowThruster: [15.03, -2.4, -38.75], seaChest: [21.5, -1.75, 0.1], propeller: [15.4, -3.5, 45],   // 2.2: túneis, caixas de mar e hélice de boreste
   ndt: shipToWorld(...NDT_AT.crack), utScreen: shipToWorld(...NDT_AT.screen), loadTest: shipToWorld(...NDT_AT.cell),   // 5.1–5.4
   gauge: shipToWorld(...NDT_AT.gauge), davit: shipToWorld(...NDT_AT.davit),
@@ -402,13 +402,13 @@ const CAM = [
   [rel('s6.3', 2.6), [6.8, 14.6, -23.0], [9.3, 13.5, -22.0], 40],
   [rel('s6.4', 0.35), [6.4, 20.9, -36.0], [9.7, 20.1, -38.1], 40], // 6.4 automação: operador, tecla e tela…
   [rel('s6.4', 2.6), [-22, 34, -16], [10, 8, -12], 42],        // …e o sinal acendendo a rede inteira de sensores
-  [rel('s2.3', 0.6), [-12, 6.0, -2], [1.4, 4.6, -12], 40],     // 2.3 anticorrosivo no costado (plataforma e frente do tratamento)
-  [rel('s2.3', 2.6), [-10, 6.0, -6], [1.4, 4.8, -14.5], 40],
-  [rel('s2.1', 0.6), [-2.6, 7.9, -13.0], [1.4, 7.0, -16.5], 34], // 2.1 pintura (macro da névoa, por cima do ombro do pintor)
-  [rel('s2.1', 2.6), [-2.2, 8.1, -17.0], [1.4, 7.0, -20.2], 34],
-  [rel('s2.4', 0.4), [1, 10, 42], [10, 3.4, 36], 40],          // 2.4 convés: piso → base → escada e defensa (desliza para vante)
-  [rel('s2.4', 1.2), [4, 10, 38], [14, 3.6, 32], 40],
-  [rel('s2.4', 2), [1, 13, 31], [13, 4.5, 23], 40],
+  [rel('s2.3', 0.6), [-2.4, 6.4, -15.2], [1.8, 5.4, -19.0], 38],  // 2.3 jato e primer no painel do pintor (plataforma no quadro)
+  [rel('s2.3', 2.6), [-1.8, 6.3, -15.9], [1.9, 5.6, -19.1], 36],
+  [rel('s2.1', 0.4), [-0.6, 6.6, -17.0], [1.4, 5.7, -19.2], 34],  // 2.1 pintura: por cima do ombro do pintor, leque e película molhada
+  [rel('s2.1', 2.6), [-1.0, 6.8, -16.6], [1.2, 5.3, -19.2], 36],
+  [rel('s2.4', 0.4), [4.2, 13.2, 40.2], [11.6, 3.5, 36.2], 34],         // 2.4 convés: fim do corte → pórtico troca a chapa → pontos,
+  [rel('s2.4', 1.4), [4.8, 12.4, 39.6], [11.6, 3.5, 36.0], 32],    //     esmerilhadeira e antiderrapante com rolo (alto, por cima da carga de convés)
+  [rel('s2.4', 1.9), [5.8, 11.6, 38.4], [12.2, 3.7, 33.2], 34],   //     já derivando para vante, rumo ao contorno por ré do 2.2
   [rel('s2.2'), [34, 7, 20], [20, 0, 4], 42],             // contorna por ré até boreste
   [rel('s2.2', 0.389), [33.6, 0.6, 2], [26, -1, -24], 44],       // mergulha devagar pela linha d'água
   [rel('s2.2', 0.833), [33, -0.6, -14], [26, -3, -32], 44],
@@ -673,22 +673,6 @@ function flowsAt(t) {
   return { diesel: off(FLOW_START.diesel), water: Math.max(off(FLOW_START.water), clx), power: Math.max(off(rel('s3.4', 0.2)), clx), waste: Math.max(off(rel('s3.3', 0.2)), clx) };
 }
 
-// ---------- costado (2.3 e 2.1): frentes em x local do navio (popa −49 → proa +44) ----------
-// ferrugem onde x > treat; primer onde paint < x < treat; pintura nova onde x < paint. Cada frente cruza o navio rápido fora do
-// enquadramento e anda devagar (no passo do pintor na plataforma) no trecho que a câmera mostra.
-const easeOut = u => 1 - (1 - clamp01(u)) ** 2, easeIn = u => clamp01(u) ** 2;
-export const COAT = { treat: { fast0: [rel('s2.3', 0.5), rel('s2.3', 1)], slow: [rel('s2.3', 1), rel('s2.3', 2.6)], fast1: [rel('s2.3', 2.6), rel('s2.1')], x: [12, 15] },
-                      paint: { fast0: [rel('s2.1'), rel('s2.1', 0.6)], slow: [rel('s2.1', 0.6), rel('s2.1', 2.6)], fast1: [rel('s2.1', 2.6), rel('s2.4')], x: [15.5, 19.5] }, hull: [-50, 50] };
-function frontAt(t, F) {
-  const [h0, h1] = COAT.hull;
-  if (t < F.fast0[0]) return -1e4;
-  if (t < F.fast0[1]) return lerp(h0, F.x[0], easeOut(range(t, ...F.fast0)));
-  if (t < F.slow[1]) return lerp(F.x[0], F.x[1], range(t, ...F.slow));
-  if (t < F.fast1[1]) return lerp(F.x[1], h1, easeIn(range(t, ...F.fast1)));
-  return 1e4;
-}
-export const hullCoatAt = (t) => ({ treat: frontAt(t, COAT.treat), paint: frontAt(t, COAT.paint) });
-
 // ---------- 5.1–5.4 inspeções e ensaios (ndt.js) ----------
 export const INSPECT = {
   at: NDT_AT,
@@ -748,7 +732,6 @@ export function stateAt(t) {
     // para a proa (o plano recua) e fora disso o corte fica longe (o navio pode sair do berço sem ser cortado)
     hullCut: t < SW[0] ? 1e4 : t <= SW[1] ? sweepX : xray > 0.0005 ? lerp(SECTION.bow, SECTION.stern, xray) : 1e4,
     light, dusk: light.dusk, dawn: light.dawn,
-    hullCoat: hullCoatAt(t),
     flows, svc, safety, thrusters, inspect: inspectAt(t),
     climax: win(t, rel('climax'), rel('climax', 1.14), rel('climax', 7.98), rel('s5.1', 0.28)),
     seals: win(t, rel('dossier'), rel('dossier', 0.42), rel('dossier', 3.22), rel('undock', 0.57)), sign: smooth(range(t, rel('sign'), rel('sign', 0.88))),

@@ -56,7 +56,7 @@ const trapU = (u, a) => {
 // segmentos: walk (anda pelo caminho, passo de 0,8 m por ciclo), move (desloca sem ciclo de passo: subir degrau, agachar),
 // stand (parada, virando para `face`), frame (troca de referencial num instante, mesma posição no cais)
 const POSE1 = new Set(['kneel', 'reach', 'carry', 'point', 'crouch', 'bend', 'pedal', 'seated', 'lean']);
-class Script {
+export class Script {
   constructor(id, frame, pos, ry, extra = {}) { this.id = id; this.segs = []; this.cur = { frame, pos, ry, pose: 'idle' }; this.extra = extra; }
   _push(seg) { seg.from = { ...this.cur }; this.segs.push(seg); return this; }
   walk(t0, t1, pts, o = {}) {
