@@ -103,12 +103,12 @@ export const TRANSITIONS = [
 export const CUTS = TRANSITIONS.map(x => x.cut);
 
 // Áreas da tela reservadas aos títulos HyperFrames ({ id, t0, t1, rect: [x0, y0, x1, y1] } em px de 1920×1080): quem as
-// mede e grava em timeline.json › reserved é tools/make_overlays.py; as etiquetas 3D (hud.js) desviam delas.
+// mede e grava em timeline.json › reserved é tools/make_overlays.py (frases e capítulos); os cartões (hud.js) desviam delas.
 
 // ---- Áudio (tools/make_audio.py, via timeline.json › events e › audioEnv) ----
 // Um evento por som: { t, kind, gain, dur?, variant?, pan?, src, ref }. t é o ponto de sincronia (a batida, o pico do
 // whoosh — ou o início, na varredura 'scan' —, o fim do riser, o início de um som contínuo). Fontes: 'motion' (uma por animação dos títulos, motionEvents de
-// tools/make_overlays.py), 'hud' (um tique por etiqueta 3D que entra), 'beat' (roteiro: risers antes das revelações,
+// tools/make_overlays.py), 'hud' (um tique por cartão de serviço que entra), 'beat' (roteiro: risers antes das revelações,
 // impacto do clímax, varreduras, ensaios do ato 5) e '3d' (mundo: água, solda, guindaste, mergulho, cabos, câmera).
 // O diretor entra como parâmetro D (timeline.js não importa o diretor: ele é que importa a timeline).
 export const SFX_KINDS = ['whoosh', 'tick', 'riser', 'impact', 'stamp', 'hum', 'bubbles', 'weld', 'crane', 'water', 'clank', 'splash', 'underwater_in', 'underwater_out'];
@@ -131,6 +131,12 @@ export const MOTION_SFX = {
   pillar: { kind: 'tick', gain: 0.38, variant: 'pillar' },
   curtain: { kind: 'whoosh', gain: 0.36, dur: 0.9, variant: 'long' },
   logo: { kind: 'impact', gain: 0.55, variant: 'soft' },
+  // v2 Motion I (Task 17, spec v2 §6.6): cartão = ar curto (o tique de vidro é o 'hud' da entrada); recuo do cartão; ping do
+  // anel de sonar; uma palavra do marcador de capítulo (provisórios até a Task 20 trazer o ping com cauda)
+  card: { kind: 'whoosh', gain: 0.22, dur: 0.4, variant: 'air' },
+  'card-out': { kind: 'whoosh', gain: 0.1, dur: 0.45, variant: 'soft' },
+  sonar: { kind: 'tick', gain: 0.26, variant: 'ping' },
+  chapter: { kind: 'tick', gain: 0.16, variant: 'word' },
 };
 // [fim (revelação), duração]: corte de seção, impacto do clímax, Maré, dossiê e cartela
 const RISERS = [[rel('section', 0.15), 1.4], [rel('climax', 0.38), 1.9], [rel('tide', 0.55), 0.6], [rel('dossier'), 1.2], [rel('sign'), 1.0]];
@@ -148,7 +154,8 @@ export function audioEvents(motionEvents = [], D = null) {
   const add = (t, kind, o = {}) => { const e = { t: +(+t).toFixed(3), kind, gain: 0.5, ...o }; if (e.dur !== undefined) e.dur = +(+e.dur).toFixed(3); ev.push(e); };
   // 1) uma por animação de motion
   for (const m of motionEvents) { const s = MOTION_SFX[m.kind]; if (s) add(m.t, s.kind, { ...s, src: 'motion', ref: `${m.kind}:${m.id}` }); }
-  // 2) um tique por etiqueta 3D, quando o ponto acende (hud.js: entrada em t0 + 0,2 s)
+  // 2) o tique de vidro de cada cartão de serviço, em t0 + 0,2 s (hud.js › CARD_TIMES; o 5.3 e o 5.4 entram 0,15 s depois, logo
+  //    após o corte do Eclipse — a Task 20 alinha o tique)
   for (const b of SERVICES) add(b.t0 + 0.2, 'tick', { gain: 0.36, variant: 'hud', src: 'hud', ref: b.code });
   // 3) roteiro
   for (const [t, dur] of RISERS) add(t, 'riser', { gain: 0.42, dur, src: 'beat', ref: `riser@${t}` });
@@ -164,10 +171,10 @@ export function audioEvents(motionEvents = [], D = null) {
   add(I.ut.scan[0] + (I.ut.scan[1] - I.ut.scan[0]) * I.ut.flaw[0], 'tick', { gain: 0.34, variant: 'ping', src: 'beat', ref: '5.1:eco' });
   add(I.load.fill[0], 'water', { gain: 0.3, dur: I.load.fill[1] - I.load.fill[0], src: 'beat', ref: '5.2:bolsa' });
   add(I.load.hold[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.2:ok' });
-  add(I.gauge.pump[0], 'tick', { gain: 0.26, variant: 'pump', src: 'beat', ref: '5.3:bomba' });
-  add(I.gauge.ok[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.3:ok' });
-  add(I.davit.scan[0], 'hum', { gain: 0.14, dur: I.davit.scan[1] - I.davit.scan[0], variant: 'scan', src: 'beat', ref: '5.4:scan' });
-  add(I.davit.ok[0], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.4:ok' });
+  I.gauge.strokes.forEach(([a], k) => add(a, 'tick', { gain: 0.26, variant: 'pump', src: 'beat', ref: `5.3:bomba${k + 1}` }));   // uma por bombada (Task 15)
+  add(I.gauge.marks[I.gauge.marks.length - 1], 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.3:ok' });              // último ponto da calibração
+  add(I.davit.check[0], 'hum', { gain: 0.14, dur: I.davit.check[1] - I.davit.check[0], variant: 'scan', src: 'beat', ref: '5.4:scan' });   // inspeção do turco
+  add(I.davit.release, 'tick', { gain: 0.3, variant: 'ok', src: 'beat', ref: '5.4:ok' });                                     // gatos liberam (com destaque)
   // 4) mundo 3D
   const S = new Map(); const st = (t) => { const k = Math.round(t * 50); if (!S.has(k)) S.set(k, stateAt(k / 50)); return S.get(k); };
   for (const [a, b] of windows(t => st(t).wet, rel('under-open'), DURATION)) {       // mergulhos (a abertura já começa debaixo d'água)

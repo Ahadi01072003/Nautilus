@@ -4,20 +4,20 @@
 #   • hf/index.html — raiz com a duração de timeline.json (v2: 145 s): a camada 3D (assets/world.mp4), uma composição por
 #     momento e a trilha (assets/audio/trilha.wav, tools/make_audio.py);
 #   • hf/compositions/*.html — abertura (faísca → símbolo → linha d'água), frases-tese palavra por palavra, pilares e
-#     cortina com a assinatura (o corte por forma de 1:48 e o mundo dos selos ficam desligados até as Tasks 18 e 19);
+#     cortina com a assinatura (o corte por forma de 1:48 e o mundo dos selos ficam desligados até as Tasks 18 e 19) e, na v2,
+#     os motion graphics de tools/motion_*.py: cartões de serviço, anéis de sonar e capítulos (motion_cards.py, Task 17);
 #   • hf/assets/brand/stripes/s*.png — as faixas do símbolo OceanPact separadas (para esticarem uma a uma);
-#   • em hf/assets/timeline.json: titles (palavras e tempos), reserved (áreas dos títulos, que o HUD evita),
-#     motionEvents (cada entrada de palavra, selo, cortina etc., para o áudio).
+#   • em hf/assets/timeline.json: titles (palavras e tempos), reserved (áreas dos títulos e dos capítulos, que os cartões
+#     evitam), motionEvents (cada entrada de palavra, cartão, anel, capítulo, selo, cortina etc., para o áudio).
 # Tudo é função do tempo da timeline (render paralelo e determinístico): nada de relógio, aleatório ou rede.
+# A base comum (TL, composition, rel, ev, marca e fontes v2) fica em tools/motion_common.py; as composições v1 que restam
+# aqui (abertura, frases, pilares, cartela) migram para tools/motion_*.py nas Tasks 18 e 19.
 import json, math
 from collections import deque
-from pathlib import Path
 from PIL import Image, ImageChops, ImageFilter, ImageFont
-
-ROOT = Path(__file__).resolve().parent.parent
-HF = ROOT / 'hf'
-FONTS = HF / 'assets' / 'fonts'
-W, H = 1920, 1080
+import motion_common as mc
+from motion_common import HF, FONTS, W, H, js, r3, BEATS, rel, DUR, TL, EVENTS, TITLES, RESERVED, ev
+from motion_cards import make_cards, make_sonar, make_chapters
 
 # ---- marca (spec §5 Cor) ----
 PETROLEO, DEEP, ICE, GRAPHITE, ORANGE = '#01425C', '#00222F', '#EEF3F5', '#15191C', '#FF6A1A'
@@ -90,44 +90,8 @@ def lines_for(words, size, maxw, upper=False, track=0.0, weight=300):
         if max(wa, wb) <= maxw and (best is None or cost < best[0]): best = (cost, [a, b])
     return best[1] if best else [words]
 
-# ---- utilidades HTML/JS ----
-def js(v): return json.dumps(v, ensure_ascii=False)
-def r3(v): return round(v, 3)
-
-# tempos do roteiro (timeline.json, carregado em main): rel(id, dt) = início do beat + dt, como em timeline.js
-BEATS = {}
-def rel(bid, dt=0.0):
-    if bid not in BEATS: raise KeyError(f'beat desconhecido: {bid}')
-    return round(BEATS[bid]['t0'] + dt, 3)
-def DUR(): return BEATS['__duration']
-
-class TL:
-    """Monta o script GSAP de uma composição: fromTo sempre; só a primeira animação de cada alvo aplica o estado inicial."""
-    def __init__(self, t0, k=1.0):
-        self.t0, self.k, self.lines, self.seen = t0, k, [], set()   # k: escala de tempo (at e dur multiplicados por k)
-    def ft(self, sel, a, b, at, dur, ease='power2.out', **kw):
-        first = sel not in self.seen; self.seen.add(sel)
-        at, dur = at * self.k, dur * self.k
-        to = dict(b, duration=r3(dur), ease=ease, **kw)
-        if not first: to['immediateRender'] = False
-        self.lines.append(f'tl.fromTo({js(sel)}, {js(a)}, {js(to)}, {r3(at - self.t0)});')
-    def script(self, cid):
-        return ('<script>\n    window.__timelines = window.__timelines || {};\n    const tl = gsap.timeline({ paused: true });\n    '
-                + '\n    '.join(self.lines) + f'\n    window.__timelines[{js(cid)}] = tl;\n  </script>')
-
-def composition(cid, css, body, tl):
-    return f'''<template>
-  <style>
-    {FONT_CSS}
-    #root {{ position: absolute; inset: 0; overflow: hidden; }}
-    {css}
-  </style>
-  <div id="root" data-composition-id="{cid}" data-width="{W}" data-height="{H}">
-{body}
-  </div>
-  {tl.script(cid)}
-</template>
-'''
+# composições v1 (Inter/Instrument Serif) até as Tasks 18 e 19; as v2 usam a Montserrat de motion_common
+def composition(cid, css, body, tl): return mc.composition(cid, css, body, tl, fonts=FONT_CSS)
 
 def word_spans(pid, words, cls='w'):
     return ' '.join(f'<span id="{pid}-w{i}" class="{cls}{" em" if w["em"] else ""}">{w["w"]}</span>' for i, w in enumerate(words))
@@ -139,9 +103,6 @@ def words_in(tl, pid, words, blur=10):
 def words_out(tl, pid, words, t, blur=8):
     for i in range(len(words)):
         tl.ft(f'#{pid}-w{i}', {'opacity': 1, 'filter': 'blur(0px)'}, {'opacity': 0, 'filter': f'blur({blur}px)'}, t + i * XS, XD, 'power2.in')
-
-EVENTS, TITLES, RESERVED = [], [], []
-def ev(t, kind, eid): EVENTS.append({'t': r3(t), 'kind': kind, 'id': eid})
 
 # ---- faixas do símbolo (componentes conectados do PNG, sem o fragmento de letra que veio no recorte) ----
 def stripes():
@@ -573,12 +534,16 @@ def main():
     # que os refazem como Maré/Eclipse e dossiê; as funções continuam aqui como referência
     comps.append(make_pillars(beats['depart']))
     comps.append(make_endcard(beats['sign']))
+    # v2 Motion I (Task 17): cartões, anéis de sonar e capítulos sobre as trilhas de tela do 3D
+    if not TR.get('cards') or not TR.get('rings'): raise SystemExit('tracks.json sem cards/rings (rode tools/export_screen_tracks.mjs)')
+    comps += [make_cards(T, TR), make_sonar(TR), make_chapters(T)]
     (HF / 'compositions').mkdir(exist_ok=True)
     for cid, _, _, html in comps: (HF / 'compositions' / f'{cid}.html').write_text(html)
     for old in (HF / 'compositions').glob('*.html'):   # composições de versões anteriores (geradas) saem
         if old.stem not in {c[0] for c in comps}: old.unlink()
     # raiz: camada 3D + composições (pintura por z-index; faixas do Studio sem sobreposição dentro de cada uma)
-    Z = {'cut108': 5, 't-under': 6, 't-dock': 6, 't-boom': 6, 't-section': 6, 't-climax': 6, 't-dossier': 6, 'seals': 7, 'pillars': 8, 'endcard': 9, 'open': 10}
+    Z = {'sonar': 4, 'cards': 5, 'cut108': 5, 't-under': 6, 't-dock': 6, 't-boom': 6, 't-section': 6, 't-climax': 6, 't-dossier': 6, 'seals': 7,
+         'pillars': 8, 'endcard': 9, 'open': 10, 'chapters': 11}
     lanes, hosts = [], []
     for cid, t0, t1, _ in sorted(comps, key=lambda c: c[1]):
         lane = next((i for i, end in enumerate(lanes) if end <= t0), None)
