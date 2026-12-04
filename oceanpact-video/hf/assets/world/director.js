@@ -394,9 +394,9 @@ const CAM = [
   [rel('s1.4', 2.75), [7.0, 2.6, 7.6], [9.6, 1.3, 8.6], 38],       //     recua: pressão, fluido em luz e cilindro
   [rel('s6.1', 0.3), [13.2, 2.2, -4.0], [15.4, 1.5, -1.6], 42],   // 6.1 estação de mangueira e detector (passa a bombordo das bombas)
   [rel('s6.1', 1.5), [13.0, 2.4, -3.8], [15.2, 1.8, -1.4], 42],
-  [rel('s6.1', 2.6), [12.6, 2.2, -4.3], [15.0, 1.5, -2.4], 44],   //     névoa do esguicho cruzando o quadro para vante
-  [rel('s6.2', 0.25), [3.6, 4.6, -3.6], [9.6, 2.6, -7.3], 40],    // 6.2 tanque: tripé, vigia na manivela e técnico descendo (sob a borda do teto)
-  [rel('s6.2', 2.7), [3.9, 4.2, -3.9], [9.5, 1.9, -7.4], 40],
+  [rel('s6.1', 2.45), [12.6, 2.2, -4.3], [15.0, 1.5, -2.4], 44],  //     névoa do esguicho cruzando o quadro para vante
+  [rel('s6.2', 0.35), [3.4, 4.5, -6.6], [9.6, 2.95, -7.3], 44],    // 6.2 tanque de través: tripé, vigia na manivela e técnico descendo (sob a borda do teto)
+  [rel('s6.2', 2.7), [3.4, 4.35, -7.0], [9.5, 2.55, -7.4], 44],     //     (de través, o giro vindo do 6.1 cabe em < 3° por quadro)
   [rel('s6.3', 0.35), [2.6, 14.8, -18.5], [9.4, 13.5, -21.7], 40], // 6.3 UTA: chega por fora da sala (acima do piso técnico, y 12,82)…
   [rel('s6.3', 0.85), [6.3, 14.8, -23.6], [9.2, 13.5, -22.1], 40],  //     …e entra pela esquerda do técnico: porta, filtro velho ao carrinho e o novo à UTA à vista
   [rel('s6.3', 2.6), [6.8, 14.6, -23.0], [9.3, 13.5, -22.0], 40],
