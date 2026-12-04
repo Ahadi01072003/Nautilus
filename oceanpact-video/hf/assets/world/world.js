@@ -160,16 +160,20 @@ export async function createWorld(renderer, { width, height, quality }) {
   const waterM = K.realize(new THREE.MeshPhysicalMaterial({ color: 0x0b4d63, roughness: 0.06, metalness: 0, normalMap: waterNormal, normalScale: new THREE.Vector2(0.4, 0.4), clearcoat: 0.35, clearcoatRoughness: 0.12, side: THREE.FrontSide }));   // de baixo quem desenha é underwater.js
   // ondulação fina junto da câmera (v2, travessia §9.4): o mapa de normais em ladrilhos de 100 m fica liso a 1 m da lente e a
   // água rasante vira um espelho branco; duas amostras finas (≈4 m e ≈1,7 m) somem com a distância (8–60 m)
+  // wLow: câmera rente à água (< 1 m, travessia) — mais uma escala, ladrilhos de 0,5 m e declive forte, nos 4 m junto da lente
+  const wLow = { value: 0 };
   waterM.onBeforeCompile = (sh) => {
-    sh.uniforms.wOff = { value: waterNormal.offset };
+    sh.uniforms.wOff = { value: waterNormal.offset }; sh.uniforms.wLow = wLow;
     sh.vertexShader = 'varying vec2 vWXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = 'varying vec2 vWXZ; uniform vec2 wOff;\n' + sh.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+    sh.fragmentShader = 'varying vec2 vWXZ; uniform vec2 wOff; uniform float wLow;\n' + sh.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
   {
     float nearK = 1.0 - smoothstep(8.0, 60.0, length(vViewPosition));
     if (nearK > 0.0) {
       vec2 duv = vWXZ * 0.25 + wOff * 7.0;
       vec2 d1 = texture2D(normalMap, duv).xy * 2.0 - 1.0, d2 = texture2D(normalMap, duv * 2.3 + vec2(0.37, 0.71) - wOff * 11.0).xy * 2.0 - 1.0;
       vec2 dd = (d1 + d2 * 0.7) * 0.45 * nearK;
+      float lowK = wLow * (1.0 - smoothstep(0.6, 4.0, length(vViewPosition)));
+      if (lowK > 0.0) { vec2 d3 = texture2D(normalMap, vWXZ * 2.1 + vec2(0.13, 0.57) + wOff * 23.0).xy * 2.0 - 1.0; dd += d3 * 1.3 * lowK; }
       vec3 tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), tz = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
       normal = normalize(normal + tx * dd.x + tz * dd.y);
       clearcoatNormal = normalize(clearcoatNormal + tx * dd.x * 0.6 + tz * dd.y * 0.6);
@@ -320,6 +324,7 @@ export async function createWorld(renderer, { width, height, quality }) {
     renderer.getDrawingBufferSize(sz);
     fx.setPointScale(sz.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
     K.WIRE_MATS.forEach(m => m.resolution.copy(sz));
+    wLow.value = 1 - K.smooth((Math.abs(s.cam.pos[1]) - 0.1) / 0.9);
     const wt = s.wt ?? t; waterNormal.offset.set(wt * 0.012, wt * 0.007);   // relógio da água: acelera no time-lapse do cerco (§6.5)
   }
 
