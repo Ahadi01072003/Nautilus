@@ -398,8 +398,8 @@ const CAM = [
   [rel('s6.2', 0.25), [3.6, 4.6, -3.6], [9.6, 2.6, -7.3], 40],    // 6.2 tanque: tripé, vigia na manivela e técnico descendo (sob a borda do teto)
   [rel('s6.2', 2.7), [3.9, 4.2, -3.9], [9.5, 1.9, -7.4], 40],
   [rel('s6.3', 0.35), [2.6, 14.8, -18.5], [9.4, 13.5, -21.7], 40], // 6.3 UTA: chega por fora da sala (acima do piso técnico, y 12,82)…
-  [rel('s6.3', 1.0), [6.4, 14.3, -19.4], [9.4, 13.5, -21.7], 40],  //     …e entra para a porta, a troca do filtro e o carrinho
-  [rel('s6.3', 2.6), [6.2, 14.2, -20.0], [9.4, 13.4, -22.2], 40],
+  [rel('s6.3', 0.85), [6.3, 14.8, -23.6], [9.2, 13.5, -22.1], 40],  //     …e entra pela esquerda do técnico: porta, filtro velho ao carrinho e o novo à UTA à vista
+  [rel('s6.3', 2.6), [6.8, 14.6, -23.0], [9.3, 13.5, -22.0], 40],
   [rel('s6.4', 0.35), [6.4, 20.9, -36.0], [9.7, 20.1, -38.1], 40], // 6.4 automação: operador, tecla e tela…
   [rel('s6.4', 2.6), [-22, 34, -16], [10, 8, -12], 42],        // …e o sinal acendendo a rede inteira de sensores
   [rel('s2.3', 0.6), [-12, 6.0, -2], [1.4, 4.6, -12], 40],     // 2.3 anticorrosivo no costado (plataforma e frente do tratamento)
