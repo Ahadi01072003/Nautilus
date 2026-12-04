@@ -74,7 +74,7 @@ function skyDome() {
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h*1.6,0.0,1.0), 0.6)) : mix(hor, bot, clamp(-h*6.0,0.0,1.0)); gl_FragColor = vec4(c,1.0); }',
   });
-  const s = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), m); s.frustumCulled = false; s.renderOrder = -10;
+  const s = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), m); s.name = 'ceu'; s.frustumCulled = false; s.renderOrder = -10;
   return s;
 }
 function wakeTexture() {  // esteira em V: espuma branca com ruído, mais densa junto à popa (do kit)
@@ -183,7 +183,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
   // espuma do thruster de proa (túnel em x 38,6) e dos azimutais de popa: sai pelo bordo oposto ao movimento lateral
-  const foams = [38.6, -44].map(x => { const f = mkWater(foamTex, 16, 16); f.position.set(x, 0.05, 0); parcel.add(f); return f; });
+  const foams = [38.6, -44].map(x => { const f = mkWater(foamTex, 16, 16); f.position.set(x, 0.05, 0); f.userData.fx = true; parcel.add(f); return f; });   // espuma: efeito de água (troca de bordo com opacidade 0)
 
   // ---- cabos de amarração: catenária da buzina do navio ao cabeço. A alça sai de bordo e chega ao cabeço (s.lines[i].out);
   // o guincho tensiona (tension): frouxo, o cabo quase toca a água; tenso, fica quase reto ----

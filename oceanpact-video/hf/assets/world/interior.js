@@ -90,6 +90,7 @@ function mats() {
 
 // partes móveis da vista explodida: base + direção·e, com giro contínuo opcional
 function mover(list, o, dir = [0, 0, 0], spin = null, tilt = null) {
+  o.userData.prop = 'peca-explodida'; o.userData.vmax = 6;   // peça que desliza na vista explodida: equipamento acompanhado pelo portão gradual
   list.push({ o, base: o.position.clone(), r0: o.rotation.clone(), dir: new THREE.Vector3(...dir), spin, tilt }); return o;
 }
 
@@ -339,7 +340,7 @@ function hvac(M) {
   // dois meios pregueados (sujo e limpo) trocados por visibilidade — nunca troca de material em tempo de execução (o raio-X clona os materiais)
   const pleats = (m) => { const gp = new THREE.Group(); for (let k = 0; k < 12; k++) { const pl = P(K.box(0.07, 1.16, 0.075, m), (k % 2 ? 0.02 : -0.02), 0, -0.45 + k * 0.082); pl.rotation.y = k % 2 ? 0.5 : -0.5; gp.add(pl); } filt.add(gp); return gp; };
   media.push(pleats(dirty), pleats(clean));
-  filt.position.set(-0.45, 0.8, 0); g.add(filt);
+  filt.position.set(-0.45, 0.8, 0); filt.userData.prop = 'filtro-uta'; filt.userData.vmax = 3; g.add(filt);
   filt.add(P(K.box(0.1, 0.08, 0.06, M.dark), 0, 0.3, -0.56));                                              // puxador
   // ventilador: grade circular em bombordo com rotor de 7 pás que gira
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 8, 28), M.engineDark); ring.position.set(0.9, 0.8, -0.61); g.add(ring);
