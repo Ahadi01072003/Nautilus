@@ -2407,15 +2407,6 @@
       "ref": "riser@112.55"
     },
     {
-      "t": 113,
-      "kind": "hum",
-      "gain": 0.22,
-      "dur": 2.18,
-      "variant": "magnet",
-      "src": "beat",
-      "ref": "5.1:pm"
-    },
-    {
       "t": 113.2,
       "kind": "tick",
       "gain": 0.36,
@@ -2424,16 +2415,16 @@
       "ref": "5.1"
     },
     {
-      "t": 115.64,
-      "kind": "whoosh",
-      "gain": 0.26,
-      "dur": 0.4,
-      "variant": "soft",
+      "t": 115.92,
+      "kind": "hum",
+      "gain": 0.22,
+      "dur": 0.68,
+      "variant": "magnet",
       "src": "beat",
-      "ref": "cut-ut"
+      "ref": "5.1:pm"
     },
     {
-      "t": 116.545,
+      "t": 117.652,
       "kind": "tick",
       "gain": 0.34,
       "variant": "ping",
@@ -2457,6 +2448,15 @@
       "ref": "5.2:bolsa"
     },
     {
+      "t": 119.2,
+      "kind": "whoosh",
+      "gain": 0.123,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
+    },
+    {
       "t": 120.2,
       "kind": "tick",
       "gain": 0.3,
@@ -2473,15 +2473,47 @@
       "ref": "5.3"
     },
     {
-      "t": 121.26,
+      "t": 122.4,
       "kind": "tick",
       "gain": 0.26,
       "variant": "pump",
       "src": "beat",
-      "ref": "5.3:bomba"
+      "ref": "5.3:bomba1"
     },
     {
-      "t": 123.19,
+      "t": 122.82,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "pump",
+      "src": "beat",
+      "ref": "5.3:bomba2"
+    },
+    {
+      "t": 123.24,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "pump",
+      "src": "beat",
+      "ref": "5.3:bomba3"
+    },
+    {
+      "t": 123.66,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "pump",
+      "src": "beat",
+      "ref": "5.3:bomba4"
+    },
+    {
+      "t": 124.08,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "pump",
+      "src": "beat",
+      "ref": "5.3:bomba5"
+    },
+    {
+      "t": 124.46,
       "kind": "tick",
       "gain": 0.3,
       "variant": "ok",
@@ -2497,21 +2529,30 @@
       "ref": "5.4"
     },
     {
-      "t": 124.9,
+      "t": 124.8,
       "kind": "hum",
       "gain": 0.14,
-      "dur": 2.2,
+      "dur": 0.3,
       "variant": "scan",
       "src": "beat",
       "ref": "5.4:scan"
     },
     {
-      "t": 127.17,
+      "t": 127,
       "kind": "tick",
       "gain": 0.3,
       "variant": "ok",
       "src": "beat",
       "ref": "5.4:ok"
+    },
+    {
+      "t": 127.88,
+      "kind": "whoosh",
+      "gain": 0.171,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
     },
     {
       "t": 128.5,
@@ -2547,7 +2588,7 @@
       "ref": "word:dossier-1"
     },
     {
-      "t": 128.96,
+      "t": 129.04,
       "kind": "whoosh",
       "gain": 0.4,
       "dur": 0.8,
