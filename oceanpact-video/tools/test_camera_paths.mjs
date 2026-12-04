@@ -55,8 +55,9 @@ const nrm = (a) => { const l = Math.hypot(...a); return a.map(v => v / l); };
 const inFrame = (cam, p, m = 0.92) => { const f = nrm(v3.sub(cam.target, cam.pos)), r = nrm(v3.cross(f, [0, 1, 0])), u = v3.cross(r, f), d = v3.sub(p, cam.pos), z = v3.dot(d, f); if (z <= 0) return false; const th = Math.tan(cam.fov * Math.PI / 360) * m; return Math.abs(v3.dot(d, r) / z) <= th * 16 / 9 && Math.abs(v3.dot(d, u) / z) <= th; };
 const Y0 = QUAY.topY, kit = [], unseen = [];
 const FOUND = shipToWorld(-32, SHIP.deckY + 0.44, 2);
-// (as passagens de câmera entre beats, 0,7–0,9 s, ficam fora das janelas)
-const SUBJECT = [[rel('s4.1', 0.375), rel('s4.2'), '4.1 guincho', t => { const q = cargoAt(t).equip; return [q.x, q.y + 0.6, q.z]; }], [rel('s4.2', 0.2), rel('s4.2', 2.8), '4.2 fundação', () => FOUND],
+// (as passagens de câmera entre beats, 0,7–0,9 s, ficam fora das janelas; o 2.2 segue sem corte até o 4.1: a câmera fica no
+// mergulhador subindo ao bote até rel('s4.1', 0,35) e gira para o guindaste — o guincho entra no quadro em ~rel('s4.1', 0,55))
+const SUBJECT = [[rel('s4.1', 0.6), rel('s4.2'), '4.1 guincho', t => { const q = cargoAt(t).equip; return [q.x, q.y + 0.6, q.z]; }], [rel('s4.2', 0.2), rel('s4.2', 2.8), '4.2 fundação', () => FOUND],
   [rel('s4.3', 0.6), rel('s4.4', 0.3), '4.3 módulo', t => { const b = stackerAt(t).box; return [b.x, b.y + 1.3, b.z]; }], [rel('s4.4', 1.2), rel('climax', 0.19), '4.4 empilhadeira', t => { const f = forkliftAt(t); return [f.forks[0], Y0 + 0.8, f.forks[2]]; }]];
 for (let i = Math.round(rel('s2.2') * 30); i <= Math.round(rel('climax', 4.75) * 30); i++) {
   const t = i / 30, s = stateAt(t), p = s.cam.pos, L = cargoAt(t).equip, st = stackerAt(t), f = forkliftAt(t);

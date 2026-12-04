@@ -9,9 +9,10 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { createWorld } from './world.js';
-import { stateAt } from './director.js';
+import { stateAt, CROSSINGS } from './director.js';
 import { BEATS } from './timeline.js';
 import { createHud } from './hud.js';
+import { CROSS_GLSL, crossingUniforms, setCrossingUniforms, crossingPass } from './crossing.js';
 
 const READY_KEY = 'estaleiro-world';
 const root = document.querySelector('[data-composition-id]');
@@ -21,6 +22,7 @@ const vars = window.__hyperframes?.getVariables?.() ?? {};
 const quality = vars.quality === 'final' ? 'final' : 'preview';
 const scale = quality === 'final' ? 1 : 0.75;   // prévia v2: 3D em 1440×810 (spec v2 §10: no mínimo 1440×810)
 const AO_OFF = new URLSearchParams(location.search).get('ao') === '0';   // só para a comparação do tools/test_post.cjs
+const CROSS_OFF = new URLSearchParams(location.search).get('crossing') === '0';   // só para a comparação do tools/test_crossing.cjs
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(scale);
@@ -32,7 +34,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-let world, composer, bloom, gtao, dof, shaft, grade, hud, shownTime = null;
+let world, composer, composerDry, cross, bloom, gtao, dof, shaft, grade, hud, shownTime = null;
 // Math.random com semente durante a construção (ruído do GTAO idêntico em todos os workers de render)
 function withSeededRandom(seed, build) {
   const nativeRandom = Math.random; let st = seed >>> 0;
@@ -41,17 +43,20 @@ function withSeededRandom(seed, build) {
 }
 // etalonagem final: contraste suave, split-tone (sombras azul-petróleo, altas luzes âmbar), vinheta e grão determinístico
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1920, 1080) }, uWet: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.035 }, uRes: { value: new THREE.Vector2(1920, 1080) }, uWet: { value: 0 }, uSplit: { value: 0 }, ...crossingUniforms() },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uGrain; uniform vec2 uRes; uniform float uWet; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uGrain; uniform vec2 uRes; uniform float uWet; uniform float uSplit; varying vec2 vUv;
+    ${CROSS_GLSL}
     float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
-      if (uWet > 0.0) {                                                    // debaixo d'água: o vermelho some, leve névoa azul-esverdeada
+      // na travessia a etalonagem subaquática vale por pixel: só abaixo da linha d'água da lente (mesma onda do passe)
+      float wv = uSplit > 0.5 ? 1.0 - crossDry(crossLensDepth(vUv)) : uWet;
+      if (wv > 0.0) {                                                    // debaixo d'água: o vermelho some, leve névoa azul-esverdeada
         vec2 px = 1.6 / uRes; vec3 b = (texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb) * 0.25;
         vec3 w = mix(c, b, 0.35) * vec3(0.8, 1.0, 1.05);
         float lw = dot(w, vec3(0.2126, 0.7152, 0.0722));
-        c = mix(c, mix(w, vec3(lw) * vec3(0.86, 1.04, 1.08), 0.18), uWet);
+        c = mix(c, mix(w, vec3(lw) * vec3(0.86, 1.04, 1.08), 0.18), wv);
       }
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(c, c * vec3(0.93, 1.0, 1.04), (1.0 - l) * 0.35);           // sombras levemente azul-petróleo
@@ -116,6 +121,13 @@ async function setup() {
   // desfoque de profundidade nos planos fechados (spec v2 §6): foco em cam.focus, só liga abaixo de ~14 m
   dof = new BokehPass(world.scene, world.camera, { focus: 10, aperture: 0, maxblur: 0.006 }); dof.enabled = false;
   composer.addPass(dof);
+  // travessia da superfície (spec v2 §9.4): com a lente parte molhada o quadro seco sai de um compositor próprio (mesma
+  // AO e profundidade de campo) e o passe compõe seco/molhado por pixel com menisco, refração e, depois de subir, gotas
+  cross = crossingPass(THREE, ShaderPass, { width: width * scale, height: height * scale, ownDry: false });
+  composer.addPass(cross);
+  composerDry = new EffectComposer(renderer, new THREE.WebGLRenderTarget(width * scale, height * scale, { type: THREE.HalfFloatType, samples: quality === 'final' ? 4 : 2 }));
+  composerDry.renderToScreen = false; composerDry.setPixelRatio(scale); composerDry.setSize(width, height);
+  composerDry.addPass(new RenderPass(world.scene, world.camera)); composerDry.addPass(gtao); composerDry.addPass(dof);
   shaft = new ShaderPass(ShaftShader); shaft.uniforms.uAspect.value = width / height; shaft.enabled = false;
   composer.addPass(shaft);
   bloom = new UnrealBloomPass(new THREE.Vector2(width * scale, height * scale), 0.3, 0.5, 0.97);
@@ -127,11 +139,13 @@ async function setup() {
   await renderer.compileAsync(world.scene, world.camera);
   // aquece os shaders de todas as fases (um instante no meio de cada beat) antes do primeiro quadro
   for (const b of BEATS) { applyPost(stateAt((b.t0 + b.t1) / 2)); composer.render(); }
+  if (CROSSINGS.length) renderFrame(stateAt((CROSSINGS[0].t0 + CROSSINGS[0].t1) / 2));   // e o passe de travessia (seco + molhado)
   waitForGpu();
 }
 
-function applyPost(s) {
-  world.update(s);
+// sw: estado do mundo desenhado (na travessia, uma vez seco e uma vez molhado); s: estado do quadro (pós contínuo)
+function applyPost(s, sw = s) {
+  world.update(sw);
   bloom.strength = world.bloomFor(s);
   bloom.threshold = world.bloomThreshold(s);
   // oclusão ambiente na prévia (menos amostras) e na final, acima d'água
@@ -141,10 +155,18 @@ function applyPost(s) {
   dof.enabled = near > 0.01;
   if (dof.enabled) { const u = dof.uniforms; u.focus.value = s.cam.focus; u.aperture.value = 0.00032 * near; u.maxblur.value = 0.006 * near; }
   grade.uniforms.uTime.value = s.t;
-  hud.update(s, world.project);
+  if (sw === s) hud.update(s, world.project);
   grade.uniforms.uVig.value = 0.3 + 0.12 * s.under;
   grade.uniforms.uWet.value = s.wet ?? 0;
-  const sh = world.underwater?.shafts, lvl = sh ? sh.level : 0;
+  // passe de travessia: divisão por pixel com a lente parte molhada; depois de subir, só as gotas
+  world.camera.updateMatrixWorld();
+  const split = !CROSS_OFF && s.wet > 1e-4 && s.wet < 1 - 1e-4;
+  cross.setState(s, world.camera, width / height);
+  cross.enabled = !CROSS_OFF && (split || (s.crossing?.drops ?? 0) > 0.002);
+  grade.uniforms.uSplit.value = split ? 1 : 0;
+  if (split) setCrossingUniforms(grade.uniforms, world.camera, s.wt ?? s.t, width / height);
+  // os feixes saem da janela de Snell: na travessia o mundo molhado os desenha inteiros, e o nível segue a fração molhada
+  const sh = world.underwater?.shafts, lvl = sh ? sh.level * (split ? s.wet : 1) : 0;
   shaft.enabled = lvl > 0.001;
   if (shaft.enabled) {
     world.camera.updateMatrixWorld();
@@ -153,20 +175,32 @@ function applyPost(s) {
   }
 }
 
+// quadro: na travessia (lente parte molhada) o mundo é desenhado seco no compositor seco e depois molhado no principal;
+// o passe de travessia compõe os dois por pixel. Fora dela, um desenho só.
+function renderFrame(s) {
+  if (!CROSS_OFF && s.wet > 1e-4 && s.wet < 1 - 1e-4) {
+    applyPost(s, { ...s, wet: 0 });
+    composerDry.render();
+    cross.uniforms.tDry.value = composerDry.readBuffer.texture;
+    applyPost(s, { ...s, wet: 1 });
+    hud.update(s, world.project);
+  } else applyPost(s);
+  composer.render();
+}
+
 function draw(time) {
   if (time === shownTime) return;
   shownTime = null;
   const s = stateAt(time);
-  applyPost(s);
-  composer.render();
+  renderFrame(s);
   waitForGpu();
   shownTime = time;
 }
 
 const ready = setup();
 // depuração: câmera livre para inspecionar modelos (não usada no render)
-window.__debugShot = (time, pos, target, fov = 30) => { const s = stateAt(time); applyPost(s); world.camera.position.set(...pos); world.camera.lookAt(...target); world.camera.fov = fov; world.camera.updateProjectionMatrix(); composer.render(); waitForGpu(); };
-window.__renderInfo = { quality, scale, ao: !AO_OFF, width: Math.round(width * scale), height: Math.round(height * scale) };   // lido pelo render_world.cjs
+window.__debugShot = (time, pos, target, fov = 30) => { const s = stateAt(time); applyPost(s); cross.enabled = false; grade.uniforms.uSplit.value = 0; world.camera.position.set(...pos); world.camera.lookAt(...target); world.camera.fov = fov; world.camera.updateProjectionMatrix(); composer.render(); waitForGpu(); };
+window.__renderInfo = { quality, scale, ao: !AO_OFF, crossing: !CROSS_OFF, width: Math.round(width * scale), height: Math.round(height * scale) };   // lido pelo render_world.cjs
 window.__hf = window.__hf || {};
 window.__hf.buildReady = window.__hf.buildReady || {};
 window.__hf.buildReady[READY_KEY] = ready;

@@ -4,9 +4,10 @@
 //     muro; as hélices giram com o avanço do navio.
 //   • 2.2 inspeção: duas hélices de 4 pás com eixos, mancais e pé de galinha; dois lemes NACA com flap; dois túneis de
 //     proa (interior desenhado por mapeamento de interior, com impelidor parado); quatro caixas de mar com grade; anodos e
-//     quilhas de bojo. Mergulhador com a mão na pá da hélice de boreste, lanterna e exaustão de bolhas; umbilical até o
-//     auxiliar no bote de apoio com a bandeira Alfa (réplica rígida). ROV com luzes, cabo e laser; linhas de varredura nas
-//     peças. Hélices e túneis parados durante o mergulho (bloqueio, SIMOPS_FORBIDDEN).
+//     quilhas de bojo. v2 (Task 13, spec §9.6): o mergulhador sai do convés do bote, desce pelo cabo-guia, encosta a mão
+//     no bordo de fuga do leme com a lanterna na hélice, sobe pelo cabo e volta a bordo pela proa (umbilical contínuo até
+//     o auxiliar); o ROV sai do berço do bote pelo turco, é arriado na água, solta e anda até o leme e a hélice com dois
+//     faróis e laser; o anel de sonar varre o casco para vante. Hélices e túneis parados durante o mergulho.
 // Tudo que fica no navio está no referencial dele (x = proa, y = cima, z = boreste); superfície, raios, partículas, ROV e
 // bote ficam no mundo. Só aparece com a câmera debaixo d'água (s.wet), exceto o bote, a bandeira e o auxiliar.
 import * as THREE from 'three';
@@ -14,7 +15,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as K from './kit.js';
 import * as fx from './fx.js';
-import { DURATION, DIVE, UNDERWATER, SPOTS, rovAt, scanAt, sunDirAt, stateAt, toShipLocal } from './director.js';
+import { DURATION, DIVE, UNDERWATER, SPOTS, BOOM, CROSSINGS, rovAt, diverAt, davitAt, guideAt, diveBoatAt, sonarAt, scanAt, sunDirAt, stateAt, toShipLocal } from './director.js';
 import { rel } from './timeline.js';
 import { parcelDosReis } from './vessels.js';
 import { people as peopleModule, tenderRig } from './people.js';
@@ -47,6 +48,7 @@ const MAT = {
   dark: () => K.mat(0x22262a, { rough: 0.5 }),
   umb: () => K.mat(0xf2b705, { rough: 0.3, metal: 0.1 }),
   tether: () => K.mat(0xff7a1a, { rough: 0.5 }),
+  rope: () => K.mat(0xd9d2b4, { rough: 0.85 }),
   gas: () => K.mat(0x3d5a3c, { rough: 0.4, metal: 0.4 }),
 };
 function mesh(g, m, name, cast = true) { const o = new THREE.Mesh(g, m); o.name = name; o.castShadow = cast; o.receiveShadow = true; o.userData.noEdges = true; return o; }
@@ -470,7 +472,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     fog: true, side: THREE.FrontSide,
   });
   const surface = mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(HP), surfM, 'superficie-de-baixo', false);
-  surface.position.set(1500, -0.012, 0); surface.receiveShadow = false; surface.frustumCulled = false; group.add(surface);
+  surface.position.set(1500, -0.012, 0); surface.receiveShadow = false; surface.frustumCulled = false; surface.userData.fx = true; group.add(surface);
   const SNELL = THREE.MathUtils.radToDeg(Math.asin(1 / N_WATER));
 
   // ---- cáusticas: casco (mesma forma), fundo (com a sombra do navio) e muro de cais (com incrustação)
@@ -482,7 +484,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   const foulT = foulingTexture(); foulT.repeat.set(12, 1);
   const foul = mesh(new THREE.PlaneGeometry(300, 3.2).rotateY(HP).translate(0.03, -1.65, 0), K.realize(new THREE.MeshStandardMaterial({ map: foulT, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })), 'incrustacao-muro', false);
   group.add(foul);
-  const caustics = [caHull, caBed, caWall];
+  const caustics = [caHull, caBed, caWall]; caustics.forEach(c => { c.userData.fx = true; });   // luz na superfície das peças (portão gradual: efeito)
 
   // ---- raios de luz (quads aditivos em volta da câmera, presos ao mundo em ladrilhos de 72 m)
   const NRAY = 36, rayPos = new Float32Array(NRAY * 4 * 3), rayUv = new Float32Array(NRAY * 4 * 2), rayA = new Float32Array(NRAY * 4), rayIdx = [];
@@ -496,7 +498,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
         gl_FragColor = vec4(uCol * ac * al * vA * uLevel, 1.0); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
   });
-  const rays = new THREE.Mesh(rayG, rayM); rays.name = 'raios-de-luz'; rays.frustumCulled = false; rays.renderOrder = 4; group.add(rays);
+  const rays = new THREE.Mesh(rayG, rayM); rays.name = 'raios-de-luz'; rays.userData.fx = true; rays.frustumCulled = false; rays.renderOrder = 4; group.add(rays);
 
   // ---- partículas em suspensão (neve marinha), presas em volta da câmera no shader
   const NSNOW = 3500, snowG = new THREE.BufferGeometry(), sp = new Float32Array(NSNOW * 3), ss = new Float32Array(NSNOW), sd = new Float32Array(NSNOW);
@@ -515,15 +517,16 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     fragmentShader: `uniform vec3 uColor; varying float vA; void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard; gl_FragColor = vec4(uColor, 0.55 * vA * (1.0 - smoothstep(0.25, 1.0, r))); }`,
     transparent: true, depthWrite: false, toneMapped: false,
   }));
-  const snow = new THREE.Points(snowG, snowM); snow.name = 'particulas'; snow.frustumCulled = false; snow.renderOrder = 5; group.add(snow);
+  const snow = new THREE.Points(snowG, snowM); snow.name = 'particulas'; snow.userData.fx = true; snow.frustumCulled = false; snow.renderOrder = 5; group.add(snow);
 
   // ---- bolhas: onda de proa (no navio) e lente da câmera nas travessias da superfície
-  const NBOW = 260, bowPts = pointCloud(NBOW, softPointsMat(hot(0xd8f4ff, 1.3), 1, true)); bowPts.name = 'bolhas-proa'; ship.add(bowPts);
-  const NLENS = 60, lensPts = pointCloud(NLENS, softPointsMat(hot(0xd8f4ff, 1.1), 1, true)); lensPts.name = 'bolhas-lente'; group.add(lensPts);
-  const LENS_WIN = [[rel('surface', 0.42), rel('surface', 1.75)], [rel('s2.2', 0.53), rel('s2.2', 1.17)], [rel('s2.2', 4.92), rel('s2.2', 4.96)]];
+  const NBOW = 260, bowPts = pointCloud(NBOW, softPointsMat(hot(0xd8f4ff, 1.3), 1, true)); bowPts.name = 'bolhas-proa'; bowPts.userData.fx = true; ship.add(bowPts);
+  const NLENS = 60, lensPts = pointCloud(NLENS, softPointsMat(hot(0xd8f4ff, 1.1), 1, true)); lensPts.name = 'bolhas-lente'; lensPts.userData.fx = true; group.add(lensPts);
+  // bolhas presas na lente: ao mergulhar (logo depois de a lente afundar) e antes de romper a superfície subindo
+  const LENS_WIN = CROSSINGS.map(w => (w.dir < 0 ? [w.t0, w.t1 + 0.7] : [w.t0 - 0.6, w.t0 + 0.05]));
 
   // ---- ROV (frente = +z local): flutuador, placas, propulsores vetorizados, domo da câmera, faróis, laser, manipulador
-  const rov = rovModel(); rov.group.userData.prop = 'rov'; rov.group.userData.vmax = 2; group.add(rov.group);
+  const rov = rovModel(); rov.group.userData.prop = 'rov'; rov.group.userData.vmax = 4.5; group.add(rov.group);
   const rovSpot = new THREE.SpotLight(0xdff4ff, 0, 16, 0.55, 0.6, 1.6); rovSpot.position.set(0, 0.06, 0.55); rov.group.add(rovSpot, rovSpot.target); rovSpot.target.position.set(0, -0.3, 6);
   const tether = mesh(new THREE.BufferGeometry(), MAT.tether(), 'cabo-rov', false); tether.visible = false; group.add(tether);
   const float = mesh(new THREE.SphereGeometry(0.22, 14, 10).scale(1, 0.6, 1), MAT.tether(), 'boia-cabo'); float.visible = false; float.userData.prop = 'boia-cabo'; float.userData.vmax = 2; group.add(float);
@@ -535,33 +538,37 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   const boat = boatModel(); group.add(boat.group);
   const umb = mesh(new THREE.BufferGeometry(), MAT.umb(), 'umbilical-bote'); umb.visible = false; group.add(umb);
 
-  // ---- mergulhador: mão esquerda na face de vante de uma pá da hélice de boreste (a que aponta para +z atracada)
-  const dvState = { ok: !!diver };
-  const rotX = (v, a) => V(v.x, v.y * Math.cos(a) - v.z * Math.sin(a), v.y * Math.sin(a) + v.z * Math.cos(a));
-  const bladeUp = (() => { let best = 0, bz = -1e9; for (let k = 0; k < PROP.n; k++) { const tip = rotX(bladePoint(1, 0), Rm + k * TAU / PROP.n); if (tip.z > bz) { bz = tip.z; best = k; } } return best; })();
-  const holdA = Rm + bladeUp * TAU / PROP.n, hold = rotX(bladePoint(0.8, 0.05), holdA).add(V(PROP.x, PROP.y, PROP.z));
-  let hn = rotX(bladeNormal(0.8, 0.05), holdA); if (hn.x < 0) hn.negate();
-  const handL = hold.clone().addScaledVector(hn, 0.06);
-  const Rd = new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 1, 0), V(0, 0, -1));
-  let dvLocal = new THREE.Matrix4(), innerM = new THREE.Matrix4(), torchLight = null, torchGlow = null, dvBub = null;
-  const ptsOuter = (p) => p.clone().applyMatrix4(innerM);   // pessoa → grupo externo do mergulhador
+  // ---- cabo-guia (olhal de proa do bote → lastro) e anel de sonar
+  const guideLine = mesh(new THREE.BufferGeometry(), MAT.rope(), 'cabo-guia', false); guideLine.visible = false; group.add(guideLine);
+  const guideWeight = mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.32, 14), MAT.dark(), 'lastro-cabo-guia'); guideWeight.visible = false; group.add(guideWeight);
+  const sonarM = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: hot(NEON, 2.4) }, uLevel: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uLevel; varying vec2 vUv; void main() { float e = 0.55 + 0.45 * sin(vUv.x * 60.0); gl_FragColor = vec4(uCol * uLevel * e, 1.0); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  });
+  const sonarRing = new THREE.Mesh(new THREE.BufferGeometry(), sonarM); sonarRing.name = 'anel-sonar'; sonarRing.userData.fx = true; sonarRing.userData.noEdges = true; sonarRing.frustumCulled = false; sonarRing.visible = false; ship.add(sonarRing);
+
+  // ---- mergulhador (v2): pessoa articulada em pé no referencial dela; o diretor dá posição, guinada, inclinação e mãos
+  const dvState = { ok: !!diver, handKey: '' };
+  const tmpM2 = new THREE.Matrix4(), tmpM3 = new THREE.Matrix4(), tmpM4 = new THREE.Matrix4();
+  const TORCH_DIR = V(0, 0.95, 0.3).normalize();   // lanterna na mão direita, para a frente das mãos erguidas
+  let torchLight = null, torchGlow = null, torchMesh = null, HELMET_EX = V(0, 1.86, -0.05), HELMET_UMB = V(-0.19, 1.75, 0.02);
+  // ponto q da pessoa (pés na origem, frente +z) no mundo, para um estado de diverAt (mesma conta do diretor)
+  const personPt = (q, de) => {
+    let x = q.x, y = q.y - 1, z = q.z; const c = Math.cos(de.tilt), sn = Math.sin(de.tilt), cy = Math.cos(de.yaw), sy = Math.sin(de.yaw);
+    [y, z] = [y * c - z * sn, y * sn + z * c]; [x, z] = [x * cy + z * sy, -x * sy + z * cy];
+    return V(x + de.pos[0], y + de.pos[1], z + de.pos[2]);
+  };
+  const NDVB = 110, dvBubPts = pointCloud(NDVB, softPointsMat(hot(0xcfefff, 1.6), 1, true)); dvBubPts.name = 'bolhas-mergulhador'; dvBubPts.userData.fx = true; dvBubPts.visible = false; group.add(dvBubPts);
   if (diver) {
-    const inner = diver.children[0]; inner.updateMatrix(); innerM.copy(inner.matrix);
-    const hl = diverRig?.pts?.hands?.l || V(0.2, 1.84, 0.2), off = ptsOuter(hl).applyMatrix4(Rd);   // mão esquerda no referencial do navio (relativa)
-    const origin = handL.clone().sub(off);
-    dvLocal.copy(Rd).setPosition(origin);
+    const inner = diver.children[0]; inner.rotation.set(0, 0, 0); inner.position.set(0, 0, 0); inner.updateMatrix();   // v1 deitava a figura; agora o diretor inclina
     diver.matrixAutoUpdate = false;
-    const tor = diverRig?.pts?.torch || [V(-0.2, 1.9, 0.22), V(-0.2, 2.06, 0.25)];
-    torchLight = new THREE.SpotLight(0xfff1d8, 0, 9, 0.42, 0.5, 1.7); torchLight.position.copy(ptsOuter(tor[1]));
-    diver.add(torchLight, torchLight.target);
-    const hubOuter = V(PROP.x, PROP.y, PROP.z).sub(origin).applyMatrix4(Rd.clone().transpose()); torchLight.target.position.copy(hubOuter);
-    torchGlow = fx.glowSprite(0xfff1d8, 0.35); torchGlow.group.position.copy(ptsOuter(tor[1])); diver.add(torchGlow.group);
-    // exaustão de bolhas do capacete (sobe até o fundo do casco)
-    const hd = diverRig?.pts?.HC ? diverRig.pts.HC(0.06, 0.16, -0.08) : V(0, 1.86, -0.05);
-    const ex = ptsOuter(hd).applyMatrix4(dvLocal);
-    dvBub = fx.bubbles({ seed: 29, origin: [ex.x, ex.y, ex.z], count: 120, rise: 0.9, wobble: 0.1, surfaceY: H.keelAt(ex.x) - 0.06, rate: 1 });
-    dvBub.group.name = 'bolhas-mergulhador'; ship.add(dvBub.group);
-    dvState.umbEnd = diverRig?.pts?.umb || [V(0.3, -2.2, -1.3), V(0.2, -3.4, -2.2)];
+    diver.traverse(o => { if (o.name === 'umbilical' || o.name === 'lanterna-mergulho') o.visible = false; });   // umbilical e lanterna desenhados aqui, seguindo o corpo
+    torchMesh = mesh(new THREE.BufferGeometry(), MAT.dark(), 'lanterna-mergulho-v2', false); inner.add(torchMesh);
+    torchLight = new THREE.SpotLight(0xfff1d8, 0, 9, 0.42, 0.5, 1.7); inner.add(torchLight, torchLight.target);
+    torchGlow = fx.glowSprite(0xfff1d8, 0.35); inner.add(torchGlow.group);
+    if (diverRig?.pts?.HC) { HELMET_EX = diverRig.pts.HC(0.06, 0.16, -0.08); HELMET_UMB = diverRig.pts.HC(-0.19, 0.0, 0.02); }
   }
 
   // ---- varreduras nas peças (cópias aditivas que dividem a geometria das peças)
@@ -592,7 +599,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   function update(s) {
     const t = s.t, wet = s.wet ?? 0, cam = V(...s.cam.pos);
     ship.updateWorldMatrix(true, false); shipInv.value.copy(ship.matrixWorld).invert();
-    last.t = t; last.wet = wet;
+    last.t = t; last.wet = wet; last.s = s;
     // luz do sol refratada (aponta para o sol, dentro d'água)
     const sd0 = sunDirAt(s), lw = V(sd0[0] / N_WATER, 0, sd0[2] / N_WATER); lw.y = Math.sqrt(Math.max(0.05, 1 - lw.x * lw.x - lw.z * lw.z)); lw.normalize(); last.lw.copy(lw);
     // feixes em tela: fortes quando a câmera olha para a superfície e para o lado do sol refratado
@@ -604,7 +611,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     surfM.uniforms.uSun.value.set(...sd0);
     const dawnK = 1 - 0.2 * s.dawn - 0.6 * s.dusk; surfM.uniforms.uZen.value.copy(hot(0xbfe8f2, 1.25 * dawnK)); surfM.uniforms.uHor.value.copy(hot(0x7fc2cc, 0.6 * dawnK));   // de baixo, a janela de Snell segue clara ao amanhecer
     caustics.forEach(c => { c.visible = wet > 0.001; c.material.uniforms.uLevel.value = wet * (0.55 + 0.45 * (1 - s.dawn)); c.material.uniforms.uTime.value = t; c.material.uniforms.uL.value.copy(lw); });
-    foul.visible = wet > 0.001;
+    foul.visible = true;   // incrustação no muro: sempre desenhada (de cima a água opaca a esconde; sem troca no quadro)
     rays.visible = wet > 0.001; rayM.uniforms.uLevel.value = wet * (0.85 + 0.15 * (1 - s.dawn));
     if (rays.visible) {
       const dl = lw.clone().negate();
@@ -654,38 +661,49 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
       }
       touch(lensPts);
     }
-    // bote de apoio
+    // bote de apoio (balanço do diretor: os pontos do turco, do olhal e do mergulhador batem com o desenho)
     const [b0, b1] = DIVE.boat.window, bOn = t >= b0 && t < b1; last.boatOn = bOn; boat.group.visible = bOn;
-    const bp = DIVE.boat.pos;
-    boat.group.position.set(bp[0], 0.05 * Math.sin(1.3 * t), bp[2]); boat.group.rotation.set(0.015 * Math.sin(1.1 * t), DIVE.boat.ry, 0.025 * Math.sin(0.9 * t + 1), 'YXZ');
+    const BS = diveBoatAt(t);
+    boat.group.position.set(...BS.pos); boat.group.rotation.set(BS.rot[0], BS.rot[1], BS.rot[2], 'YXZ');
+    const dav = davitAt(t); boat.davit.rotation.y = dav.angle;
     boat.group.updateMatrixWorld(true);
-    // ROV
-    const rs = rovAt(t); last.rovStop = rs.visible ? rs.stop : -1;
+    // cabo-guia: do olhal de proa do bote ao lastro, com uma barriga leve para vante
+    guideLine.visible = guideWeight.visible = bOn;
+    if (bOn) {
+      const gd = guideAt(t), A = V(...gd.top), Bt = V(...gd.bottom), M1 = A.clone().lerp(Bt, 0.35).add(V(0.05, 0, -0.08)), M2 = A.clone().lerp(Bt, 0.7).add(V(0.04, 0, -0.06));
+      guideLine.geometry.dispose(); guideLine.geometry = tubeGeo([A, M1, M2, Bt], 0.008, 48, 5);
+      guideWeight.position.copy(Bt).add(V(0, -0.16, 0));
+    }
+    // ROV: do berço do bote pelo turco até a água; solto, anda até o leme e a hélice
+    const rs = rovAt(t); last.rov = rs;
     rov.group.visible = rs.visible;
-    rovSpot.intensity = rs.visible ? 40 : 0;
-    rov.lamps.forEach(l => l.update(rs.visible ? 1 : 0)); rov.cones.forEach(c => { c.material.uniforms.uLevel.value = rs.visible ? 1 : 0; c.visible = rs.visible; });
+    rovSpot.intensity = rs.visible ? 40 * rs.lights : 0;
+    rov.lamps.forEach(l => l.update(rs.visible ? rs.lights : 0)); rov.cones.forEach(c => { c.material.uniforms.uLevel.value = rs.visible ? rs.lights : 0; c.visible = rs.visible && rs.lights > 0.001; });
     if (rs.visible) {
-      const wp = ship.localToWorld(V(...rs.pos)), wl = ship.localToWorld(V(...rs.look));
+      const wp = V(...rs.world), wl = V(...rs.look);
       rov.group.position.copy(wp); rov.group.lookAt(wl); rov.group.updateMatrixWorld(true);
       last.rovPos.copy(wp); rov.group.getWorldDirection(last.rovFwd);
-      lampU.value.set(...w2s(rov.group.localToWorld(V(0, 0.06, 0.9))).toArray(), 0.9);
-      // cabo: da popa do ROV até a boia na superfície (proa) ou até o bote (popa)
-      const a0 = rov.group.localToWorld(V(0, 0.2, -0.5)), a1 = rov.group.localToWorld(V(0, 0.5, -1.6));
-      let end;
-      if (rs.stop === 0) { end = ship.localToWorld(V(40.5, 0, 12.5)); end.y = -0.08; float.visible = true; float.position.set(end.x, 0.02, end.z); }
-      else { end = boat.group.localToWorld(V(1.25, 0.1, 0.9)); float.visible = false; }
-      const m1 = a1.clone().lerp(end, 0.45); m1.y = Math.min(m1.y, end.y - 0.6) - 0.4;
-      tether.geometry.dispose(); tether.geometry = tubeGeo([a0, a1, m1, end.clone().add(V(0, -0.25, 0)), end], 0.013, 60, 5); tether.visible = true;
-      // laser: liga o emissor à faixa da varredura nas peças que o ROV inspeciona
+      lampU.value.set(...w2s(rov.group.localToWorld(V(0, 0.06, 0.9))).toArray(), 0.9 * rs.lights);
+      // cabo: guincho no pé do turco → topo do poste → ponta do braço → ROV (reto enquanto pendurado, com barriga depois de soltar)
+      const B = (x, y, z) => boat.group.localToWorld(V(x, y, z)), D = DIVE.davit;
+      const winch = B(D.post[0] + 0.12, 1.02, D.post[2]), postTop = B(D.post[0], D.h + 0.04, D.post[2]), tip = V(...rs.tip).add(V(0, -0.06, 0));
+      const a0 = rov.group.localToWorld(V(0, 0.36, -0.22)), k = rs.released ? K.smooth((t - DIVE.rov.lower[1]) / 0.8) : 0;
+      const E = V(tip.x, Math.min(-0.15, a0.y + 0.4), tip.z), a1 = rov.group.localToWorld(V(0, 0.55, -0.9));
+      const st = (u) => a0.clone().lerp(tip, u);   // reto (pendurado)
+      const P1 = st(0.2).lerp(a1, k), P3 = st(0.75).lerp(E, k), P2 = st(0.45).lerp(a1.clone().lerp(E, 0.5).add(V(0, -0.55, 0)), k);
+      const P4 = st(0.92).lerp(tip.clone().lerp(E, 0.35), k);
+      tether.geometry.dispose(); tether.geometry = tubeGeo([a0, P1, P2, P3, P4, tip, postTop, winch], 0.012, 90, 5); tether.visible = true;
+      // laser: liga o emissor à faixa da varredura nas peças que o ROV inspeciona (leme e hélice)
       const sc = scanAt(t), cfg = sc.part && SCAN[sc.part];
-      last.laser = !!(cfg && cfg.laser && sc.level > 0);
+      last.laser = !!(cfg && cfg.laser && sc.level > 0 && rs.released && (sc.part === 'leme' || sc.part === 'helice'));
       laser.visible = last.laser;
       if (last.laser) {
         const d = K.lerp(cfg.d[0], cfg.d[1], sc.u), [e1, e2] = cfg.laser(d).map(p => ship.localToWorld(V(...p))), em = rov.group.localToWorld(rov.laserPt.clone());
         laserG.attributes.position.array.set([em.x, em.y, em.z, e1.x, e1.y, e1.z, e2.x, e2.y, e2.z]); laserG.attributes.position.needsUpdate = true;
         laser.material.opacity = 0.16 * sc.level;
       }
-    } else { tether.visible = false; float.visible = false; laser.visible = false; last.laser = false; lampU.value.w = 0; }
+    } else { tether.visible = false; laser.visible = false; last.laser = false; lampU.value.w = 0; }
+    float.visible = false;
     // varreduras
     const sc = scanAt(t); last.scan = { part: sc.part, level: sc.level };
     for (const [part, m] of Object.entries(scanMats)) {
@@ -693,28 +711,64 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
       if (on) m.uniforms.uD.value = K.lerp(SCAN[part].d[0], SCAN[part].d[1], sc.u);
       scanSrc[part].forEach(src => src.children.forEach(c => { if (c.material === m) c.visible = on; }));
     }
-    // mergulhador
-    const dvOn = !!diver && (s.svc?.['2.2'] || 0) > 0.001; last.dvOn = dvOn;
+    // anel de sonar: seção do casco no x local do anel, da popa para a proa
+    const so = sonarAt(t); last.sonar = so;
+    sonarRing.visible = so.level > 0.001;
+    if (sonarRing.visible) {
+      const x = so.x, yk = H.keelAt(x), pts = [];
+      for (let i = 0; i <= 28; i++) {   // bombordo (linha d'água) → quilha → boreste, 0,35 m fora do casco
+        const u = i / 28, side = u < 0.5 ? -1 : 1, v = Math.abs(u - 0.5) * 2, y = K.lerp(yk, -0.15, v);
+        const z = side * (H.zs(x, Math.max(yk + 0.05, y)) * Math.sin(HP * Math.min(1, v * 1.6)) + 0.35);
+        pts.push(V(x, y - (1 - v) * 0.35, z));
+      }
+      sonarRing.geometry.dispose(); sonarRing.geometry = tubeGeo(pts, 0.035, 80, 6);
+      sonarM.uniforms.uLevel.value = so.level;
+    }
+    // mergulhador (pessoa articulada; pose, mãos e lanterna do diretor)
+    const d = diverAt(t); last.diver = d;
+    last.dvOn = !!diver && d.visible;
     if (diver) {
-      diver.visible = dvOn;
-      const sway = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.02 * Math.sin(0.8 * t), 0.025 * Math.sin(0.6 * t + 1), 0.015 * Math.sin(0.7 * t + 2)));
-      const pivot = handL.clone(), local = new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z).multiply(sway).multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z)).multiply(dvLocal);
+      diver.visible = d.visible;
+      const M = new THREE.Matrix4().makeTranslation(...d.pos).multiply(tmpM2.makeRotationY(d.yaw)).multiply(tmpM3.makeRotationX(d.tilt)).multiply(tmpM4.makeTranslation(0, -1, 0));
       const parentInv = diver.parent ? tmpM.copy(diver.parent.matrixWorld).invert() : tmpM.identity();
-      diver.matrix.copy(parentInv).multiply(ship.matrixWorld).multiply(local); diver.matrixWorldNeedsUpdate = true; diver.updateMatrixWorld(true);
-      torchLight.intensity = dvOn ? 14 : 0; torchGlow.update(dvOn ? 0.8 : 0);
-      last.dvLevel = dvOn ? 1 : 0;
-      dvBub.update(dvOn ? 1 : 0, t); dvBub.group.visible = dvOn;
-      // umbilical: das costas do mergulhador, por fora do casco, até a proa do bote e as mãos do auxiliar
-      umb.visible = dvOn && bOn;
+      diver.matrix.copy(parentInv).multiply(M); diver.matrixWorldNeedsUpdate = true;
+      const hk = d.hands.l.join() + d.hands.r.join();
+      if (hk !== dvState.handKey) { dvState.handKey = hk; diverRig.setHands({ l: V(...d.hands.l), r: V(...d.hands.r) }); }
+      // lanterna na mão direita, apontada para a frente das mãos (de bruços: para vante)
+      const hR = V(...d.hands.r), tb = hR.clone().add(V(0, 0.03, 0.03)), tl = tb.clone().add(TORCH_DIR.clone().multiplyScalar(0.16));
+      torchMesh.geometry.dispose(); torchMesh.geometry = cylAt(0.03, tb, tl, 12);
+      torchLight.position.copy(tl); torchGlow.group.position.copy(tl);
+      diver.updateMatrixWorld(true);
+      torchLight.target.position.copy(diver.worldToLocal(V(...DIVE.hub)));
+      torchLight.intensity = d.visible ? 14 * d.torch : 0; torchGlow.update(d.visible ? 0.8 * d.torch : 0);
+      // exaustão do capacete: cada bolha sai de onde o capacete estava quando ela nasceu e sobe até a superfície ou o casco
+      const bubOn = d.visible && d.inWater; last.dvLevel = bubOn ? 1 : 0;
+      dvBubPts.visible = bubOn;
+      if (bubOn) {
+        const a = dvBubPts.geometry.attributes;
+        for (let i = 0; i < NDVB; i++) {
+          const life = 1.6 + 1.4 * hash(i + 41), age = fract((t + hash(i + 42) * 9) / life) * life, te = t - age, de = diverAt(te);
+          const ex = personPt(HELMET_EX, de), y = ex.y + (0.7 + 0.5 * hash(i + 43)) * age, w = 0.08 * Math.sin(3 * age + i);
+          const lp = toShipLocal(s.ship, [ex.x, y, ex.z]), under = lp[0] > -49.3 && Math.abs(lp[2]) < H.zs(Math.max(-49.3, lp[0]), -0.5);
+          const cap = under ? H.keelAt(lp[0]) - 0.06 : -0.04;
+          a.position.array.set([ex.x + w, y, ex.z + 0.6 * w], i * 3); a.aSize.array[i] = (0.012 + 0.028 * hash(i + 44)) * (1 + 0.6 * age / life);
+          a.aAlpha.array[i] = de.visible && de.inWater && y < cap ? 0.85 * K.smooth(age / 0.12) : 0;
+        }
+        touch(dvBubPts);
+      }
+      // umbilical: lateral do capacete → atrás das costas → por fora do flutuador de boreste → mãos do auxiliar → bobina
+      umb.visible = d.visible && bOn;
       if (umb.visible) {
-        const toW = (p) => ptsOuter(p).applyMatrix4(diver.matrixWorld);
-        const e0 = toW(dvState.umbEnd[0]), e1 = toW(dvState.umbEnd[1]), ext = e1.clone().addScaledVector(e1.clone().sub(e0).normalize(), 0.7);
+        const toW = (p) => p.clone().applyMatrix4(diver.matrixWorld);
+        const e0 = toW(HELMET_UMB), ext = toW(HELMET_UMB.clone().add(V(-0.05, -0.25, -0.45)));
         const B = (x, y, z) => boat.group.localToWorld(V(x, y, z));
-        const entry = B(1.25, -0.28, -3.0), top = B(0.82, 0.74, -2.95), sag = ext.clone().lerp(entry, 0.5); sag.y = Math.min(ext.y, entry.y) - 0.5;
-        const hR = boat.tender.group.localToWorld(boat.tender.hands.r.clone()), hL = boat.tender.group.localToWorld(boat.tender.hands.l.clone()), coil = B(-0.45, 0.62, -1.15);
-        umb.geometry.dispose(); umb.geometry = tubeGeo([e1, ext, sag, entry, top, hR, hL, coil], 0.022, 160, 6);
+        const kW = K.smooth((0.6 - d.pos[1]) / 1.0);   // 0 no convés (umbilical direto às mãos do auxiliar), 1 na água
+        const top = B(0.82, 0.74, -2.95), entry = B(1.25, -0.28, -3.0).lerp(ext, 1 - kW), sag = ext.clone().lerp(entry, 0.5); sag.y = Math.min(ext.y, entry.y) - 0.5 * kW;
+        const hR2 = boat.tender.group.localToWorld(boat.tender.hands.r.clone()), hL2 = boat.tender.group.localToWorld(boat.tender.hands.l.clone()), coil = B(-0.45, 0.62, -1.15);
+        const topK = top.clone().lerp(hR2.clone().lerp(ext, 0.5), 1 - kW);
+        umb.geometry.dispose(); umb.geometry = tubeGeo([e0, ext, sag, entry, topK, hR2, hL2, coil], 0.022, 160, 6);
         last.umbTop.copy(top);
-        const tl = boat.group.worldToLocal(top.clone()); last.umbGap = Math.max(0, boat.tubePts.reduce((m, p) => Math.min(m, p.distanceTo(tl)), 1e9) - boat.tubeR);
+        const tl2 = boat.group.worldToLocal(top.clone()); last.umbGap = Math.max(0, boat.tubePts.reduce((m, p) => Math.min(m, p.distanceTo(tl2)), 1e9) - boat.tubeR);
       }
     }
   }
@@ -748,35 +802,48 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
       seaChests: { count: chests.length, onHull: r3(chestDev) },
       scan: { part: last.scan.part, level: r3(last.scan.level), laser: last.laser },
     };
-    // ROV
-    const rv = { visible: last.rovStop >= 0, lights: r3(rovSpot.intensity) };
+    // ROV: berço, turco, faróis e a peça que ele inspeciona
+    const rs = last.rov || {}, rv = { visible: !!rs.visible, lights: r3(rovSpot.intensity), headlights: rs.visible && rs.lights > 0.05 ? rov.lamps.length : 0, onBoat: !!rs.onBoat, hanging: !!rs.hanging };
     if (rv.visible) {
-      const P = last.rovPos;
-      if (last.rovStop === 0) { const sp = V(...SPOTS.bowThruster); rv.near = 'proa'; rv.nearDist = r3(P.distanceTo(sp)); rv.facing = r3(last.rovFwd.dot(sp.clone().sub(P).normalize())); }
-      else {
-        const pr = V(...SPOTS.propeller), rd = ship.localToWorld(V(RUD.le - RUD.c / 2, (RUD.top + RUD.bot) / 2, PROP.z));
-        rv.near = 'popa'; rv.nearDist = r3(Math.min(P.distanceTo(pr), P.distanceTo(rd))); rv.facing = r3(last.rovFwd.dot(rd.clone().sub(P).normalize()));
-      }
+      const P = last.rovPos, tgt = rs.part === 'leme' ? V(...DIVE.rudder) : rs.part === 'helice' ? V(...DIVE.hub) : null;
+      rv.near = rs.part; if (tgt) { rv.nearDist = r3(P.distanceTo(tgt)); rv.facing = r3(last.rovFwd.dot(tgt.clone().sub(P).normalize())); }
       rv.pos = P.toArray().map(r3);
     }
     out.rov = rv;
-    // mergulhador
-    const dv = { visible: !!diver && visibleNow(diver) };
-    if (diver) {
-      const hw = ship.localToWorld(handL.clone()), pa = props[0].blades.geometry.attributes.position, bm = props[0].blades.matrixWorld;
-      props[0].blades.updateWorldMatrix(true, false);
-      let hd = 1e9; for (let i = 0; i < pa.count; i++) { tmpV2.fromBufferAttribute(pa, i).applyMatrix4(bm); hd = Math.min(hd, tmpV2.distanceTo(hw)); }
-      const dp = V().setFromMatrixPosition(diver.matrixWorld);
-      Object.assign(dv, { pos: dp.toArray().map(r3), handToBlade: r3(hd), umbilicalTop: last.umbTop.toArray().map(r3), umbilicalToBoat: r3(last.umbGap) });
+    out.sonar = { active: !!last.sonar?.active, x: r3(last.sonar?.x ?? 0), level: r3(last.sonar?.level ?? 0) };
+    out.rudders.angle = r3(rudders[0].g.rotation.y);
+    // mergulhador: cabo-guia, mão no cabo e no leme, lanterna na hélice, umbilical até o bote
+    const d = last.diver || {}, dv = { visible: !!diver && visibleNow(diver) };
+    if (diver && d.pos) {
+      const g = d.guide, cleat = boat.group.localToWorld(V(...DIVE.guide.top)), hl = V(...d.handL);
+      const segDist = (p, a, b) => { const ab = b.clone().sub(a), u = THREE.MathUtils.clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1); return p.distanceTo(a.clone().addScaledVector(ab, u)); };
+      const teA = ship.localToWorld(V(RUD.le - RUD.c, RUD.top, PROP.z)), teB = ship.localToWorld(V(RUD.le - RUD.c, RUD.bot, PROP.z));
+      const tl = torchMesh ? V().setFromMatrixPosition(torchLight.matrixWorld) : V(), td = TORCH_DIR.clone().transformDirection(diver.matrixWorld), hub = V(...DIVE.hub);
+      Object.assign(dv, {
+        pos: d.pos.map(r3), phase: d.phase, inBoat: !!d.inBoat, inWater: !!d.inWater,
+        guide: { top: g.top.map(r3), cleat: cleat.toArray().map(r3), bottom: g.bottom.map(r3) },
+        handToGuide: r3(segDist(hl, V(...g.top), V(...g.bottom))), handToRudder: r3(segDist(hl, teA, teB)), torchToProp: r3(td.dot(hub.clone().sub(tl).normalize())),
+        umbilicalTop: last.umbTop.toArray().map(r3), umbilicalToBoat: r3(last.umbGap),
+      });
     }
     out.diver = dv;
     // bote e bandeira
     const fl = boat.flag; fl.updateWorldMatrix(true, false); bb.setFromObject(fl);
     out.boat = { visible: boat.group.visible, tender: !!boat.tender && visibleNow(boat.tender.group),
       flag: { visible: visibleNow(fl), rigid: !fl.userData.cloth, height: r3(bb.max.y - bb.min.y), swallowtail: true, colors: ['white', 'blue'], y: r3((bb.max.y + bb.min.y) / 2) } };
+    out.alphaFlag = boat.group.visible && visibleNow(fl);
+    // saia da barreira em silhueta: pontos da saia (0,12–0,62 m abaixo da linha d'água) dentro do quadro e da visibilidade
+    { const s = last.s, c = V(...s.cam.pos), f = V(...s.cam.target).sub(c).normalize(), r = V().crossVectors(f, up).normalize(), u = V().crossVectors(r, f), th = Math.tan(THREE.MathUtils.degToRad(s.cam.fov) / 2);
+      let vis = false;
+      if (wet > 0.5 && s.boom?.deploy > 0) for (const [x, z] of BOOM.pointsAt(s.boom.deploy, 2)) {
+        const d = V(x, -0.37, z).sub(c), zz = d.dot(f); if (zz < 0.5 || zz > UNDERWATER.fogFar) continue;
+        if (Math.abs(d.dot(r) / (zz * th * 16 / 9)) < 1 && Math.abs(d.dot(u) / (zz * th)) < 1) { vis = true; break; }
+      }
+      out.skirtVisible = vis; }
     // obstáculos (caixas no mundo) para o teste de câmera
     const obstacles = {};
     if (rov.group.visible) obstacles.rov = localBox(rov.group, [-0.4, -0.3, -0.56], [0.4, 0.36, 0.8]);
+    if (guideWeight.visible) obstacles.lastro = box(guideWeight);
     if (diver && visibleNow(diver)) obstacles.diver = box(diver);
     if (boat.group.visible) obstacles.boat = box(boat.group);
     props.forEach(p => { obstacles[p.g.name] = box(p.g); });
@@ -785,7 +852,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
     return out;
   }
   update(stateAt(0));
-  return { group, update, status, shafts, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': (s) => (s.t < rel('s2.2', 2.17) ? SPOTS.bowThruster : SPOTS.propeller), '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };   // 2.2: túnel de proa, depois o hélice (troca com os dois fora do quadro)
+  return { group, update, status, shafts, props, rudders, tunnels, chests, rov, boat, anchors: { '2.2': SPOTS.propeller, '2.2-proa': SPOTS.bowThruster, '2.2-caixa': SPOTS.seaChest } };   // 2.2: leme e hélice (ROV e mergulhador); proa e caixas pelo sonar
 }
 
 // ---------------------------------------------------------------- ROV
@@ -887,10 +954,27 @@ function boatModel() {
   [-0.2, 0.2].forEach(dz => lad.push(tubeGeo([V(-1.2, 0.75, 0.9 + dz), V(-1.45, 0.85, 0.9 + dz), V(-1.55, 0.3, 0.9 + dz), V(-1.5, -1.3, 0.9 + dz)], 0.02, 30, 6)));
   for (let k = 0; k < 4; k++) lad.push(cylAt(0.015, V(-1.53, -0.2 - 0.32 * k, 0.7), V(-1.53, -0.2 - 0.32 * k, 1.1), 6));
   g.add(mesh(merge(lad), MAT.alu(), 'escada-mergulho'));
-  // auxiliar de mergulho na proa, olhando para vante (−z)
-  const tender = tenderRig(); tender.group.position.set(0.25, 0.34, -2.0); tender.group.rotation.y = Math.PI; g.add(tender.group);
+  // auxiliar de mergulho, olhando para vante (−z), atrás do berço do ROV
+  const tender = tenderRig(); tender.group.position.set(0.35, 0.34, -1.75); tender.group.rotation.y = Math.PI; g.add(tender.group);
+  // turco do ROV a bombordo (DIVE.davit): sela presa ao flutuador, poste, guincho e braço que gira por vante
+  const Dv = DIVE.davit, [px, , pz] = Dv.post;
+  g.add(mesh(new RoundedBoxGeometry(0.42, 0.06, 0.34, 2, 0.02).translate(px + 0.14, 0.66, pz), MAT.alu(), 'sela-turco'));
+  g.add(mesh(cylAt(0.055, V(px, 0.64, pz), V(px, Dv.h + 0.05, pz), 14), MAT.yellow(), 'poste-turco'));
+  g.add(mesh(cylAt(0.11, V(px + 0.03, 1.02, pz - 0.13), V(px + 0.03, 1.02, pz + 0.13), 16), MAT.dark(), 'guincho-turco'));
+  const davit = new THREE.Group(); davit.name = 'braco-turco'; davit.position.set(px, Dv.h, pz);
+  davit.add(mesh(new RoundedBoxGeometry(Dv.arm + 0.1, 0.09, 0.08, 2, 0.02).translate(Dv.arm / 2, 0.02, 0), MAT.yellow(), 'braco'));
+  davit.add(mesh(cylAt(0.03, V(0.05, -0.32, 0), V(Dv.arm * 0.55, 0.0, 0), 8), MAT.yellow(), 'escora'));
+  davit.add(mesh(cylAt(0.06, V(Dv.arm, -0.03, -0.035), V(Dv.arm, -0.03, 0.035), 14), MAT.dark(), 'roldana'));
+  g.add(davit);
+  // berço do ROV no convés (dois trilhos de borracha sob os esquis)
+  const [cx, , cz] = DIVE.rov.cradle;
+  [-0.25, 0.25].forEach(dx => g.add(mesh(new RoundedBoxGeometry(0.08, 0.04, 0.9, 2, 0.015).translate(cx + dx, 0.355, cz), MAT.black(), 'berco-rov')));
+  // olhal de proa do cabo-guia: braço curto de alumínio que afasta o cabo do flutuador
+  const eye = V(...DIVE.guide.top);
+  g.add(mesh(cylAt(0.025, V(0, 0.64, -3.45), eye.clone().add(V(0, 0.02, 0.05)), 10), MAT.alu(), 'braco-olhal'));
+  g.add(mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 18).translate(eye.x, eye.y, eye.z), MAT.alu(), 'olhal-cabo-guia'));
   g.visible = false;
-  return { group: g, hull, flag, tender, tubePts: tubeSamples, tubeR: TR };
+  return { group: g, hull, flag, tender, davit, tubePts: tubeSamples, tubeR: TR };
 }
 
 // ---------------------------------------------------------------- sonda (tools/test_underwater.cjs, renders isolados)

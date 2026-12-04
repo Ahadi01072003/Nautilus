@@ -136,7 +136,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   Object.assign(sun.shadow.camera, { left: -300, right: 300, top: 260, bottom: -260, near: 10, far: 1800 });
   sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.5; scene.add(sun); scene.add(sun.target);
   sun.target.position.set(-40, 0, 0);
-  const sky = skyDome(); scene.add(sky);
+  const sky = skyDome(); scene.add(sky); sky.userData.fx = true;   // céu some debaixo d'água (fundo, não objeto: fora do portão "nada do nada")
   scene.fog = new THREE.Fog(PAL.skyHorDay.clone(), 700, 3800);
 
   // ---- terreno: campo atrás do pátio, enrocamento fora do muro de cais, morros ao longe, fundo do mar ----

@@ -132,10 +132,12 @@ const CrossingShader = (U) => ({
 });
 // passe: ligado com a lente parte molhada (split: rtDry recebe o quadro seco antes do RenderPass desenhar o molhado) ou,
 // já fora d'água, enquanto as gotas escorrem (só gotas, sobre o próprio quadro)
-export function crossingPass(THREE, ShaderPass, { width, height, samples = 0 }) {
+// ownDry = false: o quadro seco vem de fora (main.js desenha o seco por um compositor próprio, com AO e profundidade de
+// campo, e aponta uniforms.tDry para o resultado a cada quadro)
+export function crossingPass(THREE, ShaderPass, { width, height, samples = 0, ownDry = true }) {
   const pass = new ShaderPass(CrossingShader(crossingUniforms()));
-  pass.rtDry = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples });
-  pass.uniforms.tDry.value = pass.rtDry.texture; pass.uniforms.uRes.value = [width, height];
+  pass.rtDry = ownDry ? new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples }) : null;
+  pass.uniforms.tDry.value = pass.rtDry ? pass.rtDry.texture : null; pass.uniforms.uRes.value = [width, height];
   pass.setState = (s, camera, aspect) => {
     setCrossingUniforms(pass.uniforms, camera, s.wt ?? s.t, aspect);
     const c = s.crossing || { drops: 0, since: 0, dir: 0 };

@@ -4,6 +4,7 @@
 // Navio atracado: centro em (12, 0, 0), proa ao norte (ry = π/2), bombordo voltado para o cais.
 import { DURATION, BEATS, SERVICES, CUTS, beat, rel } from './timeline.js';
 import { MOOR_T, lineOut, FLOW_START, crewAt, truckAt } from './choreo.js';
+import { wetFraction, crossingWindows, crossingAt } from './crossing.js';
 export { DURATION, CUTS };
 // cortes de câmera: os das transições (CUTS) mais o corte por forma do 5.1 (trinca → tela do ultrassom; sai na Task 15)
 export const NDT_CUT = rel('s5.1', 2.64);
@@ -300,15 +301,15 @@ export function forkliftAt(t) {
 // e a hélice; o mergulhador sai do convés do bote, desce pelo cabo-guia, encosta a mão no bordo de fuga do leme, sobe
 // pelo mesmo cabo e volta a bordo pela proa; o anel de sonar varre o casco da popa para a proa.
 export const UNDERWATER = { fogNear: 1.5, fogFar: 48 };   // visibilidade na água do porto
-const B_ON = rel('s2.4', 0.8), B_OFF = rel('s4.1', 1.14);
+const B_ON = rel('s2.4', 0.8), B_OFF = rel('s4.1', 4.0);   // o bote sai de cena quando a câmera do 4.1 já não vê a popa (95,4–106,5 s)
 export const DIVE = {
   boat: { pos: [17.0, 0, 54.6], ry: 0, window: [B_ON, B_OFF] },   // bote de apoio a ré do navio, proa para o navio (−z)
   rudder: [15.4, -2.7, 47.7], rudderTE: [15.45, -2.9, 48.92], hub: [15.4, -3.5, 45],   // alvos (mundo)
   guide: { top: [0, 0.75, -4.4], bottom: [16.3, -3.7, 49.55] },   // cabo-guia: topo no olhal de proa do bote (local), lastro (mundo)
-  davit: { post: [-0.885, 0.34, -2.6], h: 2.2, arm: 0.75, swing: [rel('s2.4', 2.1), rel('s2.4', 2.9)] },   // turco a bombordo, braço gira por vante
+  davit: { post: [-0.885, 0.34, -2.6], h: 2.2, arm: 0.75, swing: [rel('s2.4', 2.0), rel('s2.4', 3.1)] },   // turco a bombordo, braço gira por vante
   rov: {
     cradle: [-0.135, 0.59, -2.6], lift: 0.36,               // berço no convés (local do bote); olhal de içamento acima da origem do ROV
-    hoist: [rel('s2.4', 1.6), rel('s2.4', 2.1)], lower: [rel('s2.2', 0.25), rel('s2.2', 1.25)], cable0: 1.25, cable1: 0.5, cable2: 2.34,
+    hoist: [rel('s2.4', 1.55), rel('s2.4', 2.0)], lower: [rel('s2.2', 0.25), rel('s2.2', 1.25)], cable0: 1.25, cable1: 0.5, cable2: 2.34,
     path: [[13.95, -1.8, 50.2], [13.6, -2.9, 47.6]], travel: [rel('s2.2', 1.25), rel('s2.2', 3.45)],   // perto do leme, depois de frente para a hélice
     look: { rudder: [rel('s2.2', 1.6), rel('s2.2', 2.1)], hub: [rel('s2.2', 2.7), rel('s2.2', 3.05)] }, lights: [rel('s2.2', 1.25), rel('s2.2', 1.6)],
   },
@@ -379,9 +380,9 @@ export function rovAt(t) {
 // no mundo, torch (0–1 lanterna acesa), phase, inWater, inBoat
 const PIV = 1.0, GRIP = { l: [0.0, 1.95, 0.27], r: [-0.06, 1.72, 0.27] }, REACH = { l: [0.2, 1.84, 0.2], r: [-0.2, 1.84, 0.2] }, REST = { l: [0.23, 0.86, 0.04], r: [-0.23, 0.86, 0.04] };
 const DV = {
-  stand: [B_ON, rel('s2.4', 1.25)], enter: [rel('s2.4', 1.25), rel('s2.4', 1.95)], swim: [rel('s2.4', 1.95), rel('s2.4', 2.6)],
-  descend: [rel('s2.4', 2.6), rel('s2.2', 2.1)], turn: [rel('s2.2', 2.1), rel('s2.2', 2.7)], hold: [rel('s2.2', 2.7), rel('s2.2', 3.3)],
-  back: [rel('s2.2', 3.3), rel('s2.2', 3.75)], ascend: [rel('s2.2', 3.75), rel('s2.2', 4.95)], climb: [rel('s2.2', 4.95), rel('s4.1', 0.95)],
+  stand: [B_ON, rel('s2.4', 1.0)], enter: [rel('s2.4', 1.0), rel('s2.4', 2.0)], swim: [rel('s2.4', 2.0), rel('s2.4', 2.6)],
+  descend: [rel('s2.4', 2.6), rel('s2.2', 2.1)], turn: [rel('s2.2', 2.1), rel('s2.2', 2.7)], hold: [rel('s2.2', 2.7), rel('s2.2', 3.25)],
+  back: [rel('s2.2', 3.25), rel('s2.2', 3.95)], ascend: [rel('s2.2', 3.95), rel('s2.2', 4.95)], climb: [rel('s2.2', 4.95), rel('s4.1', 1.05)],
   torch: [rel('s2.2', 2.5), rel('s2.2', 2.8), rel('s2.2', 3.25), rel('s2.2', 3.55)], handTop: 0.5, handLow: -1.75,
 };
 function personToWorld(q, pos, yaw, tilt) {   // ponto q da pessoa (pés na origem, frente +z) → mundo
@@ -403,7 +404,7 @@ export function diverAt(t) {
   const blendHands = (A, B, u) => ({ l: vlerp(A.l, B.l, u), r: vlerp(A.r, B.r, u) });
   if (t < DV.stand[1]) { pos = deckPos; yaw = Math.PI / 2; hands = REST; phase = 'convés'; inWater = false; inBoat = true; }
   else if (t < DV.enter[1]) {   // passa por cima do flutuador de boreste e entra na água
-    const over = boatToWorld([0.95, 1.55, -3.6], t), pts = [deckPos, over, waterPos], s = trapezoid(t, ...DV.enter, plen(pts), 0.2);
+    const over = boatToWorld([0.95, 1.55, -3.6], t), pts = [deckPos, over, waterPos], s = trapezoid(t, ...DV.enter, plen(pts), 0.25);
     pos = along(pts, s); const u = smooth(range(t, ...DV.enter)); yaw = lerp(Math.PI / 2, Math.PI, u); hands = blendHands(REST, GRIP, u); phase = 'entrada'; inWater = s > plen(pts) * 0.7; inBoat = !inWater;
   } else if (t < DV.swim[1]) {   // nada pela superfície até o cabo-guia, na proa do bote
     const s = trapezoid(t, ...DV.swim, 1, 0.2); pos = vlerp(waterPos, topPos, s); yaw = lerp(Math.PI, 1.5 * Math.PI, smooth(range(t, ...DV.swim))); phase = 'superfície';
@@ -471,7 +472,7 @@ const CAM = [
   [rel('under-open', 5.367), [55, -8, -27], [47, 3, -26], 47],         // o costado de boreste passa por cima, contra a superfície
   [rel('under-open', 6.533), [62, -3, -20], [46, 0, -4], 46],
   [rel('surface', 0.833), [62.5, -0.5, -16], [44, 1, -2], 46],     // rompe a superfície devagar (a linha d'água atravessa o quadro)
-  [rel('surface', 2.167), [63.5, 0.5, -11], [40, 2, 0], 46],
+  [rel('surface', 2.5), [63.8, 0.8, -10], [40, 2, 0], 46],    // a lente sai d'água subindo devagar (≈ 0,8 m/s, sem corte)
   [rel('dock'), [70, 10, 2], [20, 3, -2], 44],            // sobe e recua para o sul
   [rel('dock', 6.4), [58, 30, -92], [8, 2, -30], 42],            // aéreo baixo de nordeste: o navio encosta, os cabos tensionam na proa
   // cerco: mergulha até o rolo de popa do barco de resposta (primeiros flutuadores em velocidade natural)
@@ -531,7 +532,8 @@ const CAM = [
   [rel('s2.2', 2.3), [12.4, -2.2, 55.4], [16.6, -3.0, 48.6], 44],   //     leme e hélice parados, ROV em primeiro plano com os faróis no leme
   [rel('s2.2', 3.35), [12.9, -2.6, 53.9], [15.8, -3.3, 46.6], 42],  //     mão do mergulhador no bordo de fuga, lanterna e faróis na hélice
   [rel('s2.2', 4.0), [13.2, -1.0, 54.4], [16.6, 0.3, 51.4], 44],    //     inclina para cima: o mergulhador sobe pelo cabo para a proa do bote
-  [rel('s2.2', 4.8), [13.6, 0.6, 55.2], [17.0, 0.55, 51.6], 44],    //     volta à tona: proa do bote, mergulhador saindo d'água, bandeira
+  [rel('s2.2', 4.75), [13.6, 0.45, 55.2], [17.0, 0.55, 51.6], 44],  //     volta à tona: proa do bote, mergulhador saindo d'água, bandeira
+  [rel('s4.1', 0.35), [14.2, 1.6, 56.6], [17.0, 0.9, 51.6], 44],    //     ele agarra o olhal e sobe pela proa; a câmera parte para o içamento
   // Ato 4 · simultaneidade
   [rel('s4.1', 1.2), [-8, 14, 78], [-4, 10, 34], 42],
   [rel('s4.1', 2.7), [-44, 26, 64], [-6, 14, 30], 42],         // 4.1 içamento com área isolada
@@ -838,7 +840,8 @@ export function stateAt(t) {
     ship, fenders: fendersAt(ship), lines, crew: crewAt(t), truck: truckAt(t), boat: boatAt(t), boom: boomAt(t), wt: waterClock(t), crane: craneAt(t), load: (() => { const L = liftAt('equip', t); return { id: 'equip', holder: L.holder, x: L.x, y: L.y, z: L.z, ry: L.ry }; })(),
     bob,
     under: smooth(range(-cam.pos[1], -0.6, 0.6)),   // banda de 1,2 m em torno da superfície
-    wet: smooth(range(-cam.pos[1], -0.08, 0.08)),   // câmera abaixo da superfície: troca nítida (o quadro inteiro muda ao cruzar)
+    // fração da lente abaixo da onda (crossing.js, spec §9.4): contínua — a linha d'água atravessa o quadro na travessia
+    wet: wetFraction(cam.pos, cam.target, cam.fov, waterClock(t)), crossing: crossingAt(t, crossings()),
     xray, neon: win(t, SW[0], rel('section', 0.6), rel('section', 2.55), rel('s1.1', 0.45)),                         // brilho do wireframe durante a varredura
     sweepX, sweepDir: [-1, 0, 0],                                       // o plano anda da proa para a popa (−x local)
     // corte de seção (só no navio, eixo local): a meia-casca de bombordo vira linhas onde x ≥ hullCut; hullCut = +1e4 é casco
@@ -851,4 +854,11 @@ export function stateAt(t) {
     seals: win(t, rel('dossier'), rel('dossier', 0.42), rel('dossier', 3.22), rel('undock', 0.57)), sign: smooth(range(t, rel('sign'), rel('sign', 0.88))),
   };
 }
+// janelas de travessia da superfície (lente parcialmente molhada), calculadas uma vez sobre o trajeto da câmera
+let CROSS_W = null;
+function crossings() {
+  if (!CROSS_W) CROSS_W = crossingWindows((t) => { const c = camAt(t); return wetFraction(c.pos, c.target, c.fov, waterClock(t)); }, 0, DURATION, 60);
+  return CROSS_W;
+}
+export const CROSSINGS = crossings();
 export { arcPath, poseOn, timedPath, trapezoid };

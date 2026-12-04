@@ -11,7 +11,7 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const { rel } = require('../hf/assets/world/timeline.js');   // v2: tempos pelos beats do roteiro
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
-const T = [rel('under-open', 1.167), rel('under-open', 4.667), rel('s1.1'), rel('s2.4', 1.5), rel('s2.2', 0.05), rel('s2.2', 0.4), rel('s2.2', 0.8), rel('s2.2', 1.2), rel('s2.2', 1.6), rel('s2.2', 2.1), rel('s2.2', 2.4), rel('s2.2', 2.8), rel('s2.2', 3.0), rel('s2.2', 3.2), rel('s2.2', 3.6), rel('s2.2', 3.9), rel('s2.2', 4.2), rel('s2.2', 4.45), rel('s2.2', 4.8), rel('s4.1', 0.45), rel('s4.1', 0.8), rel('s4.1', 1.35), rel('climax', 0.95), rel('sign', 0.88)];
+const T = [rel('under-open', 1.167), rel('under-open', 4.667), rel('s1.1'), rel('s2.4', 1.5), rel('s2.2', 0.05), rel('s2.2', 0.4), rel('s2.2', 0.8), rel('s2.2', 1.2), rel('s2.2', 1.6), rel('s2.2', 2.1), rel('s2.2', 2.4), rel('s2.2', 2.8), rel('s2.2', 3.0), rel('s2.2', 3.2), rel('s2.2', 3.6), rel('s2.2', 3.9), rel('s2.2', 4.05), rel('s2.2', 4.2), rel('s2.2', 4.45), rel('s2.2', 4.55), rel('s2.2', 4.8), rel('s4.1', 0.45), rel('s4.1', 0.8), rel('s4.1', 1.35), rel('climax', 0.95), rel('sign', 0.88)];
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'underwater.js', 'underwaterDemo', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 500000 }); }
 catch (e) { log = (e.stdout || '') + (e.stderr || ''); }
@@ -60,7 +60,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   // ---- ROV: lançado do bote pelo turco, dois faróis, leme e depois hélice ----
   const rov = (t) => g(t).rov || {}, [b0, b1] = DIVE.boat.window;
   ok([rel('s1.1'), rel('climax', 0.95)].every(t => !rov(t).visible), 'ROV só com o bote de apoio em cena');
-  ok(rov(rel('s2.2', 0.05)).visible && rov(rel('s2.2', 0.05)).onBoat === true && rov(rel('s2.2', 0.05)).lights === 0, `antes do lançamento o ROV está no berço do bote, faróis apagados (${JSON.stringify(rov(rel('s2.2', 0.05)))})`);
+  ok(rov(rel('s2.4', 1.5)).visible && rov(rel('s2.4', 1.5)).onBoat === true && rov(rel('s2.4', 1.5)).lights === 0 && rov(rel('s2.2', 0.05)).lights === 0, `antes do lançamento o ROV está no berço do bote, faróis apagados (içar e girar o turco fora do quadro) (${JSON.stringify(rov(rel('s2.4', 1.5)))})`);
   ok(rov(rel('s2.2', 0.8)).onBoat === false && rov(rel('s2.2', 0.8)).hanging === true, `o turco do bote leva o ROV pela borda pendurado no cabo (${JSON.stringify(rov(rel('s2.2', 0.8)))})`);
   ok([rel('s2.2', 1.6), rel('s2.2', 2.4), rel('s2.2', 3.2)].every(t => rov(t).headlights >= 2 && rov(t).lights > 0), `ROV na água com ≥ 2 faróis acesos (${[rel('s2.2', 1.6), rel('s2.2', 2.4), rel('s2.2', 3.2)].map(t => rov(t).headlights)})`);
   ok(rov(rel('s2.2', 2.4)).near === 'leme' && rov(rel('s2.2', 2.4)).nearDist < 3.5 && rov(rel('s2.2', 2.4)).facing > 0.7, `faróis no leme primeiro (${JSON.stringify(rov(rel('s2.2', 2.4)))})`);
@@ -99,13 +99,13 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   ok([rel('s2.2', 1.2), rel('s2.2', 1.6), rel('s2.2', 2.1)].some(t => g(t).skirtVisible === true), `saia da barreira em silhueta no quadro submerso (${[rel('s2.2', 1.2), rel('s2.2', 1.6), rel('s2.2', 2.1)].map(t => g(t).skirtVisible)})`);
 
   // ---- faróis do ROV e anel de sonar: leme → hélice → caixas de mar → túneis de proa ----
-  const sc = (t) => g(t).scan || {}, SEQ = [[rel('s2.2', 2.4), 'leme'], [rel('s2.2', 3.2), 'helice'], [rel('s2.2', 3.9), 'caixa'], [rel('s2.2', 4.45), 'proa']];
+  const sc = (t) => g(t).scan || {}, SEQ = [[rel('s2.2', 2.4), 'leme'], [rel('s2.2', 3.2), 'helice'], [rel('s2.2', 4.05), 'caixa'], [rel('s2.2', 4.55), 'proa']];
   ok(SEQ.every(([t, p]) => sc(t).part === p && sc(t).level > 0.5), `as peças acendem em sequência (${SEQ.map(([t]) => sc(t).part + ' ' + sc(t).level).join(', ')})`);
   ok([rel('s1.1'), rel('s2.2', 0.4), rel('s4.1', 0.45), rel('climax', 0.95)].every(t => !sc(t).part && !(sc(t).level > 0)), 'sem varredura fora da inspeção');
   ok(sc(rel('s2.2', 2.4)).laser === true && sc(rel('s2.2', 3.2)).laser === true, 'o laser do ROV liga a varredura dele às peças');
   const so = (t) => g(t).sonar || {};
-  ok(so(rel('s2.2', 3.9)).active && so(rel('s2.2', 4.45)).active && so(rel('s2.2', 4.45)).x > so(rel('s2.2', 3.9)).x + 20 && !so(rel('s2.2', 2.4)).active,
-    `anel de sonar varre o casco para vante (x ${so(rel('s2.2', 3.9)).x} → ${so(rel('s2.2', 4.45)).x})`);
+  ok(so(rel('s2.2', 4.05)).active && so(rel('s2.2', 4.55)).active && so(rel('s2.2', 4.55)).x > so(rel('s2.2', 4.05)).x + 20 && !so(rel('s2.2', 2.4)).active,
+    `anel de sonar varre o casco para vante (x ${so(rel('s2.2', 4.05)).x} → ${so(rel('s2.2', 4.55)).x})`);
 
   // ---- nada aparece ou some na frente da câmera (ROV, bote, mergulhador) ----
   const view = (s, p, far = 1e9) => {   // ponto dentro do quadro (16:9) e mais perto que far
@@ -117,7 +117,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const box = (c, h) => { const o = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const e of [-1, 1]) o.push([c[0] + a * h[0], c[1] + b * h[1], c[2] + e * h[2]]); o.push(c); return o; };
   const seen = (s, pts) => { const far = s.wet > 0.5 ? UNDERWATER.fogFar : 1e9, under = pts[pts.length - 1][1] < 0; if (under && s.wet === 0) return false; if (!under && s.wet === 1) return false; return pts.some(p => view(s, p, far)); };
   const pops = [];
-  for (let f = Math.round(rel('s2.4') * 60); f < Math.round(rel('s4.1', 2) * 60); f++) {
+  for (let f = Math.round(rel('s2.4') * 60); f < Math.round((b1 + 0.5) * 60); f++) {   // até depois de o bote sair de cena
     const t0 = f / 60, t1 = (f + 1) / 60, s0 = stateAt(t0), s1 = stateAt(t1);
     const a = rovAt(t0), b = rovAt(t1);
     if ((a.visible !== b.visible || dist(a.world, b.world) > 0.3) && (seen(s0, box(a.world, [0.8, 0.6, 0.8])) || seen(s1, box(b.world, [0.8, 0.6, 0.8])))) pops.push(`ROV ${t0.toFixed(2)}`);
