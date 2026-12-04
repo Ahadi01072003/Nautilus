@@ -221,8 +221,8 @@ def make_chapters(T):
         tl.ft(f'#ch{n}-sc', {'opacity': 1}, {'opacity': 0}, z, 0.4, 'power2.in')
         RESERVED.append({'id': f'chapter-{n}', 't0': start, 't1': stop, 'rect': [CH_X - 16, CH_Y - 12, r3(CH_X + wl + 16), CH_Y + 46]})
     css = f'''.ch {{ position: absolute; inset: 0; }}
-    .ch-sc {{ position: absolute; left: 0; top: 0; width: 980px; height: 320px; opacity: 0;
-      background: radial-gradient(ellipse 760px 250px at 40px 30px, rgba({SCRIM_V2},0.66) 0%, rgba({SCRIM_V2},0.52) 55%, rgba({SCRIM_V2},0) 100%); }}
+    .ch-sc {{ position: absolute; left: 0; top: 0; width: 980px; height: 320px; opacity: 0;   /* não alcança a linha dos pilares (y ≥ 160) */
+      background: radial-gradient(ellipse 600px 150px at 40px 30px, rgba({SCRIM_V2},0.66) 0%, rgba({SCRIM_V2},0.52) 55%, rgba({SCRIM_V2},0) 100%); }}
     .ch-txt {{ position: absolute; left: {CH_X}px; top: {CH_Y}px; white-space: nowrap; color: {WHITE}; text-transform: uppercase;
       font: 600 {CH_SIZE}px/22px 'Montserrat', sans-serif; letter-spacing: {CH_TRACK}em; }}
     .ch-w {{ display: inline-block; }}

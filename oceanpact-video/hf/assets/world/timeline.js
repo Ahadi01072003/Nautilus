@@ -137,6 +137,21 @@ export const MOTION_SFX = {
   'card-out': { kind: 'whoosh', gain: 0.1, dur: 0.45, variant: 'soft' },
   sonar: { kind: 'tick', gain: 0.26, variant: 'ping' },
   chapter: { kind: 'tick', gain: 0.16, variant: 'word' },
+  // v2 Motion II (Task 18): ping da abertura; Maré (whoosh de onda) e Eclipse (swish curto) no corte; palavra-chave que
+  // assenta; painéis vivos (entrada e saída do vidro, checks, traços que se desenham, encaixes); dossiê (cartão de evidência,
+  // carimbo, pasta que fecha). Provisórios até a Task 20
+  ping: { kind: 'tick', gain: 0.4, variant: 'ping' },
+  tide: { kind: 'whoosh', gain: 0.45, dur: 1.1, variant: 'long' },
+  eclipse: { kind: 'whoosh', gain: 0.36, dur: 0.5, variant: 'air' },
+  keyword: { kind: 'tick', gain: 0.22, variant: 'node' },
+  panel: { kind: 'whoosh', gain: 0.18, dur: 0.45, variant: 'soft' },
+  'panel-out': { kind: 'whoosh', gain: 0.1, dur: 0.4, variant: 'soft' },
+  check: { kind: 'tick', gain: 0.24, variant: 'ok' },
+  trace: { kind: 'tick', gain: 0.2, variant: 'line' },
+  slot: { kind: 'tick', gain: 0.22, variant: 'node' },
+  evidence: { kind: 'whoosh', gain: 0.2, dur: 0.4, variant: 'air' },
+  stamp: { kind: 'stamp', gain: 0.6 },
+  folder: { kind: 'tick', gain: 0.4, variant: 'land' },
 };
 // [fim (revelação), duração]: corte de seção, impacto do clímax, Maré, dossiê e cartela
 const RISERS = [[rel('section', 0.15), 1.4], [rel('climax', 0.38), 1.9], [rel('tide', 0.55), 0.6], [rel('dossier'), 1.2], [rel('sign'), 1.0]];
