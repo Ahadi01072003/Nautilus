@@ -2563,6 +2563,15 @@
       "ref": "riser@128.5"
     },
     {
+      "t": 128.56,
+      "kind": "hum",
+      "gain": 0.14,
+      "dur": 7.24,
+      "variant": "engine",
+      "src": "3d",
+      "ref": "barco-resposta"
+    },
+    {
       "t": 128.7,
       "kind": "tick",
       "gain": 0.24,
@@ -2571,30 +2580,12 @@
       "ref": "word:dossier-1"
     },
     {
-      "t": 128.72,
-      "kind": "hum",
-      "gain": 0.14,
-      "dur": 7.08,
-      "variant": "engine",
-      "src": "3d",
-      "ref": "barco-resposta"
-    },
-    {
       "t": 128.79,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
       "src": "motion",
       "ref": "word:dossier-1"
-    },
-    {
-      "t": 129.04,
-      "kind": "whoosh",
-      "gain": 0.4,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
     },
     {
       "t": 129.933,
@@ -2630,14 +2621,6 @@
       "ref": "word:dossier-2"
     },
     {
-      "t": 131.4,
-      "kind": "clank",
-      "gain": 0.36,
-      "variant": "rope",
-      "src": "3d",
-      "ref": "desatraca"
-    },
-    {
       "t": 131.85,
       "kind": "whoosh",
       "gain": 0.1,
@@ -2645,15 +2628,6 @@
       "variant": "soft",
       "src": "motion",
       "ref": "word-out:dossier-2"
-    },
-    {
-      "t": 132.02,
-      "kind": "hum",
-      "gain": 0.2,
-      "dur": 12.98,
-      "variant": "engine",
-      "src": "3d",
-      "ref": "maquinas"
     },
     {
       "t": 135.15,
@@ -2664,12 +2638,38 @@
       "ref": "pillar:Segurança"
     },
     {
+      "t": 135.32,
+      "kind": "whoosh",
+      "gain": 0.218,
+      "dur": 0.8,
+      "variant": "cam",
+      "src": "3d",
+      "ref": "camera"
+    },
+    {
+      "t": 135.54,
+      "kind": "clank",
+      "gain": 0.36,
+      "variant": "rope",
+      "src": "3d",
+      "ref": "desatraca"
+    },
+    {
       "t": 135.6,
       "kind": "tick",
       "gain": 0.38,
       "variant": "pillar",
       "src": "motion",
       "ref": "pillar:Agilidade"
+    },
+    {
+      "t": 135.8,
+      "kind": "hum",
+      "gain": 0.2,
+      "dur": 9.2,
+      "variant": "engine",
+      "src": "3d",
+      "ref": "maquinas"
     },
     {
       "t": 136.05,
