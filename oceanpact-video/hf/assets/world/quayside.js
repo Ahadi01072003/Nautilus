@@ -12,11 +12,12 @@ import * as THREE from 'three';
 import * as K from './kit.js';
 import * as fx from './fx.js';
 import { lib } from './materials.js';
-import { roundedBox, hoseAlong } from './parts.js';
+import { roundedBox, hoseAlong, sweep, circle } from './parts.js';
 import { truck } from './equipment.js';
 import { wheelieBin, wasteBins } from './bins.js';
 import { SPOTS, BERTH, QUAY, stateAt } from './director.js';
 import { rel } from './timeline.js';
+import { truckAt, DOOR, HOSE_PATHS, hoseAt, ACT3, FLOW_START } from './choreo.js';
 
 const Y0 = QUAY.topY;
 export const FLOW_COLORS = { diesel: 0xffa630, water: 0x8fdcff, power: 0xffd84a, waste: 0x8fc98a };
@@ -28,11 +29,34 @@ export const POWER_CHECKS = Object.freeze([['TENSÃO', 0.35], ['FREQUÊNCIA', 0.
 const POWER_ON = POWER_CHECKS[3].t;
 const engineOn = (te) => te < POWER_ON || te > 121.6;
 
-// conexões: mangote cresce do cais até o navio e é recolhido no fim
-const CONNECT = { diesel: [rel('s3.1', -0.4), rel('s3.1', 0.15), rel('section', 0.6), rel('section', 1.05)],
-                  water: [rel('s3.2', -0.45), rel('s3.2', 0.18), rel('dossier', 2.52), rel('dossier', 2.94)],
-                  power: [rel('s3.4', -0.47), rel('s3.4', 0.15), rel('dossier', 2.38), rel('dossier', 2.8)] };
-const linkAt = (t, [a, b, c, d]) => K.smooth(K.range(t, a, b)) * (1 - K.smooth(K.range(t, c, d)));
+// mangotes e cabos (spec §9.6): estendidos pela mão de quem os puxa (choreo.hoseAt): o trecho já no chão segue o trajeto a
+// partir do lado que paga, e uma alça curta vai do fim do trecho até a mão; recolhidos pelo mesmo caminho no fim
+function liveHose(path, r, mat, name, n = 180) {
+  const curve = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  const Lc = curve.getLength(), Lp = path.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - path[i][0], q[1] - path[i][1], q[2] - path[i][2]), 0);
+  const mesh = sweep(n, circle(r, 10), mat); mesh.name = name; mesh.userData.noEdges = true; mesh.frustumCulled = false; mesh.visible = false;
+  let key = '';
+  const pts = [], out = Array.from({ length: n }, () => new THREE.Vector3()), A = new THREE.Vector3(), H = new THREE.Vector3();
+  const set = (laid, hand) => {
+    const k = K.clamp01(laid / Lp), k2 = `${k.toFixed(4)}|${hand ? hand.map(v => v.toFixed(3)).join(',') : '-'}`;
+    if (k2 === key) return; key = k2;
+    pts.length = 0;
+    if (k > 0.0005) { const m = Math.max(2, Math.ceil(120 * k)); for (let i = 0; i <= m; i++) pts.push(curve.getPointAt(k * i / m)); }
+    if (hand) {   // alça do fim do trecho até a mão, pendendo um pouco
+      A.copy(pts.length ? pts[pts.length - 1] : curve.getPointAt(0)); H.set(...hand);
+      const d = A.distanceTo(H), sag = Math.min(0.45, 0.12 + 0.18 * d);
+      if (!pts.length) pts.push(A.clone());
+      for (let i = 1; i <= 16; i++) { const u = i / 16; pts.push(A.clone().lerp(H, u).setY(A.y + (H.y - A.y) * u - sag * 4 * u * (1 - u))); }
+    }
+    mesh.visible = pts.length >= 2; if (!mesh.visible) return;
+    // reamostra em n pontos por comprimento de arco
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    const T = cum[cum.length - 1] || 1e-6; let j = 0;
+    for (let i = 0; i < n; i++) { const s = T * i / (n - 1); while (j < cum.length - 2 && cum[j + 1] < s) j++; const f = (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]); out[i].copy(pts[j]).lerp(pts[j + 1], K.clamp01(f)); }
+    mesh.setPath(out);
+  };
+  return { mesh, set, L: Lp };
+}
 
 function mats(tex) {
   const L = lib(tex);
@@ -104,7 +128,20 @@ function tanker(M) {
   });
   // armário de válvulas traseiro, três válvulas com volante, escada
   g.add(at(rb(1.4, 0.9, 2.5, 0.06, M.dark), -8.6, 1.25, 0));
-  [-0.6, 0, 0.6].forEach(z => { g.add(at(cylX(0.07, 0.3, M.brass, 12), -9.42, 1.1, z)); g.add(at(named(shade(new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 6, 20).rotateY(Math.PI / 2), M.red)), 'valvula'), -9.58, 1.1, z)); });
+  const valves = {};
+  [-0.6, 0, 0.6].forEach(z => { g.add(at(cylX(0.07, 0.3, M.brass, 12), -9.42, 1.1, z));
+    const w = new THREE.Group(); w.name = 'valvula'; at(w, -9.58, 1.1, z); g.add(w); valves[z] = w;   // volante com três raios (gira na abertura)
+    w.add(shade(new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 6, 20).rotateY(Math.PI / 2), M.red)));
+    for (let k = 0; k < 3; k++) { const sp = shade(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 6), M.red)); sp.rotation.x = k * Math.PI / 3; w.add(sp); } });
+  g.userData.valves = valves;
+  // porta do motorista (lado −z, dobradiça na frente): painel com janela e maçaneta sobre um vão escuro, que aparece ao abrir
+  const cabM = K.mat(0xeef0f1, { rough: 0.3, metal: 0.4 }), glassM = K.mat(0x152330, { rough: 0.05, metal: 0.85 }), voidM = K.mat(0x0a0c0f, { rough: 0.95 });
+  const [hx, hz] = DOOR.hinge, dw = DOOR.width;
+  g.add(at(named(rb(dw - 0.04, 2.08, 0.012, 0.004, voidM), 'porta-vao'), hx - dw / 2, 2.27, hz - 0.03));
+  const door = new THREE.Group(); door.name = 'porta-motorista'; at(door, hx, 0, hz - 0.055); g.add(door);
+  door.add(at(rb(dw, 2.12, 0.04, 0.012, cabM), -dw / 2, 2.27, 0), at(rb(0.86, 0.68, 0.012, 0.006, glassM), -dw / 2 + 0.06, 3.0, -0.024));
+  door.add(at(rb(0.2, 0.05, 0.04, 0.015, M.inox), -dw + 0.2, 2.32, -0.035));
+  g.userData.door = door;
   [-0.22, 0.22].forEach(z => g.add(at(cylY(0.022, 2.5, M.steel, 8), -8.78, 2.95, z)));
   for (let y = 1.95; y < 4.2; y += 0.3) g.add(at(cylZ(0.016, 0.44, M.steel, 8), -8.78, y, 0));
   // placas: painel laranja ONU 30/1202 (diesel), losango classe 3 e "INFLAMÁVEL" nas laterais; painel e losango atrás
@@ -255,12 +292,12 @@ export function quayside(tex = {}, opts = {}) {
   // ---- 3.1 combustível ----
   // caminhão paralelo ao cais; o mangote sai do armário traseiro, passa pela bandeja e cruza o cais até a tomada de bordo
   const [tx, , tz] = SPOTS.truck, d = SPOTS.truckDir, [mx, my, mz] = SPOTS.manifold;
-  const tk = tanker(M); tk.position.set(tx, Y0, tz); tk.rotation.y = -d * Math.PI / 2; group.add(tk);   // x local (cabine) → +z·d
+  const tk = tanker(M); tk.position.set(tx, Y0, truckAt(0).z); tk.rotation.y = -d * Math.PI / 2; group.add(tk);   // x local (cabine) → +z·d
+  tk.userData.prop = 'caminhao-tanque'; tk.userData.vmax = 4.5;   // chega de ré (choreo.truckAt) e estaciona antes de abrir a porta
   const rz = tz - 9.45 * d, sg = Math.sign(rz - mz), front = tz + 9.05 * d;                              // bocal traseiro; sg = sentido traseira → tomada
   const p2 = [tx + 2.6, Y0 + 0.08, rz - 2.6 * sg];
-  const dieselPath = [[tx, Y0 + 1.1, rz], [tx + 0.9, Y0 + 0.22, rz - 1.0 * sg], p2,
-    [-2.4, Y0 + 0.08, K.lerp(p2[2], mz, 0.62)], [-0.9, Y0 + 0.12, mz + 1.3 * sg], [-0.2, Y0 + 0.5, mz + 0.55 * sg], [0.7, Y0 + 1.3, mz + 0.2 * sg], [mx - 0.15, my, mz]];
-  const dieselHose = hose(dieselPath, 0.06, M.hose, 'mangote-diesel'); group.add(dieselHose);
+  const dieselPath = HOSE_PATHS.diesel;   // o mesmo trajeto que a coreografia usa (do volante do meio até a tomada de bordo)
+  const dieselHose = liveHose(dieselPath, 0.06, M.hose, 'mangote-diesel'); group.add(dieselHose.mesh);
   const dieselFlow = fx.flowLine(dieselPath, FLOW_COLORS.diesel, { width: 0.068, pulses: 5 }); group.add(dieselFlow.group);
   group.add(at(tray(1.4, 1.1, M), tx + 0.9, Y0, rz - 1.0 * sg), at(tray(1.2, 1.0, M), -0.9, Y0, mz + 1.3 * sg));   // bandejas de contenção
   const kit = spillKit(M, tex); kit.position.set(tx + 3.6, Y0, rz + 1.6 * sg); kit.rotation.y = -0.4; group.add(kit);
@@ -272,8 +309,8 @@ export function quayside(tex = {}, opts = {}) {
   const [wx, , wz] = SPOTS.waterPoint;
   const wp = waterPoint(M); wp.group.position.set(wx + 0.6, Y0, wz + 1.2); wp.group.rotation.y = -Math.PI / 4; group.add(wp.group);
   wp.group.updateMatrix(); const wo = new THREE.Vector3(...wp.outlet).applyMatrix4(wp.group.matrix);
-  const waterPath = [wo.toArray(), [wo.x + 0.35, Y0 + 0.4, wo.z + 0.35], [wo.x + 0.9, Y0 + 0.05, wo.z + 0.7], [-1.4, Y0 + 0.06, wz + 1.4], [-0.4, Y0 + 0.3, wz + 1.6], [0.7, Y0 + 1.2, wz + 1.85], [SPOTS.waterInlet[0] - 0.15, SPOTS.waterInlet[1], SPOTS.waterInlet[2]]];
-  const waterHose = hose(waterPath, 0.045, M.waterHose, 'mangote-agua'); group.add(waterHose);
+  const waterPath = HOSE_PATHS.water;
+  const waterHose = liveHose(waterPath, 0.045, M.waterHose, 'mangote-agua'); group.add(waterHose.mesh);
   const waterFlow = fx.flowLine(waterPath, FLOW_COLORS.water, { width: 0.052, pulses: 4, glow: 2.0 }); group.add(waterFlow.group);
 
   // ---- 3.4 energia de terra ----
@@ -281,12 +318,9 @@ export function quayside(tex = {}, opts = {}) {
   const [px, , pz] = SPOTS.shoreBox;
   const box = shoreBox(M); box.group.position.set(px, Y0, pz); box.group.rotation.y = -0.75; group.add(box.group); box.group.updateMatrix();
   const out = new THREE.Vector3(Math.cos(-0.75), 0, -Math.sin(-0.75));   // lateral +x do quadro no mundo
-  const cables = box.sockets.map(([sx0, sy0, sz0], i) => {
-    const s0 = new THREE.Vector3(sx0, sy0, sz0).applyMatrix4(box.group.matrix), o = (i - 1) * 0.5;
-    const path = [s0.toArray(), [s0.x + out.x * 0.5, Y0 + 0.3, s0.z + out.z * 0.5], [s0.x + out.x * 1.1, Y0 + 0.07, s0.z + out.z * 1.1], [K.lerp(s0.x + out.x * 1.1, -2.0, 0.5), Y0 + 0.07, pz + 0.55 - o * 0.9], [-2.0, Y0 + 0.07, pz + 0.9 - o * 0.6], [-0.4, Y0 + 0.35, pz + 1.4 - o * 0.4], [0.7, Y0 + 1.8, pz + 1.8 - o * 0.3], [SPOTS.shoreInlet[0] - 0.2, SPOTS.shoreInlet[1] - 0.25, SPOTS.shoreInlet[2] - o * 0.3]];
-    const m = hose(path, 0.055, M.cable, 'cabo-energia'); group.add(m); return { m, path, i };
-  });
-  const powerFlow = fx.flowLine(cables[1].path, FLOW_COLORS.power, { width: 0.064, pulses: 6 }); group.add(powerFlow.group);
+  // cabos: pagos do carretel de bordo (o trajeto começa na tomada do navio) até as tomadas do quadro; a energia corre do quadro ao navio
+  const cables = HOSE_PATHS.power.map((path, i) => { const c = liveHose(path, 0.055, M.cable, 'cabo-energia'); group.add(c.mesh); return { ...c, path, i }; });
+  const powerFlow = fx.flowLine([...cables[1].path].reverse(), FLOW_COLORS.power, { width: 0.064, pulses: 6 }); group.add(powerFlow.group);
   // fumaça das três descargas da chaminé (coordenadas locais do navio; o vento leva para ré e para boreste)
   const smoke = fx.smoke({ seed: 11, origins: [-1.15, 0, 1.15].map((z, i) => [6.75, 23.55 + i * 0.25 - Math.abs(z) * 0.1, z]), dir: [-1, 0.35, 0], drift: [-1.6, 0, 0.7], emit: engineOn });
   onShip.add(smoke.group);
@@ -298,18 +332,22 @@ export function quayside(tex = {}, opts = {}) {
   const wasteFlow = fx.flowLine(wastePath, FLOW_COLORS.waste, { width: 0.06, pulses: 4, speed: 0.7, glow: 1.6 }); group.add(wasteFlow.group);
 
   // medidor: conta enquanto a água corre (3.2 → corte de seção; clímax → corte da Maré), 41,7 L/s
-  const WATER = [[rel('s3.2', 0.2), rel('section', 0.45)], [rel('climax', 0.38), rel('tide', 0.55)]];
+  const WATER = [[FLOW_START.water, rel('section', 0.45)], [rel('climax', 0.38), rel('tide', 0.55)]];
   const meterAt = (t) => 1234 + WATER.reduce((m, [a, b]) => m + 41.7 * K.clamp01((t - a) / (b - a)) * (b - a), 0);
   let last = null;
   function update(s) {
     const t = s.t, f = s.flows;
-    const links = { diesel: linkAt(t, CONNECT.diesel), water: linkAt(t, CONNECT.water), power: linkAt(t, CONNECT.power) };
-    reveal(dieselHose, links.diesel); reveal(waterHose, links.water); cables.forEach(c => reveal(c.m, K.clamp01(links.power * 1.15 - c.i * 0.07)));
+    // caminhão: chega de ré, para; porta abre e fecha; o volante da válvula principal gira na abertura (3.1)
+    const k = truckAt(t); tk.position.z = k.z; tk.userData.door.rotation.y = -DOOR.open * k.door;
+    tk.userData.valves[-0.6].rotation.x = 1.4 * Math.PI * 2 * K.smooth(K.range(t, ...ACT3.diesel.valve));
+    const H = hoseAt(t);
+    dieselHose.set(H.diesel.laid, H.diesel.hand); waterHose.set(H.water.laid, H.water.hand); cables.forEach((c, i) => c.set(H.power[i].laid, H.power[i].hand));
+    const links = { diesel: K.clamp01(H.diesel.laid / dieselHose.L), water: K.clamp01(H.water.laid / waterHose.L), power: Math.min(...cables.map((c, i) => K.clamp01(H.power[i].laid / c.L))) };
     dieselFlow.update(Math.min(f.diesel, links.diesel), t); waterFlow.update(Math.min(f.water, links.water), t); powerFlow.update(Math.min(f.power, links.power), t);
     wasteFlow.update(K.clamp01(f.waste * 1.3), t);
     zone.update(s.safety['3.1'], t);
     smoke.update(1, t);
-    const checks = links.power > 0.5 ? POWER_CHECKS.filter(c => t >= c.t).length : 0; box.setChecks(checks);
+    const checks = links.power > 0.99 ? POWER_CHECKS.filter(c => t >= c.t).length : 0; box.setChecks(checks);
     station.update(s);
     const m = meterAt(t); wp.draw(m);
     last = { t, links, m, checks };
@@ -318,11 +356,11 @@ export function quayside(tex = {}, opts = {}) {
   const status = () => ({
     flows: { diesel: dieselFlow.group.visible, water: waterFlow.group.visible, power: powerFlow.group.visible, waste: wasteFlow.group.visible },
     hoses: { ...last.links }, containment: zone.group.visible && stateAt(last.t).safety['3.1'] > 0.5, meter: +last.m.toFixed(3), smoke: engineOn(last.t),
-    checks: last.checks, bins: station.status().bins.length, deposit: station.status().bag,
+    checks: last.checks, bins: station.status().bins.length, pedal: station.status().pedal,
   });
   // 3.3: âncora na lixeira do depósito (o cartão do HUD fica à esquerda dela, fora da placa "Coleta seletiva")
   station.group.updateMatrix(); const dep = new THREE.Vector3(...station.anchors.deposit).applyMatrix4(station.group.matrix).toArray();
   const anchors = { '3.1': [dieselPath[3][0], Y0 + 1.2, dieselPath[3][2]], '3.2': [wx + 0.9, Y0 + 1.1, wz + 1.2], '3.4': SPOTS.shoreInlet, '3.3': dep };
   const set = ({ t = rel('s3.3', 3.6) } = {}) => update(stateAt(t));   // model_shot: pose num instante
-  return { group, update, set, status, anchors, smoke: smoke.group };
+  return { group, update, set, status, anchors, smoke: smoke.group, truck: tk };
 }

@@ -20,7 +20,9 @@ import { handling } from './handling.js';
 import { ndt } from './ndt.js';
 import { climax } from './climax.js';
 import { response } from './response.js';
-import { SHIP, UNDERWATER, DOCK, shipToWorld, sunDirAt } from './director.js';
+import { crew } from './crew.js';
+import { heaveAt } from './choreo.js';
+import { SHIP, UNDERWATER, DOCK, LINE_IDS, shipToWorld, sunDirAt } from './director.js';
 import { rel } from './timeline.js';
 import { HDRI, loadFonts } from './brand.js';
 
@@ -164,7 +166,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const Y = register(yard(tex));
 
   // ---- navio-herói (atraca e desatraca só com os próprios propulsores) ----
-  const parcel = parcelDosReis(tex); scene.add(parcel);
+  const parcel = parcelDosReis(tex); scene.add(parcel); parcel.userData.prop = 'navio'; parcel.userData.vmax = 15;   // portão "nada do nada"
   let navMats = navLights(parcel, 33, 19.4, 10.8, [26, 30.2, 0]);
   const Q = register(quayside(tex, { ship: parcel }));   // serviços de cais 3.1–3.4 (acessórios do costado e fumaça no navio)
   const I = register(interior(tex, { ship: parcel }));   // sistemas internos em corte (1.2–1.4, 6.1–6.4), no grupo do navio
@@ -176,6 +178,7 @@ export async function createWorld(renderer, { width, height, quality }) {
   const N = register(ndt(tex, { ship: parcel }));        // inspeções e ensaios 5.1–5.4 (depois do raio-X; tudo no grupo do navio)
   const C = register(climax(tex, { ship: parcel }));     // clímax: volumes de luz das zonas e arcos dos fluxos (depois do raio-X)
   const RB = register(response(tex, {}));               // barco de resposta e barreira de contenção (cerco no atracar, recolhe na partida)
+  const CR = register(crew(tex, { ship: parcel, truck: Q.truck, boat: RB.parts.boat }));   // equipe da coreografia (§9.6): depois dos pais, que ela segue
   const wakeTex = wakeTexture(), foamTex = foamTexture();
   const mkWater = (map, w, l) => { const m = K.realize(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); p.userData.noEdges = true; p.renderOrder = 2; return p; };
   const wakeS = mkWater(wakeTex, 40, 160); wakeS.rotation.y = -Math.PI / 2; wakeS.position.set(-49 - 80, 0.04, 0); parcel.add(wakeS);
@@ -188,35 +191,38 @@ export async function createWorld(renderer, { width, height, quality }) {
   const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vE = new THREE.Vector3(), vF = new THREE.Vector3();
   const sagFor = (a, e, k) => { const L = a.distanceTo(e); return K.lerp(Math.max(0.02, Math.min(0.14 * L + 0.4, (a.y + e.y) / 2 - 0.35)), 0.008 * L, k); };
   const keyOf = (...v) => v.map(x => x.toFixed(3)).join(',');
-  const ropes = MOORING.map(([, zb]) => { const m = catenary([0, 5, 0], [-0.95, BOLLARD_Y, zb], 1, 0.04, ropeM, 40); m.visible = false; m.userData.noEdges = true; m.userData.key = ''; scene.add(m); return m; });
+  // sempre à vista: com out = 0 a alça está na buzina (o cabo vem de bordo); sai puxada pela retinida e volta a bordo na partida
+  const ropes = MOORING.map(([, zb]) => { const m = catenary([0, 5, 0], [-0.95, BOLLARD_Y, zb], 1, 0.04, ropeM, 40); m.userData.noEdges = true; m.userData.key = ''; scene.add(m); return m; });
   const eyeAt = (i, s, out) => { const [p, zb] = MOORING[i]; vA.set(...shipToWorld(p[0], p[1] + s.bob.heave, p[2], s.ship)); vB.set(-0.95, BOLLARD_Y, zb); return vE.copy(vA).lerp(vB, out); };
   function updateRopes(s) {
     s.lines.forEach((l, i) => {
-      const r = ropes[i]; r.visible = l.out > 0.002; if (!r.visible) return;
-      eyeAt(i, s, l.out);
+      const r = ropes[i];
+      eyeAt(i, s, Math.max(l.out, 0.004));
       const sag = sagFor(vA, vE, l.tension), key = keyOf(vA.x, vA.y, vA.z, vE.x, vE.y, vE.z, sag);
       if (r.userData.key !== key) { r.userData.key = key; r.setEnds(vA, vE, sag); }
     });
   }
-  // ---- retinidas (proa e popa): a pinha voa num arco da buzina até o cais; o amarrador puxa a linha e com ela a alça do
-  // primeiro cabo do grupo, e a retinida some quando a alça chega ao cabeço ----
-  const HEAVES = [{ cable: 0, to: [-1.8, 2.6, -61.5], dt: 0 }, { cable: 4, to: [-1.8, 2.6, 49.5], dt: 0.3 }];   // cable: índice em s.lines
+  // ---- retinidas (uma por cabo, choreo.heaveAt): a ponta presa na alça; a pinha na mão de quem lança (no convés) → voa até as
+  // mãos erguidas do amarrador → segue nas mãos dele enquanto puxa a alça → largada no chão junto ao cabeço ----
   const heaveM = K.mat(0xe2c85a, { rough: 0.8 }), fistM = K.mat(0x23435f, { rough: 0.95 });
-  const heaves = HEAVES.map(h => {
+  const heaves = MOORING.map((_, i) => {
     const line = catenary([0, 5, 0], [1, 5, 0], 0.2, 0.011, heaveM, 24), fist = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), fistM);
-    line.userData.noEdges = fist.userData.noEdges = true; line.userData.key = ''; line.visible = fist.visible = false; scene.add(line, fist);
-    return { ...h, line, fist };
+    line.userData.noEdges = fist.userData.noEdges = true; line.userData.key = ''; scene.add(line, fist);
+    fist.name = 'pinha'; fist.userData.prop = 'retinida-' + LINE_IDS[i]; fist.userData.vmax = 25;
+    return { i, line, fist };
   });
+  const vH = new THREE.Vector3(), vH2 = new THREE.Vector3();
+  const specW = (q, out) => q.frame === 'ship' ? parcel.localToWorld(out.set(...q.p)) : out.set(...q.p);
   function updateHeaves(s) {
+    parcel.updateWorldMatrix(false, false);
     heaves.forEach(h => {
-      const t0 = DOCK.heave + h.dt, out = s.lines[h.cable].out, on = s.t >= t0 && s.t < DOCK.lines[1] && out < 0.999;
-      h.line.visible = h.fist.visible = on; if (!on) return;
-      const k = K.range(s.t, t0, t0 + 0.8);
-      eyeAt(h.cable, s, out);   // vE: a alça (na buzina enquanto a pinha voa)
-      vF.set(...h.to); const fly = vA.clone().lerp(vF, k); fly.y += 5 * k * (1 - k);   // arco de lançamento (sobe ~1,2 m no meio)
-      h.fist.position.copy(k < 1 ? fly : vF);
-      const sag = k < 1 ? 0.05 + 0.15 * k : sagFor(vE, vF, 0.35), key = keyOf(vE.x, vE.y, vE.z, h.fist.position.x, h.fist.position.y, h.fist.position.z, sag);
-      if (h.line.userData.key !== key) { h.line.userData.key = key; h.line.setEnds(vE, h.fist.position, sag); }
+      const { B } = heaveAt(h.i, s.t), fly = B.frame === 'blend';
+      if (fly) { specW(B.a, vH); specW(B.b, vH2); vH.lerp(vH2, B.k); vH.y += B.arc; } else specW(B, vH);
+      h.fist.position.copy(vH);
+      eyeAt(h.i, s, Math.max(s.lines[h.i].out, 0.004));   // vE: a alça
+      const d = vE.distanceTo(vH), sag = fly ? 0.05 + 0.15 * B.k : Math.min(0.5, 0.05 + 0.06 * d);
+      const key = keyOf(vE.x, vE.y, vE.z, vH.x, vH.y, vH.z, sag);
+      if (h.line.userData.key !== key) { h.line.userData.key = key; h.line.setEnds(vE, vH, sag); }
     });
   }
 

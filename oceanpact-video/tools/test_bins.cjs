@@ -61,10 +61,10 @@ srv.listen(0, async () => {
       });
       // tampas ao longo do depósito; altura do topo da tampa aberta (a dobradiça gira de verdade)
       const lidTop = (id) => { const l = M.group.getObjectByName('lixeira-' + id)?.getObjectByName('lixeira-tampa'); if (!l) return null; const bx = new THREE.Box3().setFromObject(l); return bx.max.y; };
-      out.lids = []; out.tops = {}; out.bag = []; out.crew = [];
+      out.lids = []; out.tops = {}; out.pedal = [];
       for (let t = T0 - 1.5; t <= T1 + 1.0001; t += 0.05) {
         M.update(D.stateAt(t)); M.group.updateMatrixWorld(true); const s = M.status();
-        out.lids.push([+(t - T0).toFixed(2), s.bins.map(x => x.lid)]); out.bag.push([+(t - T0).toFixed(2), !!s.bag]); out.crew.push(!!s.crew);
+        out.lids.push([+(t - T0).toFixed(2), s.bins.map(x => x.lid)]); out.pedal.push([+(t - T0).toFixed(2), s.bins.map(x => x.pedal)]);
         for (const x of s.bins) out.tops[x.id] = Math.max(out.tops[x.id] ?? -1, lidTop(x.id) ?? -1);
       }
       M.update(D.stateAt(T0 - 2)); M.group.updateMatrixWorld(true);
@@ -107,9 +107,11 @@ srv.listen(0, async () => {
     const id = opened[0][0];
     ok(r.tops[id] - r.closedTop[id] > 0.35, `a tampa gira na dobradiça: topo sobe ${(r.tops[id] - r.closedTop[id]).toFixed(2)} m aberta`);
   }
-  // o saco chega na boca e some dentro da lixeira; o tripulante aparece
-  const bagOn = r.bag.filter(([, v]) => v).map(([dt]) => dt);
-  ok(bagOn.length && Math.min(...bagOn) < 0 && Math.max(...bagOn) < 1.5 + 0.2 + (T1 - T0) && !r.bag[r.bag.length - 1][1] && r.crew.some(Boolean), `tripulante leva o saco e ele some dentro da lixeira (${bagOn.length ? `${(Math.min(...bagOn) + 1.5).toFixed(2)}…${(Math.max(...bagOn) + 1.5).toFixed(2)} s` : 'saco nunca visível'})`);
+  // pedal (spec §9.6): a tampa só se mexe com o pé no pedal da mesma lixeira; o pedal desce por inteiro
+  const pk = r.st.bins.findIndex(x => x.id === 'plastico');
+  const pedMax = Math.max(...r.pedal.map(([, v]) => v[pk])), otherPed = Math.max(...r.pedal.map(([, v]) => Math.max(...v.filter((_, i) => i !== pk))));
+  const lidNoPedal = r.lids.filter(([dt, v], j) => v[pk] > 0.001 && !(r.pedal[j][1][pk] > 0.001)).map(([dt]) => dt);
+  ok(pedMax > 0.99 && otherPed === 0 && !lidNoPedal.length, `tampa do plástico abre pelo pedal (pedal máx ${pedMax.toFixed(2)}; tampa sem pé: ${lidNoPedal.length ? lidNoPedal.slice(0, 3).join(', ') : 'nunca'})`);
   ok(r.open.length === 0, `estação fechada no portão${r.open.length ? ` (${r.open.slice(0, 8).map(([n, k]) => `${n}:${k}`).join(', ')})` : ''}`);
   console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK'); process.exit(fails ? 1 : 0);
 });

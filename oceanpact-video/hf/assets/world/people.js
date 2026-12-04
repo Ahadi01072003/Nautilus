@@ -81,7 +81,7 @@ function welderRig() {
     pelvis: [0, 0.5, -0.06], pitch: 0.5, headPitch: 0.25,
     ankles: { l: [0.16, 0.12, 0.42], r: [-0.12, 0.17, -0.4] }, knees: { l: [0.05, 1, 0.5], r: [0, -0.3, 1] },
     foot: { r: { dir: [0, -0.85, -0.5], up: [0, 0, 1] } }, elbows: { l: [0.7, -0.5, -0.3], r: [-0.8, -0.4, -0.2] } });
-  W.group.name = 'soldador';
+  W.group.name = 'soldador'; W.group.userData.actor = 'soldador';
   const lensM = K.realize(new THREE.MeshStandardMaterial({ color: 0x0c2a1a, roughness: 0.05, metalness: 0.6, emissive: 0xff7a20, emissiveIntensity: 0 }));
   W.head.add(mesh(new RoundedBoxGeometry(0.1, 0.045, 0.014, 1, 0.005).translate(0, 0.13, 0.152), lensM, 'mascara'));   // visor na máscara (acompanha a cabeça)
   const tch = torch(); W.group.add(tch);
@@ -101,7 +101,7 @@ function welderRig() {
 function fireWatchRig() {
   const F = figure({ helmet: 'white', gear: ['oculos'], pelvis: [0, 0.905, 0], ankles: { l: [0.13, 0.12, 0.08], r: [-0.13, 0.12, -0.05] },
     elbows: { l: [0.7, -0.3, -0.5], r: [-0.6, -0.5, -0.4] } });
-  F.group.name = 'vigia-de-fogo';
+  F.group.name = 'vigia-de-fogo'; F.group.userData.actor = 'vigia-de-fogo';
   const ext = extinguisher(); ext.position.set(0.24, 0.84, 0.1); F.group.add(ext);
   const nz = V(-0.1, 1.02, 0.36);
   F.group.add(mesh(tube([[0.24, 0.79, 0.15], [0.18, 0.62, 0.25], [0.02, 0.8, 0.34], [nz.x + 0.02, nz.y - 0.02, nz.z + 0.02]], 0.012, 20, 6), MAT.dark(), 'extintor'));
@@ -114,7 +114,7 @@ function fireWatchRig() {
 function painterRig(anchor) {
   const Pn = figure({ suit: { top: MAT.white() }, helmet: 'white', gear: ['oculos', 'respirador', 'cinto'], goggles: true,
     pelvis: [0, 0.905, -0.02], pitch: 0.08, ankles: { l: [0.13, 0.12, 0.02], r: [-0.14, 0.12, -0.08] }, elbows: { l: [0.6, -0.6, -0.3], r: [-0.8, -0.5, -0.4] } });
-  Pn.group.name = 'pintor';
+  Pn.group.name = 'pintor'; Pn.group.userData.actor = 'pintor';
   const dr = Pn.pts.dring;
   const lanyardPts = [dr, dr.clone().lerp(anchor, 0.35).add(V(0, -0.25, 0)), dr.clone().lerp(anchor, 0.75).add(V(0, -0.12, 0)), anchor];
   Pn.group.add(mesh(tube(lanyardPts, 0.014, 24, 6), K.mat(0x1f5fa8, { rough: 0.7 }), 'talabarte'));
@@ -141,7 +141,7 @@ function painterRig(anchor) {
 function techRig() {
   const T = figure({ helmet: 'white', gear: ['respirador', 'lanterna', 'detector', 'cinto'], fullFace: true,
     pelvis: [0, 0.9, 0.0], pitch: 0.12, headPitch: 0.15, ankles: { l: [0.13, 0.12, 0.1], r: [-0.13, 0.12, -0.08] }, elbows: { l: [0.7, -0.5, -0.3], r: [-0.7, -0.5, -0.3] } });
-  T.group.name = 'tecnico-tanque';
+  T.group.name = 'tecnico-tanque'; T.group.userData.actor = 'tecnico-tanque';
   // lança de sucção (bico no fundo, à frente)
   const wTop = V(-0.02, 1.15, 0.30), wBot = V(0.06, 0.07, 0.55);
   T.group.add(mesh(cylAt(0.022, wBot, wTop, 10), K.mat(0x8c9196, { rough: 0.4, metal: 0.7 }), 'succao'));
@@ -152,7 +152,7 @@ function techRig() {
 function watchRig() {
   const Wt = figure({ helmet: 'yellow', gear: [], detectorInHand: true, pelvis: [0, 0.905, 0], headPitch: 0.4, ankles: { l: [0.12, 0.12, 0.05], r: [-0.12, 0.12, -0.04] },
     elbows: { l: [0.6, -0.6, -0.4], r: [-0.4, -1, 0.2] } });
-  Wt.group.name = 'vigia-escotilha';
+  Wt.group.name = 'vigia-escotilha'; Wt.group.userData.actor = 'vigia-escotilha';
   const det = new THREE.Group(); det.position.set(0.09, 1.13, 0.33); det.rotation.x = -0.9; Wt.group.add(det);
   det.add(mesh(new RoundedBoxGeometry(0.065, 0.12, 0.035, 1, 0.01), MAT.accent(), 'detector'));
   det.add(mesh(new RoundedBoxGeometry(0.045, 0.04, 0.003, 1, 0.001).translate(0, 0.02, 0.0185), K.realize(new THREE.MeshStandardMaterial({ color: 0x0b1a10, emissive: 0x39ff88, emissiveIntensity: 0.9 })), 'detector'));
@@ -253,7 +253,7 @@ function weldScene(ship, hull) {
 
 // ---------------------------------------------------------------- 2.3 / 2.1 plataforma elevatória e pintor
 function mewp(ship) {
-  const root = new THREE.Group(); root.name = 'plataforma';
+  const root = new THREE.Group(); root.name = 'plataforma'; root.userData.prop = 'plataforma'; root.userData.vmax = 3;
   const X0 = -3.5, yel = K.mat(0xe0a21a, { rough: 0.5, metal: 0.2 }), dk = MAT.dark(), tire = K.mat(0x18191b, { rough: 0.9 }), steel = K.mat(0x8c9196, { rough: 0.4, metal: 0.7 });
   root.position.set(X0, QUAY.topY, 0);
   // chassi, rodas, giro e contrapeso (frente do chassi ao longo do cais)
@@ -414,7 +414,7 @@ function tankCrew(inner) {
 
 // ---------------------------------------------------------------- mergulhador (Task 9)
 function diverModel() {
-  const outer = new THREE.Group(); outer.name = 'mergulhador';
+  const outer = new THREE.Group(); outer.name = 'mergulhador'; outer.userData.actor = 'mergulhador';
   const D = figure({ suit: { top: MAT.dry() }, suitName: 'roupa-seca', head: 'diver', fins: true, bailout: true, gear: ['cinto'],
     pelvis: [0, 0.905, 0], headPitch: -0.5, ankles: { l: [0.12, 0.13, -0.1], r: [-0.12, 0.16, -0.2] }, knees: { l: [0.05, 0, 1], r: [-0.05, 0, 1] },
     foot: { l: { dir: [0, -1, -0.15], up: [0, 0, 1] }, r: { dir: [0, -1, -0.2], up: [0, 0, 1] } }, elbows: { l: [0.8, -0.2, -0.4], r: [-0.8, -0.2, -0.4] } });
@@ -435,11 +435,11 @@ function diverModel() {
 // com as duas mãos à frente do corpo (pessoa olhando para +z); hands = pulsos no referencial dela (o umbilical passa por eles)
 // operador sentado (empilhadeira, reach stacker): origem no piso sob o assento, olhando para +z; pelve a 0,5 m, pés à frente,
 // mãos no volante a 0,36 m à frente do tronco. Girar π/2 em y para olhar para +x.
-export function seatedOperator({ helmet = 'white', suit = null } = {}) {
+export function seatedOperator({ helmet = 'white', suit = null, actor = null } = {}) {
   const P = figure({ suit: suit || { top: MAT.navy() }, helmet, gear: ['oculos'], pelvis: [0, 0.5, 0], pitch: -0.08, headPitch: 0.12,
     ankles: { l: [0.12, 0.1, 0.42], r: [-0.12, 0.1, 0.4] }, knees: { l: [0.08, 1, 1], r: [-0.08, 1, 1] },
     foot: { l: { dir: [0, -0.35, 1] }, r: { dir: [0, -0.35, 1] } }, elbows: { l: [0.5, -0.6, -0.2], r: [-0.5, -0.6, -0.2] } });
-  P.group.name = 'operador';
+  P.group.name = 'operador'; if (actor) P.group.userData.actor = actor;
   P.setHands({ l: P.pts.T(0.17, 0.27, 0.36), r: P.pts.T(-0.17, 0.27, 0.36) });
   return P.group;
 }
@@ -453,14 +453,14 @@ export function worker(o = {}) {
     W.body.add(mesh(torsoShell(0.06, 0.52, 0.02, 0.004, 8), K.mat(o.vest, { rough: 0.6, emissive: o.vest, ei: 0.12 }), 'colete'));
     W.body.add(mesh(torsoShell(0.305, 0.34, 0.027, 0.0, 2), MAT.refl(), 'faixas'));
   }
-  W.group.name = o.name || 'pessoa';
+  W.group.name = o.name || 'pessoa'; if (o.actor || o.name) W.group.userData.actor = o.actor || o.name;
   return W;
 }
 
 export function tenderRig() {
   const Tn = figure({ suit: { top: MAT.navy() }, helmet: 'white', gear: [], pelvis: [0, 0.9, 0], pitch: 0.2, headPitch: 0.3,
     ankles: { l: [0.15, 0.12, 0.12], r: [-0.15, 0.12, -0.14] }, elbows: { l: [0.7, -0.5, -0.2], r: [-0.7, -0.5, -0.2] } });
-  Tn.group.name = 'auxiliar-mergulho';
+  Tn.group.name = 'auxiliar-mergulho'; Tn.group.userData.actor = 'auxiliar-mergulho';
   Tn.body.add(mesh(torsoShell(0.05, 0.52, 0.035, 0.004, 8), MAT.vest(), 'colete'));   // colete salva-vidas
   const hands = { l: V(0.1, 1.0, 0.44), r: V(-0.07, 1.1, 0.38) };
   Tn.setHands(hands);

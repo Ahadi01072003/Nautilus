@@ -164,7 +164,7 @@ export function lineOut(i, t) {
 
 // mãos (no referencial da pessoa: x esquerda, y cima, z frente)
 const HOLD_R = [-0.2, 1.0, 0.3], HOLD_L = [0.2, 1.0, 0.3];
-function throwHand(te) {   // te = t − instante do lançamento: segura → arma atrás → solta à frente e acima → acompanha
+export function throwHand(te) {   // te = t − instante do lançamento: segura → arma atrás → solta à frente e acima → acompanha
   const K = [[-0.7, HOLD_R], [-0.15, [-0.32, 1.55, -0.38]], [0, [-0.3, 1.78, 0.55]], [0.35, [-0.25, 1.25, 0.45]], [0.9, [-0.23, 0.86, 0.04]]];
   if (te <= K[0][0]) return K[0][1];
   for (let i = 1; i < K.length; i++) if (te <= K[i][0]) return L3(K[i - 1][1], K[i][1], smooth((te - K[i - 1][0]) / (K[i][0] - K[i - 1][0])));

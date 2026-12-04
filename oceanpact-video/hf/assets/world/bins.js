@@ -3,15 +3,16 @@
 //   wheelieBin(w, tex)    contentor de 240 L em PEAD, duas rodas: corpo em loft fechado com borda e boca rebaixada, tampa com
 //                         dobradiça (setLid(u), u ∈ [0, 1]), alça, eixo e rodas, pés; decalque da frente com pictograma e rótulo
 //   wasteBins(tex)        base de concreto, faixa pintada, placa "Coleta seletiva", 10 contentores em fila (frentes em +z local)
-//                         e o tripulante que deposita um saco no PLÁSTICO no 3.3 (a tampa abre e fecha).
+//                         com pedal: no 3.3 a coleta (crew.js) pisa o pedal do PLÁSTICO e a tampa abre e fecha com ele
+//                         (choreo.pedalAt); o saco é desenhado por crew.js.
 //                         { group, update(s), status(), anchors }; status().bins[i] = { id, label, x, w, lid, ink, color }
 import * as THREE from 'three';
 import * as K from './kit.js';
 import { lib } from './materials.js';
 import { roundedBox } from './parts.js';
-import { person } from './figure.js';
 import { stateAt } from './director.js';
 import { rel } from './timeline.js';
+import { DEPOSIT, pedalAt } from './choreo.js';
 
 export const WASTE = Object.freeze([
   { id: 'papel', label: 'PAPEL', color: 0x1f5aa6 },
@@ -140,25 +141,23 @@ export function wheelieBin(wst, tex = {}) {
   if (dec.mesh) { dec.mesh.position.set(0, yc, dz + 0.004); dec.mesh.rotation.x = tilt; /* parede da frente abre para fora no topo: normal inclinada para baixo */ g.add(dec.mesh); }
   let lidU = 0;
   const setLid = (u) => { lidU = K.clamp01(u); lid.rotation.x = -1.95 * K.smooth(lidU); };
-  return { group: g, setLid, lid: () => lidU, ink: dec.ink, color: wst.color, id: wst.id, label: wst.label };
+  // pedal na frente, junto à base (pivô na face da frente), e as duas hastes laterais que empurram a tampa perto da dobradiça
+  const galvP = L.galv(), pedal = new THREE.Group(); pedal.name = 'lixeira-pedal'; pedal.position.set(0, 0.0, 0.29); g.add(pedal);
+  pedal.add(named(put(roundedBox(0.3, 0.025, 0.14, 0.008, galvP), 0, 0.0275, 0.07), 'lixeira-pedal'));
+  [-1, 1].forEach(s => pedal.add(named(put(roundedBox(0.025, 0.05, 0.08, 0.008, galvP), s * 0.16, 0.03, 0.02), 'lixeira-pedal')));
+  const rods = new THREE.Group(); rods.name = 'lixeira-hastes'; g.add(rods);
+  [-1, 1].forEach(s => { const a = new THREE.Vector3(s * 0.18, 0.05, 0.3), b = new THREE.Vector3(s * 0.305, 0.93, -0.22), d = b.clone().sub(a);
+    const r = shade(new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, d.length(), 8), galvP)); r.position.copy(a).add(b).multiplyScalar(0.5);
+    r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); r.name = 'lixeira-haste'; rods.add(r); });
+  let pedU = 0;
+  const setPedal = (u) => { pedU = K.clamp01(u); pedal.rotation.x = 0.42 * pedU; rods.position.y = -0.05 * pedU; };
+  return { group: g, setLid, setPedal, lid: () => lidU, pedal: () => pedU, ink: dec.ink, color: wst.color, id: wst.id, label: wst.label };
 }
 
 // ---------- estação ----------
 // saco do tripulante: lathe fechado e achatado (fundo arredondado, gargalo e nó em cima), pendurado pelo nó (y = 0 no topo)
-function bag() {
-  const prof = [[0, 0], [0.1, 0.015], [0.15, 0.07], [0.165, 0.18], [0.155, 0.3], [0.12, 0.38], [0.05, 0.44], [0.025, 0.46], [0.04, 0.5], [0.02, 0.53], [0, 0.53]].map(([r, y]) => new THREE.Vector2(r, y));
-  const m = new THREE.MeshPhysicalMaterial({ color: 0x2b3036, roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.25 });
-  const g = new THREE.LatheGeometry(prof, 20).translate(0, -0.53, 0).scale(1.12, 1, 0.82);
-  return named(shade(new THREE.Mesh(g, K.realize(m))), 'saco');
-}
-// coreografia (s, relativos a rel('s3.3')): chega com o saco, levanta a tampa com a esquerda, ergue o saco sobre a boca
-// com a direita e solta, fecha a tampa num toque e sai
-export const DEPOSIT = { bin: 'plastico', walk: [0, 1.4], open: [1.5, 2.3], lift: [2.0, 2.6], release: 2.62, fall: 0.28, close: [3.1, 3.9], leave: [3.9, 5.2] };
-const easeHands = (keys, te) => {   // keys: [[te, [x,y,z]], ...] em ordem; interpola com smooth entre vizinhos
-  if (te <= keys[0][0]) return new THREE.Vector3(...keys[0][1]);
-  for (let i = 1; i < keys.length; i++) if (te <= keys[i][0]) { const [t0, a] = keys[i - 1], [t1, b] = keys[i], k = K.smooth((te - t0) / (t1 - t0)); return new THREE.Vector3(K.lerp(a[0], b[0], k), K.lerp(a[1], b[1], k), K.lerp(a[2], b[2], k)); }
-  return new THREE.Vector3(...keys[keys.length - 1][1]);
-};
+// o depósito (choreo.DEPOSIT, s relativos a rel('s3.3')): a coleta chega com o saco, pisa o pedal (a tampa abre), ergue o saco
+// sobre a boca e solta, tira o pé (a tampa fecha) e sai
 export function wasteBins(tex = {}) {
   const L = lib(tex), group = new THREE.Group(); group.name = 'coletaSeletiva';
   const n = WASTE.length, x0 = -(n - 1) / 2 * BIN.pitch;
@@ -172,56 +171,14 @@ export function wasteBins(tex = {}) {
   const sign = K.decal('COLETA SELETIVA', 3.1, 0.38, { color: '#ffffff', weight: 800, size: 0.6 }); sign.userData.open = true; sign.name = 'coleta-placa-texto'; sign.position.set(0, 2.12, -0.772); group.add(sign);
   const bins = WASTE.map((w, i) => { const b = wheelieBin(w, tex); b.group.position.set(x0 + i * BIN.pitch, 0.12, 0); group.add(b.group); return b; });
   const target = bins.find(b => b.id === DEPOSIT.bin), bx = target.group.position.x;
-  const lidG = target.group.getObjectByName('lixeira-tampa');
-  // tripulante com o saco
-  const crew = person({ ppe: 'crew', seed: 23 }); crew.group.name = 'coleta-tripulante'; group.add(crew.group);
-  const sack = bag(); group.add(sack);
-  const T0 = rel('s3.3'), A = [bx - 2.4, 2.6], Bp = [bx, 0.64], C = [bx + 1.8, 2.8];
-  const yawIn = Math.atan2(Bp[0] - A[0], Bp[1] - A[1]), yawOut = Math.atan2(C[0] - Bp[0], C[1] - Bp[1]);
-  const SIDE = [-0.24, 0.8, 0.05];   // pulso direito com o saco pendurado ao lado do corpo
-  const tmp = new THREE.Vector3();
   function update(s) {
-    const t = s.t, te = t - T0, D = DEPOSIT;
-    const vis = te > -0.6 && te < D.leave[1] + 0.4;
-    crew.group.visible = vis;
-    // tampa: abre, segura enquanto o saco cai, fecha (só na lixeira do plástico)
-    const u = K.range(te, ...D.open) * (1 - K.range(te, ...D.close));
-    bins.forEach(b => b.setLid(b === target ? u : 0));
-    if (!vis) { sack.visible = false; return; }
-    let px = Bp[0], pz = Bp[1], yaw = Math.PI;
-    if (te < D.walk[1]) { const k = K.smooth(K.range(te, ...D.walk)); px = K.lerp(A[0], Bp[0], k); pz = K.lerp(A[1], Bp[1], k); yaw = yawIn; }
-    else if (te >= D.leave[0]) { const k = K.smooth(K.range(te, ...D.leave)); px = K.lerp(Bp[0], C[0], k); pz = K.lerp(Bp[1], C[1], k); yaw = yawOut; }
-    // vira para a lixeira no fim da chegada e para a saída no começo dela
-    if (te > D.walk[1] - 0.35 && te < D.walk[1] + 0.15) yaw = K.lerp(yawIn, Math.PI, K.smooth(K.range(te, D.walk[1] - 0.35, D.walk[1] + 0.15)));
-    if (te > D.leave[0] - 0.1 && te < D.leave[0] + 0.4) yaw = K.lerp(Math.PI, yawOut, K.smooth(K.range(te, D.leave[0] - 0.1, D.leave[0] + 0.4)));
-    crew.group.position.set(px, 0, pz); crew.group.rotation.y = yaw;
-    const walking = te < D.walk[1] || te >= D.leave[0];
-    crew.pose(walking ? 'walk' : 'carry', walking ? te * 1.6 : K.range(te, D.walk[1], D.walk[1] + 0.3) * 0.35);
-    crew.group.updateMatrixWorld(true); group.updateMatrixWorld(true);
-    // mão esquerda: pega a borda da tampa, acompanha o começo da abertura e solta; volta para fechar num toque
-    const lipP = () => crew.group.worldToLocal(lidG.localToWorld(tmp.set(0.12, 0.03, 0.78))).toArray();
-    if (!walking) {
-      const rest = [0.23, 0.86, 0.04];
-      const l = te < D.open[0] + 0.35 ? easeHands([[D.walk[1], rest], [D.open[0], lipP()]], te)
-        : te < D.close[0] - 0.25 ? easeHands([[D.open[0] + 0.35, lipP()], [D.open[0] + 0.8, rest]], te)
-        : te < D.close[0] + 0.2 ? easeHands([[D.close[0] - 0.25, rest], [D.close[0], [0.14, 1.58, 0.42]]], te)
-        : easeHands([[D.close[0] + 0.2, [0.14, 1.58, 0.42]], [D.close[0] + 0.7, rest]], te);
-      // mão direita: saco ao lado → por cima da boca aberta → solta → volta
-      const r = easeHands([[D.lift[0], SIDE], [D.lift[0] + 0.3, [-0.2, 1.5, 0.22]], [D.lift[1], [-0.07, 1.62, 0.5]], [D.release + 0.25, [-0.07, 1.6, 0.48]], [D.release + 0.8, SIDE]], te);
-      crew.rig.setHands({ l, r });
-    } else crew.rig.setHands({ r: new THREE.Vector3(SIDE[0], SIDE[1], SIDE[2] + (te < D.walk[1] ? 0.02 : 0)) });
-    // saco: preso ao pulso direito (nó logo abaixo da mão); depois de solto cai na boca e some dentro da lixeira
-    const wrist = group.worldToLocal(crew.group.localToWorld(crew.rig.arms.r.wrist.clone())); wrist.y -= 0.09;
-    const held = te < D.release || te >= D.leave[0];
-    if (te < D.release) { sack.position.copy(wrist); sack.rotation.set(0, yaw, 0); sack.visible = true; }
-    else { const f = te - D.release; sack.visible = f < D.fall; if (sack.visible) { sack.position.y = released.y - 4.9 * f * f; } }
-    if (held) released.copy(sack.position);
+    const p = pedalAt(s.t);   // o pé da coleta no pedal abre a tampa; só a lixeira do plástico é usada
+    bins.forEach(b => { b.setPedal(b === target ? p : 0); b.setLid(b === target ? p : 0); });
   }
-  const released = new THREE.Vector3();
   update(stateAt(rel('s3.3', -2)));
   const status = () => ({
-    bins: bins.map(b => ({ id: b.id, label: b.label, x: +b.group.position.x.toFixed(4), w: BIN.width, lid: +b.lid().toFixed(4), ink: +b.ink.toFixed(4), color: b.color })),
-    bag: sack.visible, crew: crew.group.visible,
+    bins: bins.map(b => ({ id: b.id, label: b.label, x: +b.group.position.x.toFixed(4), w: BIN.width, lid: +b.lid().toFixed(4), pedal: +b.pedal().toFixed(4), ink: +b.ink.toFixed(4), color: b.color })),
+    pedal: +target.pedal().toFixed(4),
   });
   const anchors = { '3.3': [0, 1.6, 0], deposit: [bx, 1.2, 0.4] };
   const set = ({ t = rel('s3.3', 2.0) } = {}) => update(stateAt(t));

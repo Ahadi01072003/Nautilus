@@ -10,9 +10,9 @@ import * as THREE from 'three';
 import * as K from './kit.js';
 import { lib } from './materials.js';
 import { roundedBox, sweep, circle, hoseAlong, bolts } from './parts.js';
-import { person } from './figure.js';
 import { BOOM, BOOM_T, QUAY, stateAt } from './director.js';
 import { rel } from './timeline.js';
+import { pullAt } from './choreo.js';
 
 const TAU = Math.PI * 2;
 const shade = (m) => { m.castShadow = true; m.receiveShadow = true; m.userData.solid = true; return m; };
@@ -87,7 +87,7 @@ function hullPaint() {
 
 const UNIT_CYL_Z = new THREE.CylinderGeometry(1, 1, 1, 36).rotateX(Math.PI / 2);
 export function responseBoat(tex = {}) {
-  const L = lib(tex), g = new THREE.Group(); g.name = 'barco-resposta';
+  const L = lib(tex), g = new THREE.Group(); g.name = 'barco-resposta'; g.userData.prop = 'barco-resposta'; g.userData.vmax = 45;   // lançamento em tempo comprimido
   const deckMat = L.paint(0x5f676b), white = K.realize(new THREE.MeshPhysicalMaterial({ color: 0xeef1f0, roughness: 0.32, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.12 })), teal = L.paint(K.BRAND.teal), yellow = L.canvas(0xf2c230);
   const galv = L.galv(), inox = L.inox(), rubber = L.rubber();
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x14232b, roughness: 0.06, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4 });
@@ -214,6 +214,7 @@ export function boomModel() {
   const cable = named(sweep(BN, circle(0.022, 6).map(([n, b]) => [n + BOOM_SECTION.cable, b]), cableM), 'cabo');
   [sleeve, skirt, cable].forEach(m => { m.frustumCulled = false; group.add(m); });
   const conn = [0, 1].map(i => { const c = named(roundedBox(0.28, 0.86, 0.3, 0.05, alu), 'conector'); group.add(c); return c; });
+  conn[1].userData.prop = 'barreira-ponta'; conn[1].userData.vmax = 45;   // a ponta livre anda com o barco no lançamento comprimido
   const P = Array.from({ length: BN }, () => new THREE.Vector3()), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), S1 = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3();
   let st = { floats: 0, floatY: 0, skirtTop: 0, skirtBottom: 0, cable: false, connectors: 0, length: 0, tip: null, tipT: null, end0T: null };
 
@@ -223,7 +224,7 @@ export function boomModel() {
     for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const len = cum[n - 1] || 0;
     const show = n > 1 && len > 0.05;
-    group.visible = show;
+    sleeve.visible = skirt.visible = cable.visible = show;   // os conectores ficam: guardados no rolo de popa (response) até o lançamento
     if (!show) { floats.count = 0; st = { floats: 0, floatY: 0, skirtTop: 0, skirtBottom: 0, cable: false, connectors: 0, length: 0, tip: null, tipT: null, end0T: null }; return st; }
     const at = (s) => {   // posição [x, z] e tangente no comprimento s
       let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
@@ -250,7 +251,7 @@ export function boomModel() {
       tip: [e[0], waveY(len, t), e[1]], tipT: [e[2], e[3]], end0: [b0[0], waveY(0, t), b0[1]] };
     return st;
   }
-  return { group, set, status: () => st, floats };
+  return { group, set, conn, status: () => st, floats };
 }
 
 // ---------- texturas da esteira e da guia ----------
@@ -298,7 +299,6 @@ function ribbon(n, width, mat) {
 }
 
 // ---------- módulo ----------
-const CREW = [{ x: QUAY.edgeX - 1.3, z: BOOM.ends[0][1] - 1.2 }, { x: QUAY.edgeX - 1.3, z: BOOM.ends[1][1] + 1.2 }];
 const QY = 2.5;
 export function response(tex = {}, opts = {}) {
   const group = new THREE.Group(); group.name = 'resposta';
@@ -308,7 +308,7 @@ export function response(tex = {}, opts = {}) {
   const S_HAND = BOOM.hand * BOOM.length;
 
   // esteira: plano aberto atrás da popa (segue posição e rumo do barco, sem balanço)
-  const wakeG = new THREE.Group(); wakeG.name = 'esteira'; group.add(wakeG);
+  const wakeG = new THREE.Group(); wakeG.name = 'esteira'; wakeG.userData.fx = true; group.add(wakeG);   // efeito de água (segue o barco)
   const wakeTex = wakeTexture();
   const wakeMat = new THREE.MeshBasicMaterial({ map: wakeTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
   const wake = noAO(new THREE.Mesh(new THREE.PlaneGeometry(9, 22).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), wakeMat));
@@ -322,19 +322,14 @@ export function response(tex = {}, opts = {}) {
   const pull = named(sweep(20, circle(0.022, 6), rope), 'cabo-puxada'); pull.frustumCulled = false; group.add(pull);
   // cabos das pontas até os cunhos no cais
   const cleats = BOOM.ends.map(([, z], i) => { const c = named(put(roundedBox(0.5, 0.16, 0.18, 0.05, galv), QUAY.edgeX - 0.55, QY + 0.08, z), 'cunho-barreira'); group.add(c); return c; });
-  const endRopes = BOOM.ends.map(([x, z], i) => {
-    const r = named(sweep(12, circle(0.025, 6), rope), 'cabo-ponta'); r.frustumCulled = false; group.add(r);
-    const P = [];
-    for (let k = 0; k < 12; k++) { const u = k / 11; P.push(new THREE.Vector3(K.lerp(x, QUAY.edgeX - 0.55, u) + 0.25 * Math.sin(Math.PI * u), K.lerp(0.05, QY + 0.18, Math.pow(u, 1.6)), z + 0.02 * k)); }
-    r.setPath(P); return r;
-  });
+  // cabo da ponta de proa: a1 o leva do conector ao cunho (choreo: agachado no cunho 24,0–25,2); a ponta de popa fica no cabo de puxar
+  const TIE0 = [24.0, 24.8], CLEAT0 = new THREE.Vector3(QUAY.edgeX - 0.55, QY + 0.18, BOOM.ends[0][1]);
+  const endRope = named(sweep(12, circle(0.025, 6), rope), 'cabo-ponta'); endRope.frustumCulled = false; endRope.visible = false; group.add(endRope);
   // linha ciano (zenital): núcleo e halo sobre a água, traços correndo no sentido do lançamento
   const dash = dashTexture();
   const gMat = (op, w) => new THREE.MeshBasicMaterial({ color: new THREE.Color(K.BRAND.neon).multiplyScalar(w), map: dash, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const guideCore = ribbon(80, 1.6, gMat(1, 2.2)), guideHalo = ribbon(80, 6.0, gMat(0.25, 1.4));
   [guideCore, guideHalo].forEach(m => { m.name = 'guia-barreira'; group.add(m); });
-  // equipe do cais nas duas pontas
-  const crew = CREW.map((c, i) => { const p = person({ ppe: 'crew', seed: 40 + i }); p.group.position.set(c.x, QY, c.z); p.group.rotation.y = Math.PI / 2; group.add(p.group); return p; });
 
   const W = new THREE.Vector3(), tmp = [];
   const worldOf = (x, y, z) => boat.localToWorld(W.set(x, y, z)).clone();
@@ -357,11 +352,16 @@ export function response(tex = {}, opts = {}) {
     // barreira visível: do extremo fixo até a fração lançada (menos o recolhido)
     const f = Math.min(B.deploy, 1 - B.recover), pts = BOOM.pointsAt(f);
     const bs = bm.set(B.deploy, B.recover, pts, t);
-    // trecho de lançamento: da ponta, sobe pelo rolo de popa até o tambor
-    const held = B.held && bs.length > 0.05;
+    // antes do lançamento (e depois da retomada) as pontas ficam no rolo de popa, prontas
+    const roller = worldOf(-8.95, HULL.sheer(0) + 0.3, 0), stowed = !(bs.length > 0.05);
+    if (stowed) bm.conn.forEach((c, i) => { c.position.copy(worldOf(-8.95 + 0.32 * i, HULL.sheer(0) + 0.2, 0)); c.rotation.set(0, b.ry, 0); });
+    const tipV = stowed ? roller : new THREE.Vector3(...bs.tip);
+    // trecho de lançamento: da ponta, sobe pelo rolo de popa até o tambor; ao largar a ponta ele corre para a água (e volta na retomada)
+    const kc = t < BOOM_T.hand ? 0 : t < BOOM_T.pickup ? K.smooth(K.range(t, BOOM_T.hand, BOOM_T.hand + 0.6)) : 1 - K.smooth(K.range(t, BOOM_T.pickup, BOOM_T.pickup + 0.6));
+    const held = kc < 0.999;
     lead.visible = held;
     if (held) {
-      const tip = new THREE.Vector3(...bs.tip), roll = worldOf(-8.82, HULL.sheer(0) + 0.4, 0), drum = worldOf(-5.2, HULL.sheer(0) + 1.27 + 0.46 + 0.56 * fill, 0);
+      const tip = tipV.clone(), roll = worldOf(-8.82, HULL.sheer(0) + 0.4, 0).lerp(tip, kc), drum = worldOf(-5.2, HULL.sheer(0) + 1.27 + 0.46 + 0.56 * fill, 0).lerp(tip, kc);
       const P = [];
       for (let k = 0; k < 24; k++) {
         const u = k / 23;
@@ -372,20 +372,25 @@ export function response(tex = {}, opts = {}) {
       for (let k = 1; k < 24; k++) if (P[k].distanceTo(P[k - 1]) < 1e-3) P[k].x += 1e-3 * k;
       lead.setPath(P);
     }
-    // cabo de puxar: ponta → equipe da popa (lançamento) ou ponta → rolo do barco (retomada)
-    const handing = t >= BOOM_T.hand && t < BOOM_T.deploy[1] && bs.length > 0;
-    const picking = t >= BOOM_T.recover[0] && t < BOOM_T.pickup && bs.length > 0;
-    pull.visible = handing || picking;
+    // cabo de puxar a ponta (choreo.pullAt): na mão do marinheiro → lançado a a6 → puxado → amarrado no cunho de popa;
+    // na retomada vai da ponta ao rolo do barco
+    const picking = t >= BOOM_T.recover[0] && t < BOOM_T.pickup;
+    pull.visible = t < BOOM_T.pickup;
     if (pull.visible) {
-      const a = new THREE.Vector3(...bs.tip), c = handing ? new THREE.Vector3(CREW[1].x + 0.35, QY + 1.05, CREW[1].z - 0.2) : worldOf(-8.85, HULL.sheer(0) + 0.45, 0);
+      const sp = pullAt(t), wp = (q) => q.frame === 'boat' ? worldOf(...q.p) : new THREE.Vector3(...q.p);
+      const a = tipV.clone(), c = picking ? worldOf(-8.85, HULL.sheer(0) + 0.45, 0) : sp.frame === 'blend' ? wp(sp.a).lerp(wp(sp.b), sp.k).add(new THREE.Vector3(0, sp.arc, 0)) : wp(sp);
       const span = a.distanceTo(c), P = [];
       for (let k = 0; k < 20; k++) { const u = k / 19, p = a.clone().lerp(c, u); p.y -= Math.min(0.6, 0.02 * span) * Math.sin(Math.PI * u); P.push(p); }
       pull.setPath(P);
     }
-    // cabos das pontas: proa amarrada desde o início do lançamento; popa depois que a ponta chega
-    endRopes[0].visible = cleats[0].visible = bs.length > 0.05;
-    endRopes[1].visible = B.deploy >= 1 && B.recover === 0;
-    cleats[1].visible = true;
+    // cabo da ponta de proa: cresce do conector até o cunho enquanto a1 o amarra; solto na retomada (Task 16)
+    const kt = stowed ? 0 : K.smooth(K.range(t, ...TIE0)) * (B.recover > 0 ? 0 : 1);
+    endRope.visible = kt > 0.01;
+    if (endRope.visible) {
+      const e0 = new THREE.Vector3(...bs.end0), e1 = e0.clone().lerp(CLEAT0, kt), P = [];
+      for (let k = 0; k < 12; k++) { const u = k / 11, q = e0.clone().lerp(e1, u); q.y = K.lerp(e0.y, e1.y, Math.pow(u, 1.6)) - 0.15 * kt * Math.sin(Math.PI * u); q.x += 1e-3 * k; P.push(q); }
+      endRope.setPath(P);
+    }
     // linha ciano: da ponta lançada até a cabeça da guia
     const go = B.guide.opacity, f0 = Math.min(B.deploy, B.guide.head), f1 = B.guide.head, on = go > 0.001 && f1 - f0 > 1e-4;
     guideCore.visible = guideHalo.visible = on;
@@ -396,14 +401,6 @@ export function response(tex = {}, opts = {}) {
       guideCore.material.opacity = go; guideHalo.material.opacity = 0.25 * go;
       dash.offset.x = -t * 1.6;
     }
-    // equipe: puxa na entrega (popa) e na amarração da proa; parada fora das janelas
-    const inWin = (t >= rel('boom', -1) && t < BOOM_T.park[1] + 1.5) || (t >= BOOM_T.fetch[0] && t < BOOM_T.recover[1] + 1);
-    crew.forEach((p, i) => {
-      p.group.visible = inWin;
-      if (!inWin) return;
-      const hauling = i === 1 ? handing : (t >= rel('boom', 0) && t < rel('boom', 2.2)) || (t >= BOOM_T.recover[1] - 0.6 && t < BOOM_T.recover[1] + 0.4);
-      p.pose(hauling ? 'work' : 'idle', hauling ? t * 0.9 : t * 0.2);
-    });
     last = { s, bs, go: on ? go : 0 };
   }
   update(stateAt(0));
@@ -412,7 +409,7 @@ export function response(tex = {}, opts = {}) {
     cable: !!last.bs.cable, connectors: last.bs.connectors, reel: last.s.boat.reel, guide: last.go,
     boat: { x: last.s.boat.x, z: last.s.boat.z, ry: last.s.boat.ry }, lead: lead.visible, pull: pull.visible,
   });
-  const anchors = { boat: [CREW[0].x + 14, 4.5, CREW[0].z + 6], tip: [BOOM.at(BOOM.hand).p[0], 1.2, BOOM.at(BOOM.hand).p[1]] };
+  const anchors = { boat: [QUAY.edgeX + 12.7, 4.5, BOOM.ends[0][1] + 4.8], tip: [BOOM.at(BOOM.hand).p[0], 1.2, BOOM.at(BOOM.hand).p[1]] };
   const set = ({ t = rel('boom', 5) } = {}) => update(stateAt(t));   // model_shot: pose num instante
   return { group, update, set, status, anchors, parts: { boat, boom: bm } };
 }
