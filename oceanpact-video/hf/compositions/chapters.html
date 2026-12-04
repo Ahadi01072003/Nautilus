@@ -5,8 +5,8 @@
     @font-face { font-family: 'Montserrat'; src: url('assets/fonts/Montserrat-800.woff2') format('woff2'); font-weight: 800; font-style: normal; }
     #root { position: absolute; inset: 0; overflow: hidden; }
     .ch { position: absolute; inset: 0; }
-    .ch-sc { position: absolute; left: 0; top: 0; width: 980px; height: 320px; opacity: 0;
-      background: radial-gradient(ellipse 760px 250px at 40px 30px, rgba(0,18,26,0.66) 0%, rgba(0,18,26,0.52) 55%, rgba(0,18,26,0) 100%); }
+    .ch-sc { position: absolute; left: 0; top: 0; width: 980px; height: 320px; opacity: 0;   /* não alcança a linha dos pilares (y ≥ 160) */
+      background: radial-gradient(ellipse 600px 150px at 40px 30px, rgba(0,18,26,0.66) 0%, rgba(0,18,26,0.52) 55%, rgba(0,18,26,0) 100%); }
     .ch-txt { position: absolute; left: 72px; top: 52px; white-space: nowrap; color: #FFFFFF; text-transform: uppercase;
       font: 600 18px/22px 'Montserrat', sans-serif; letter-spacing: 0.22em; }
     .ch-w { display: inline-block; }
