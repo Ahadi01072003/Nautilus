@@ -57,6 +57,18 @@ function cylAt(r, a, b, seg = 12, r2 = r, open = false) {   // cilindro (ou cone
   g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g;
 }
 const tubeGeo = (pts, r, seg = 40, rs = 8, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), seg, r, rs, closed);
+// anel de seção retangular (duto de propulsor com espessura de parede) entre a e b: sólido fechado, raio interno ri e externo ro
+function ductAt(ri, ro, a, b, seg = 18) {
+  const d = b.clone().sub(a), L = d.length();
+  const g = new THREE.LatheGeometry([[ri, 0], [ro, 0], [ro, L], [ri, L], [ri, 0]].map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g;
+}
+// domo de câmera: meia-esfera fechada pela base (perfil eixo → borda → arco → polo), polo em +y
+function domeGeo(r, seg = 18, rings = 8) {
+  const prof = [new THREE.Vector2(0, 0)];
+  for (let i = 0; i <= rings; i++) { const a = i / rings * HP; prof.push(new THREE.Vector2(i === rings ? 0 : r * Math.cos(a), r * Math.sin(a))); }
+  return new THREE.LatheGeometry(prof, seg);
+}
 // haste de seção elíptica entre a e b (largura w ao longo do x do navio = sentido do escoamento, espessura th)
 function strutGeo(a, b, w, th) {
   const d = b.clone().sub(a), L = d.length(), y = d.clone().normalize();
@@ -528,7 +540,7 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   // ---- ROV (frente = +z local): flutuador, placas, propulsores vetorizados, domo da câmera, faróis, laser, manipulador
   const rov = rovModel(); rov.group.userData.prop = 'rov'; rov.group.userData.vmax = 4.5; group.add(rov.group);
   const rovSpot = new THREE.SpotLight(0xdff4ff, 0, 16, 0.55, 0.6, 1.6); rovSpot.position.set(0, 0.06, 0.55); rov.group.add(rovSpot, rovSpot.target); rovSpot.target.position.set(0, -0.3, 6);
-  const tether = mesh(new THREE.BufferGeometry(), MAT.tether(), 'cabo-rov', false); tether.visible = false; group.add(tether);
+  const tether = mesh(new THREE.BufferGeometry(), MAT.tether(), 'cabo-rov', false); tether.visible = false; tether.userData.open = true; group.add(tether);
   const float = mesh(new THREE.SphereGeometry(0.22, 14, 10).scale(1, 0.6, 1), MAT.tether(), 'boia-cabo'); float.visible = false; float.userData.prop = 'boia-cabo'; float.userData.vmax = 2; group.add(float);
   const laserG = new THREE.BufferGeometry(); laserG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
   const laser = new THREE.Mesh(laserG, new THREE.MeshBasicMaterial({ color: hot(0x39ff7a, 2.2), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
@@ -536,10 +548,10 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
 
   // ---- bote de apoio (RIB) com a bandeira Alfa e o auxiliar segurando o umbilical
   const boat = boatModel(); group.add(boat.group);
-  const umb = mesh(new THREE.BufferGeometry(), MAT.umb(), 'umbilical-bote'); umb.visible = false; group.add(umb);
+  const umb = mesh(new THREE.BufferGeometry(), MAT.umb(), 'umbilical-bote'); umb.visible = false; umb.userData.open = true; group.add(umb);
 
   // ---- cabo-guia (olhal de proa do bote → lastro) e anel de sonar
-  const guideLine = mesh(new THREE.BufferGeometry(), MAT.rope(), 'cabo-guia', false); guideLine.visible = false; group.add(guideLine);
+  const guideLine = mesh(new THREE.BufferGeometry(), MAT.rope(), 'cabo-guia', false); guideLine.visible = false; guideLine.userData.open = true; group.add(guideLine);
   const guideWeight = mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.32, 14), MAT.dark(), 'lastro-cabo-guia'); guideWeight.visible = false; group.add(guideWeight);
   const sonarM = new THREE.ShaderMaterial({
     uniforms: { uCol: { value: hot(NEON, 2.4) }, uLevel: { value: 0 } },
@@ -870,7 +882,7 @@ function rovModel() {
   // propulsores: 4 horizontais vetorizados (45°) e 1 vertical atravessando o flutuador
   const thr = (pos, dir, r) => {
     const a = pos.clone().addScaledVector(dir, -0.08), b = pos.clone().addScaledVector(dir, 0.08);
-    return [cylAt(r, a, b, 18, r, true), cylAt(r * 0.35, pos.clone().addScaledVector(dir, -0.05), pos.clone().addScaledVector(dir, 0.04), 10), cylAt(0.008, pos.clone().addScaledVector(dir, 0.0).add(V(0, -r, 0)), pos.clone().add(V(0, r, 0)), 6)];
+    return [ductAt(r * 0.86, r, a, b, 18), cylAt(r * 0.35, pos.clone().addScaledVector(dir, -0.05), pos.clone().addScaledVector(dir, 0.04), 10), cylAt(0.008, pos.clone().addScaledVector(dir, 0.0).add(V(0, -r, 0)), pos.clone().add(V(0, r, 0)), 6)];
   };
   const tg = [];
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => tg.push(...thr(V(sx * 0.24, -0.08, sz * 0.34), V(sx, 0, sz * -1).normalize(), 0.062)));
@@ -878,12 +890,12 @@ function rovModel() {
   g.add(mesh(merge(tg), blk, 'propulsores'));
   // câmera com domo, faróis, laser, manipulador
   g.add(mesh(cylAt(0.075, V(0, -0.02, 0.36), V(0, -0.02, 0.5), 16), MAT.dark(), 'camera'));
-  g.add(mesh(new THREE.SphereGeometry(0.08, 18, 10, 0, TAU, 0, HP).rotateX(HP).translate(0, -0.02, 0.5), MAT.glass(), 'domo'));
+  g.add(mesh(domeGeo(0.08).rotateX(HP).translate(0, -0.02, 0.5), MAT.glass(), 'domo'));
   const lamps = [], cones = [];
   [-1, 1].forEach(s => {
     const p = V(s * 0.22, 0.06, 0.47);
     g.add(mesh(cylAt(0.042, p.clone().add(V(0, 0, -0.08)), p, 14), MAT.dark(), 'farol'));
-    g.add(mesh(new THREE.CircleGeometry(0.034, 16).translate(p.x, p.y, p.z + 0.002), MAT.lamp(), 'lente-farol', false));
+    const lens = mesh(new THREE.CircleGeometry(0.034, 16).translate(p.x, p.y, p.z + 0.002), MAT.lamp(), 'lente-farol', false); lens.userData.open = true; g.add(lens);   // decalque emissivo sobre a face do farol
     const gl = fx.glowSprite(0xcfefff, 0.45); gl.group.position.copy(p).add(V(0, 0, 0.03)); g.add(gl.group); lamps.push(gl);
     const cg = new THREE.ConeGeometry(1.0, 4.2, 24, 1, true).rotateX(-HP).translate(0, 0, 2.1);
     const cm = new THREE.ShaderMaterial({
