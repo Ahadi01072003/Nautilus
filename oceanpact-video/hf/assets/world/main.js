@@ -96,19 +96,27 @@ function waitForGpu() { const gl = renderer.getContext(); renderer.setRenderTarg
 
 async function setup() {
   world = await createWorld(renderer, { width, height, quality });
+  // v2 (Task 17): a camada 3D não desenha etiquetas; os cartões e anéis são motion graphics que seguem estas trilhas
   hud = createHud(root, world.hudExtra);
-  await hud.ready;                    // fontes carregadas e tamanhos dos painéis medidos antes do primeiro quadro
   window.__hudExtra = world.hudExtra; // leitura para ferramentas de verificação (tools/), não afeta o render
   window.__world = world; window.__renderer = renderer;   // portão de integridade (tools/test_integrity, integrity_views)
-  // trilhas das etiquetas (tools/export_screen_tracks.mjs): só a câmera do diretor, sem desenhar
+  // trilhas dos cartões e anéis (tools/export_screen_tracks.mjs): só a câmera do diretor, sem desenhar
   const aim = (time) => {
     const s = stateAt(time), c = world.camera;
     c.position.set(...s.cam.pos); c.lookAt(...s.cam.target); c.fov = s.cam.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
     return s;
   };
-  window.__hudTrack = (time) => hud.compute(aim(time), world.project);
-  // pontos 3D projetados com a câmera do diretor (corte por forma de 1:48 nos títulos)
-  window.__projectAt = (time, p) => { aim(time); return world.project(p[0], p[1], p[2]); };
+  window.__cardTrack = (time) => hud.track(aim(time), world.project);
+  // ponto 3D projetado com a câmera do diretor: [x, y, z] ou o código de um serviço (a âncora dele, que pode se mover);
+  // front: o ponto está à frente da câmera (mesmo fora do quadro), para um anel que nasce fora e entra na tela
+  const viewP = new THREE.Vector3();
+  window.__projectAt = (time, p) => {
+    const s = aim(time), q = typeof p === 'string' ? hud.anchorOf(p, s) : p;
+    if (!q) return null;
+    const r = world.project(q[0], q[1], q[2]);
+    r.front = viewP.set(q[0], q[1], q[2]).applyMatrix4(world.camera.matrixWorldInverse).z < -world.camera.near;
+    return r;
+  };
   const rt = new THREE.WebGLRenderTarget(width * scale, height * scale, { type: THREE.HalfFloatType, samples: quality === 'final' ? 4 : 2 });
   composer = new EffectComposer(renderer, rt);
   composer.setPixelRatio(scale); composer.setSize(width, height);
@@ -156,7 +164,6 @@ function applyPost(s, sw = s) {
   dof.enabled = near > 0.01;
   if (dof.enabled) { const u = dof.uniforms; u.focus.value = s.cam.focus; u.aperture.value = 0.00032 * near; u.maxblur.value = 0.006 * near; }
   grade.uniforms.uTime.value = s.t;
-  if (sw === s) hud.update(s, world.project);
   grade.uniforms.uVig.value = 0.3 + 0.12 * s.under;
   grade.uniforms.uWet.value = s.wet ?? 0;
   // passe de travessia: divisão por pixel com a lente parte molhada; depois de subir, só as gotas
@@ -193,7 +200,6 @@ function renderFrame(s) {
     composerDry.render();
     cross.uniforms.tDry.value = composerDry.readBuffer.texture;
     applyPost(s, camAtY({ ...s, wet: 1 }, Math.min(y, -CROSS_LIFT)));
-    hud.update(s, world.project);
   } else applyPost(s);
   composer.render();
 }

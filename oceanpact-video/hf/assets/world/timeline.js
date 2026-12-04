@@ -103,12 +103,12 @@ export const TRANSITIONS = [
 export const CUTS = TRANSITIONS.map(x => x.cut);
 
 // Áreas da tela reservadas aos títulos HyperFrames ({ id, t0, t1, rect: [x0, y0, x1, y1] } em px de 1920×1080): quem as
-// mede e grava em timeline.json › reserved é tools/make_overlays.py; as etiquetas 3D (hud.js) desviam delas.
+// mede e grava em timeline.json › reserved é tools/make_overlays.py (frases e capítulos); os cartões (hud.js) desviam delas.
 
 // ---- Áudio (tools/make_audio.py, via timeline.json › events e › audioEnv) ----
 // Um evento por som: { t, kind, gain, dur?, variant?, pan?, src, ref }. t é o ponto de sincronia (a batida, o pico do
 // whoosh — ou o início, na varredura 'scan' —, o fim do riser, o início de um som contínuo). Fontes: 'motion' (uma por animação dos títulos, motionEvents de
-// tools/make_overlays.py), 'hud' (um tique por etiqueta 3D que entra), 'beat' (roteiro: risers antes das revelações,
+// tools/make_overlays.py), 'hud' (um tique por cartão de serviço que entra), 'beat' (roteiro: risers antes das revelações,
 // impacto do clímax, varreduras, ensaios do ato 5) e '3d' (mundo: água, solda, guindaste, mergulho, cabos, câmera).
 // O diretor entra como parâmetro D (timeline.js não importa o diretor: ele é que importa a timeline).
 export const SFX_KINDS = ['whoosh', 'tick', 'riser', 'impact', 'stamp', 'hum', 'bubbles', 'weld', 'crane', 'water', 'clank', 'splash', 'underwater_in', 'underwater_out'];
@@ -129,8 +129,31 @@ export const MOTION_SFX = {
   seal: { kind: 'stamp', gain: 0.68 },
   'world-out': { kind: 'whoosh', gain: 0.4, dur: 0.6, variant: 'air' },
   pillar: { kind: 'tick', gain: 0.38, variant: 'pillar' },
+  // v2 cartela (Task 19, spec v2 §10): o mar que sobe na entrada e as peças do símbolo que sobem dele (o impacto grave e o
+  // acorde ficam antes da cartela, com a Task 20); o nome, a linha e o selo usam 'trace' e 'slot'
   curtain: { kind: 'whoosh', gain: 0.36, dur: 0.9, variant: 'long' },
-  logo: { kind: 'impact', gain: 0.55, variant: 'soft' },
+  logo: { kind: 'whoosh', gain: 0.3, dur: 1.0, variant: 'air' },
+  // v2 Motion I (Task 17, spec v2 §6.6): cartão = ar curto (o tique de vidro é o 'hud' da entrada); recuo do cartão; ping do
+  // anel de sonar; uma palavra do marcador de capítulo (provisórios até a Task 20 trazer o ping com cauda)
+  card: { kind: 'whoosh', gain: 0.22, dur: 0.4, variant: 'air' },
+  'card-out': { kind: 'whoosh', gain: 0.1, dur: 0.45, variant: 'soft' },
+  sonar: { kind: 'tick', gain: 0.26, variant: 'ping' },
+  chapter: { kind: 'tick', gain: 0.16, variant: 'word' },
+  // v2 Motion II (Task 18): ping da abertura; Maré (whoosh de onda) e Eclipse (swish curto) no corte; palavra-chave que
+  // assenta; painéis vivos (entrada e saída do vidro, checks, traços que se desenham, encaixes); dossiê (cartão de evidência,
+  // carimbo, pasta que fecha). Provisórios até a Task 20
+  ping: { kind: 'tick', gain: 0.4, variant: 'ping' },
+  tide: { kind: 'whoosh', gain: 0.45, dur: 1.1, variant: 'long' },
+  eclipse: { kind: 'whoosh', gain: 0.36, dur: 0.5, variant: 'air' },
+  keyword: { kind: 'tick', gain: 0.22, variant: 'node' },
+  panel: { kind: 'whoosh', gain: 0.18, dur: 0.45, variant: 'soft' },
+  'panel-out': { kind: 'whoosh', gain: 0.1, dur: 0.4, variant: 'soft' },
+  check: { kind: 'tick', gain: 0.24, variant: 'ok' },
+  trace: { kind: 'tick', gain: 0.2, variant: 'line' },
+  slot: { kind: 'tick', gain: 0.22, variant: 'node' },
+  evidence: { kind: 'whoosh', gain: 0.2, dur: 0.4, variant: 'air' },
+  stamp: { kind: 'stamp', gain: 0.6 },
+  folder: { kind: 'tick', gain: 0.4, variant: 'land' },
 };
 // [fim (revelação), duração]: corte de seção, impacto do clímax, Maré, dossiê e cartela
 const RISERS = [[rel('section', 0.15), 1.4], [rel('climax', 0.38), 1.9], [rel('tide', 0.55), 0.6], [rel('dossier'), 1.2], [rel('sign'), 1.0]];
@@ -148,7 +171,8 @@ export function audioEvents(motionEvents = [], D = null) {
   const add = (t, kind, o = {}) => { const e = { t: +(+t).toFixed(3), kind, gain: 0.5, ...o }; if (e.dur !== undefined) e.dur = +(+e.dur).toFixed(3); ev.push(e); };
   // 1) uma por animação de motion
   for (const m of motionEvents) { const s = MOTION_SFX[m.kind]; if (s) add(m.t, s.kind, { ...s, src: 'motion', ref: `${m.kind}:${m.id}` }); }
-  // 2) um tique por etiqueta 3D, quando o ponto acende (hud.js: entrada em t0 + 0,2 s)
+  // 2) o tique de vidro de cada cartão de serviço, em t0 + 0,2 s (hud.js › CARD_TIMES; o 5.3 e o 5.4 entram 0,15 s depois, logo
+  //    após o corte do Eclipse — a Task 20 alinha o tique)
   for (const b of SERVICES) add(b.t0 + 0.2, 'tick', { gain: 0.36, variant: 'hud', src: 'hud', ref: b.code });
   // 3) roteiro
   for (const [t, dur] of RISERS) add(t, 'riser', { gain: 0.42, dur, src: 'beat', ref: `riser@${t}` });

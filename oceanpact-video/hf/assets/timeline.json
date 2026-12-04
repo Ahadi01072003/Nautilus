@@ -503,144 +503,309 @@
     {
       "id": "under-open-1",
       "t0": 3.3,
-      "t1": 5.695,
+      "t1": 5.758,
       "rect": [
-        708.516,
-        466,
-        1211.484,
-        574
+        698.133,
+        471,
+        1221.867,
+        569
       ]
     },
     {
       "id": "under-open-2",
-      "t0": 5.815,
+      "t0": 5.878,
       "t1": 9.6,
       "rect": [
-        567.359,
-        466,
-        1352.641,
-        574
+        547.406,
+        471,
+        1372.594,
+        569
+      ]
+    },
+    {
+      "id": "chapter-1",
+      "t0": 14.2,
+      "t1": 31.95,
+      "rect": [
+        56,
+        40,
+        273.56,
+        98
       ]
     },
     {
       "id": "dock-1",
       "t0": 15,
-      "t1": 17.517,
+      "t1": 17.525,
       "rect": [
-        619.875,
-        816,
-        1300.125,
-        924
+        599.477,
+        821,
+        1320.523,
+        919
       ]
     },
     {
       "id": "dock-2",
-      "t0": 17.637,
+      "t0": 17.645,
       "t1": 21.4,
       "rect": [
-        521.555,
-        816,
-        1398.445,
-        924
+        506.688,
+        821,
+        1413.312,
+        919
       ]
     },
     {
       "id": "boom-1",
       "t0": 23.5,
-      "t1": 26.94,
+      "t1": 26.85,
       "rect": [
-        593.773,
-        816,
-        1326.227,
-        924
+        564.727,
+        821,
+        1355.273,
+        919
       ]
     },
     {
       "id": "boom-2",
-      "t0": 27.06,
+      "t0": 26.97,
       "t1": 30.5,
       "rect": [
-        671.109,
-        816,
-        1248.891,
-        924
+        656.711,
+        821,
+        1263.289,
+        919
+      ]
+    },
+    {
+      "id": "chapter-2",
+      "t0": 32.2,
+      "t1": 49.95,
+      "rect": [
+        56,
+        40,
+        213.383,
+        98
+      ]
+    },
+    {
+      "id": "panel-manifest",
+      "t0": 44.85,
+      "t1": 49.85,
+      "rect": [
+        1420,
+        744,
+        1830,
+        1030
       ]
     },
     {
       "id": "section-1",
-      "t0": 50.3,
-      "t1": 51.665,
+      "t0": 50.15,
+      "t1": 51.495,
       "rect": [
-        784.812,
-        851,
-        1135.188,
-        959
+        770.672,
+        856,
+        1149.328,
+        954
+      ]
+    },
+    {
+      "id": "chapter-3",
+      "t0": 50.2,
+      "t1": 77.95,
+      "rect": [
+        56,
+        40,
+        320.784,
+        98
       ]
     },
     {
       "id": "section-2",
-      "t0": 51.785,
-      "t1": 53.15,
+      "t0": 51.615,
+      "t1": 53.2,
       "rect": [
-        745.359,
-        851,
-        1174.641,
-        959
+        730.555,
+        856,
+        1189.445,
+        954
+      ]
+    },
+    {
+      "id": "panel-gas",
+      "t0": 69.35,
+      "t1": 72.6,
+      "rect": [
+        1430,
+        380,
+        1830,
+        642
+      ]
+    },
+    {
+      "id": "chapter-4",
+      "t0": 78.2,
+      "t1": 91.95,
+      "rect": [
+        56,
+        40,
+        376.514,
+        98
+      ]
+    },
+    {
+      "id": "chapter-5",
+      "t0": 92.2,
+      "t1": 111.95,
+      "rect": [
+        56,
+        40,
+        378.921,
+        98
+      ]
+    },
+    {
+      "id": "panel-berth",
+      "t0": 104.1,
+      "t1": 112,
+      "rect": [
+        460,
+        690,
+        1460,
+        794
       ]
     },
     {
       "id": "climax-1",
       "t0": 107,
-      "t1": 109.36,
+      "t1": 109.45,
       "rect": [
-        739.148,
-        851,
-        1180.852,
-        959
+        730.57,
+        856,
+        1189.43,
+        954
       ]
     },
     {
       "id": "climax-2",
-      "t0": 109.48,
+      "t0": 109.57,
       "t1": 111.84,
       "rect": [
-        662.32,
-        851,
-        1257.68,
-        959
+        645.305,
+        856,
+        1274.695,
+        954
+      ]
+    },
+    {
+      "id": "chapter-6",
+      "t0": 112.2,
+      "t1": 131.95,
+      "rect": [
+        56,
+        40,
+        241.702,
+        98
+      ]
+    },
+    {
+      "id": "panel-ascan",
+      "t0": 113.35,
+      "t1": 118.6,
+      "rect": [
+        1330,
+        330,
+        1830,
+        648
+      ]
+    },
+    {
+      "id": "panel-load",
+      "t0": 118.6,
+      "t1": 121.25,
+      "rect": [
+        1390,
+        360,
+        1830,
+        636
+      ]
+    },
+    {
+      "id": "panel-calib",
+      "t0": 121.5,
+      "t1": 124.7,
+      "rect": [
+        1410,
+        340,
+        1830,
+        640
+      ]
+    },
+    {
+      "id": "panel-salvage",
+      "t0": 125,
+      "t1": 128.85,
+      "rect": [
+        1470,
+        330,
+        1830,
+        630
+      ]
+    },
+    {
+      "id": "panel-dossier",
+      "t0": 128.6,
+      "t1": 132.15,
+      "rect": [
+        660,
+        290,
+        1260,
+        720
       ]
     },
     {
       "id": "dossier-1",
       "t0": 128.7,
-      "t1": 130.193,
+      "t1": 130.145,
       "rect": [
-        753.836,
-        851,
-        1166.164,
-        959
+        748.664,
+        856,
+        1171.336,
+        954
       ]
     },
     {
       "id": "dossier-2",
-      "t0": 130.313,
+      "t0": 130.265,
       "t1": 132.15,
       "rect": [
-        683.828,
-        851,
-        1236.172,
-        959
+        663.32,
+        856,
+        1256.68,
+        954
+      ]
+    },
+    {
+      "id": "chapter-7",
+      "t0": 132.2,
+      "t1": 140.55,
+      "rect": [
+        56,
+        40,
+        265.904,
+        98
       ]
     },
     {
       "id": "depart",
       "t0": 135.15,
-      "t1": 140.13,
+      "t1": 140.22,
       "rect": [
-        311.745,
-        160,
-        1608.255,
-        240
+        223.352,
+        151,
+        1696.648,
+        249
       ]
     },
     {
@@ -659,7 +824,7 @@
     {
       "id": "under-open-1",
       "beat": "under-open",
-      "file": "compositions/t-under.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "Cada",
@@ -669,74 +834,74 @@
         {
           "w": "dia",
           "em": false,
-          "t": 3.39
+          "t": 3.36
         },
         {
           "w": "parado",
           "em": false,
-          "t": 3.48
+          "t": 3.42
         }
       ],
-      "word_dur": 0.36,
+      "word_dur": 0.45,
       "t_in": 3.3,
-      "t_out": 5.695,
+      "t_out": 5.758,
       "rect": [
-        708.516,
-        466,
-        1211.484,
-        574
+        698.133,
+        471,
+        1221.867,
+        569
       ]
     },
     {
       "id": "under-open-2",
       "beat": "under-open",
-      "file": "compositions/t-under.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "é",
           "em": false,
-          "t": 5.815
+          "t": 5.878
         },
         {
           "w": "um",
           "em": false,
-          "t": 5.905
+          "t": 5.938
         },
         {
           "w": "dia",
           "em": false,
-          "t": 5.995
+          "t": 5.998
         },
         {
           "w": "fora",
           "em": true,
-          "t": 6.085
+          "t": 6.058
         },
         {
           "w": "de",
           "em": false,
-          "t": 6.175
+          "t": 6.118
         },
         {
           "w": "operação.",
           "em": false,
-          "t": 6.265
+          "t": 6.178
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 5.815,
+      "word_dur": 0.45,
+      "t_in": 5.878,
       "t_out": 9.6,
       "rect": [
-        567.359,
-        466,
-        1352.641,
-        574
+        547.406,
+        471,
+        1372.594,
+        569
       ]
     },
     {
       "id": "dock-1",
       "beat": "dock",
-      "file": "compositions/t-dock.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "Manutenção",
@@ -746,59 +911,59 @@
         {
           "w": "completa.",
           "em": false,
-          "t": 15.09
+          "t": 15.06
         }
       ],
-      "word_dur": 0.36,
+      "word_dur": 0.45,
       "t_in": 15,
-      "t_out": 17.517,
+      "t_out": 17.525,
       "rect": [
-        619.875,
-        816,
-        1300.125,
-        924
+        599.477,
+        821,
+        1320.523,
+        919
       ]
     },
     {
       "id": "dock-2",
       "beat": "dock",
-      "file": "compositions/t-dock.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "Com",
           "em": false,
-          "t": 17.637
+          "t": 17.645
         },
         {
           "w": "a",
           "em": false,
-          "t": 17.727
+          "t": 17.705
         },
         {
           "w": "embarcação",
           "em": false,
-          "t": 17.817
+          "t": 17.765
         },
         {
           "w": "atracada.",
           "em": true,
-          "t": 17.907
+          "t": 17.825
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 17.637,
+      "word_dur": 0.45,
+      "t_in": 17.645,
       "t_out": 21.4,
       "rect": [
-        521.555,
-        816,
-        1398.445,
-        924
+        506.688,
+        821,
+        1413.312,
+        919
       ]
     },
     {
       "id": "boom-1",
       "beat": "boom",
-      "file": "compositions/t-boom.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "Meio",
@@ -808,111 +973,111 @@
         {
           "w": "ambiente",
           "em": false,
-          "t": 23.59
+          "t": 23.56
         },
         {
           "w": "protegido",
           "em": false,
-          "t": 23.68
+          "t": 23.62
         }
       ],
-      "word_dur": 0.36,
+      "word_dur": 0.45,
       "t_in": 23.5,
-      "t_out": 26.94,
+      "t_out": 26.85,
       "rect": [
-        593.773,
-        816,
-        1326.227,
-        924
+        564.727,
+        821,
+        1355.273,
+        919
       ]
     },
     {
       "id": "boom-2",
       "beat": "boom",
-      "file": "compositions/t-boom.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "desde",
           "em": false,
-          "t": 27.06
+          "t": 26.97
         },
         {
           "w": "a",
           "em": false,
-          "t": 27.15
+          "t": 27.03
         },
         {
           "w": "atracação.",
           "em": true,
-          "t": 27.24
+          "t": 27.09
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 27.06,
+      "word_dur": 0.45,
+      "t_in": 26.97,
       "t_out": 30.5,
       "rect": [
-        671.109,
-        816,
-        1248.891,
-        924
+        656.711,
+        821,
+        1263.289,
+        919
       ]
     },
     {
       "id": "section-1",
       "beat": "section",
-      "file": "compositions/t-section.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "Por",
           "em": false,
-          "t": 50.3
+          "t": 50.15
         },
         {
           "w": "dentro,",
           "em": false,
-          "t": 50.39
+          "t": 50.21
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 50.3,
-      "t_out": 51.665,
+      "word_dur": 0.45,
+      "t_in": 50.15,
+      "t_out": 51.495,
       "rect": [
-        784.812,
-        851,
-        1135.188,
-        959
+        770.672,
+        856,
+        1149.328,
+        954
       ]
     },
     {
       "id": "section-2",
       "beat": "section",
-      "file": "compositions/t-section.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "cada",
           "em": false,
-          "t": 51.785
+          "t": 51.615
         },
         {
           "w": "sistema.",
           "em": true,
-          "t": 51.875
+          "t": 51.675
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 51.785,
-      "t_out": 53.15,
+      "word_dur": 0.45,
+      "t_in": 51.615,
+      "t_out": 53.2,
       "rect": [
-        745.359,
-        851,
-        1174.641,
-        959
+        730.555,
+        856,
+        1189.445,
+        954
       ]
     },
     {
       "id": "climax-1",
       "beat": "climax",
-      "file": "compositions/t-climax.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "Tudo",
@@ -922,59 +1087,59 @@
         {
           "w": "em",
           "em": false,
-          "t": 107.09
+          "t": 107.06
         },
         {
           "w": "uma",
           "em": true,
-          "t": 107.18
+          "t": 107.12
         }
       ],
-      "word_dur": 0.36,
+      "word_dur": 0.45,
       "t_in": 107,
-      "t_out": 109.36,
+      "t_out": 109.45,
       "rect": [
-        739.148,
-        851,
-        1180.852,
-        959
+        730.57,
+        856,
+        1189.43,
+        954
       ]
     },
     {
       "id": "climax-2",
       "beat": "climax",
-      "file": "compositions/t-climax.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "janela",
           "em": false,
-          "t": 109.48
+          "t": 109.57
         },
         {
           "w": "de",
           "em": false,
-          "t": 109.57
+          "t": 109.63
         },
         {
           "w": "atracação.",
           "em": false,
-          "t": 109.66
+          "t": 109.69
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 109.48,
+      "word_dur": 0.45,
+      "t_in": 109.57,
       "t_out": 111.84,
       "rect": [
-        662.32,
-        851,
-        1257.68,
-        959
+        645.305,
+        856,
+        1274.695,
+        954
       ]
     },
     {
       "id": "dossier-1",
       "beat": "dossier",
-      "file": "compositions/t-dossier.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "Cada",
@@ -984,48 +1149,48 @@
         {
           "w": "serviço",
           "em": false,
-          "t": 128.79
+          "t": 128.76
         }
       ],
-      "word_dur": 0.36,
+      "word_dur": 0.45,
       "t_in": 128.7,
-      "t_out": 130.193,
+      "t_out": 130.145,
       "rect": [
-        753.836,
-        851,
-        1166.164,
-        959
+        748.664,
+        856,
+        1171.336,
+        954
       ]
     },
     {
       "id": "dossier-2",
       "beat": "dossier",
-      "file": "compositions/t-dossier.html",
+      "file": "compositions/phrases.html",
       "words": [
         {
           "w": "termina",
           "em": false,
-          "t": 130.313
+          "t": 130.265
         },
         {
           "w": "em",
           "em": false,
-          "t": 130.403
+          "t": 130.325
         },
         {
           "w": "prova.",
           "em": true,
-          "t": 130.493
+          "t": 130.385
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 130.313,
+      "word_dur": 0.45,
+      "t_in": 130.265,
       "t_out": 132.15,
       "rect": [
-        683.828,
-        851,
-        1236.172,
-        959
+        663.32,
+        856,
+        1256.68,
+        954
       ]
     },
     {
@@ -1056,12 +1221,12 @@
       ],
       "word_dur": 0.45,
       "t_in": 135.15,
-      "t_out": 140.13,
+      "t_out": 140.22,
       "rect": [
-        311.745,
-        160,
-        1608.255,
-        240
+        223.352,
+        151,
+        1696.648,
+        249
       ]
     },
     {
@@ -1072,36 +1237,36 @@
         {
           "w": "Seu",
           "em": false,
-          "t": 142.25
+          "t": 143.85
         },
         {
           "w": "parceiro",
           "em": false,
-          "t": 142.34
+          "t": 143.91
         },
         {
           "w": "estratégico",
           "em": true,
-          "t": 142.43
+          "t": 143.97
         },
         {
           "w": "para",
           "em": false,
-          "t": 142.52
+          "t": 144.03
         },
         {
           "w": "operações",
           "em": false,
-          "t": 142.61
+          "t": 144.09
         },
         {
           "w": "offshore",
           "em": false,
-          "t": 142.7
+          "t": 144.15
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 142.25,
+      "word_dur": 0.45,
+      "t_in": 143.85,
       "t_out": 145,
       "rect": [
         0,
@@ -1113,32 +1278,12 @@
   ],
   "motionEvents": [
     {
-      "t": 0.169,
-      "kind": "spark",
+      "t": 1.1,
+      "kind": "ping",
       "id": "open"
     },
     {
-      "t": 1.106,
-      "kind": "ignite",
-      "id": "open"
-    },
-    {
-      "t": 1.519,
-      "kind": "symbol",
-      "id": "open"
-    },
-    {
-      "t": 2.306,
-      "kind": "stretch",
-      "id": "open"
-    },
-    {
-      "t": 2.456,
-      "kind": "line",
-      "id": "open"
-    },
-    {
-      "t": 2.85,
+      "t": 1.55,
       "kind": "reveal",
       "id": "open"
     },
@@ -1148,54 +1293,74 @@
       "id": "under-open-1"
     },
     {
-      "t": 3.39,
+      "t": 3.36,
       "kind": "word",
       "id": "under-open-1"
     },
     {
-      "t": 3.48,
+      "t": 3.42,
       "kind": "word",
       "id": "under-open-1"
     },
     {
-      "t": 5.395,
+      "t": 5.418,
       "kind": "word-out",
       "id": "under-open-1"
     },
     {
-      "t": 5.815,
+      "t": 5.878,
       "kind": "word",
       "id": "under-open-2"
     },
     {
-      "t": 5.905,
+      "t": 5.938,
       "kind": "word",
       "id": "under-open-2"
     },
     {
-      "t": 5.995,
+      "t": 5.998,
       "kind": "word",
       "id": "under-open-2"
     },
     {
-      "t": 6.085,
+      "t": 6.058,
       "kind": "word",
       "id": "under-open-2"
     },
     {
-      "t": 6.175,
+      "t": 6.118,
       "kind": "word",
       "id": "under-open-2"
     },
     {
-      "t": 6.265,
+      "t": 6.178,
+      "kind": "keyword",
+      "id": "under-open-2"
+    },
+    {
+      "t": 6.178,
       "kind": "word",
       "id": "under-open-2"
     },
     {
-      "t": 9.18,
+      "t": 9.17,
       "kind": "word-out",
       "id": "under-open-2"
+    },
+    {
+      "t": 14.25,
+      "kind": "chapter",
+      "id": "ch1"
+    },
+    {
+      "t": 14.31,
+      "kind": "chapter",
+      "id": "ch1"
+    },
+    {
+      "t": 14.37,
+      "kind": "chapter",
+      "id": "ch1"
     },
     {
       "t": 15,
@@ -1203,37 +1368,42 @@
       "id": "dock-1"
     },
     {
-      "t": 15.09,
+      "t": 15.06,
       "kind": "word",
       "id": "dock-1"
     },
     {
-      "t": 17.257,
+      "t": 17.215,
       "kind": "word-out",
       "id": "dock-1"
     },
     {
-      "t": 17.637,
+      "t": 17.645,
       "kind": "word",
       "id": "dock-2"
     },
     {
-      "t": 17.727,
+      "t": 17.705,
       "kind": "word",
       "id": "dock-2"
     },
     {
-      "t": 17.817,
+      "t": 17.765,
       "kind": "word",
       "id": "dock-2"
     },
     {
-      "t": 17.907,
+      "t": 17.825,
       "kind": "word",
       "id": "dock-2"
     },
     {
-      "t": 21.06,
+      "t": 17.945,
+      "kind": "keyword",
+      "id": "dock-2"
+    },
+    {
+      "t": 21.03,
       "kind": "word-out",
       "id": "dock-2"
     },
@@ -1243,63 +1413,203 @@
       "id": "boom-1"
     },
     {
-      "t": 23.59,
+      "t": 23.56,
       "kind": "word",
       "id": "boom-1"
     },
     {
-      "t": 23.68,
+      "t": 23.62,
       "kind": "word",
       "id": "boom-1"
     },
     {
-      "t": 26.64,
+      "t": 26.51,
       "kind": "word-out",
       "id": "boom-1"
     },
     {
-      "t": 27.06,
+      "t": 26.97,
       "kind": "word",
       "id": "boom-2"
     },
     {
-      "t": 27.15,
+      "t": 27.03,
       "kind": "word",
       "id": "boom-2"
     },
     {
-      "t": 27.24,
+      "t": 27.09,
       "kind": "word",
       "id": "boom-2"
     },
     {
-      "t": 30.2,
+      "t": 27.27,
+      "kind": "keyword",
+      "id": "boom-2"
+    },
+    {
+      "t": 30.16,
       "kind": "word-out",
       "id": "boom-2"
     },
     {
-      "t": 50.3,
+      "t": 32.2,
+      "kind": "card",
+      "id": "cd-3.1"
+    },
+    {
+      "t": 32.2,
+      "kind": "sonar",
+      "id": "rg-servico-3.1"
+    },
+    {
+      "t": 32.25,
+      "kind": "chapter",
+      "id": "ch2"
+    },
+    {
+      "t": 32.31,
+      "kind": "chapter",
+      "id": "ch2"
+    },
+    {
+      "t": 32.37,
+      "kind": "chapter",
+      "id": "ch2"
+    },
+    {
+      "t": 36.7,
+      "kind": "card",
+      "id": "cd-3.2"
+    },
+    {
+      "t": 36.7,
+      "kind": "card-out",
+      "id": "cd-3.1"
+    },
+    {
+      "t": 36.7,
+      "kind": "sonar",
+      "id": "rg-servico-3.2"
+    },
+    {
+      "t": 40.2,
+      "kind": "card",
+      "id": "cd-3.4"
+    },
+    {
+      "t": 40.2,
+      "kind": "card-out",
+      "id": "cd-3.2"
+    },
+    {
+      "t": 40.2,
+      "kind": "sonar",
+      "id": "rg-servico-3.4"
+    },
+    {
+      "t": 44.2,
+      "kind": "card",
+      "id": "cd-3.3"
+    },
+    {
+      "t": 44.2,
+      "kind": "card-out",
+      "id": "cd-3.4"
+    },
+    {
+      "t": 44.85,
+      "kind": "panel",
+      "id": "pn-mf"
+    },
+    {
+      "t": 45.3,
+      "kind": "sonar",
+      "id": "rg-servico-3.3"
+    },
+    {
+      "t": 46.9,
+      "kind": "slot",
+      "id": "pn-mf-0"
+    },
+    {
+      "t": 47.2,
+      "kind": "slot",
+      "id": "pn-mf-1"
+    },
+    {
+      "t": 47.5,
+      "kind": "slot",
+      "id": "pn-mf-2"
+    },
+    {
+      "t": 47.8,
+      "kind": "slot",
+      "id": "pn-mf-3"
+    },
+    {
+      "t": 48.2,
+      "kind": "check",
+      "id": "pn-mf"
+    },
+    {
+      "t": 49.45,
+      "kind": "card-out",
+      "id": "cd-3.3"
+    },
+    {
+      "t": 49.45,
+      "kind": "panel-out",
+      "id": "pn-mf"
+    },
+    {
+      "t": 50.15,
       "kind": "word",
       "id": "section-1"
     },
     {
-      "t": 50.39,
+      "t": 50.21,
       "kind": "word",
       "id": "section-1"
     },
     {
-      "t": 51.405,
+      "t": 50.25,
+      "kind": "chapter",
+      "id": "ch3"
+    },
+    {
+      "t": 50.31,
+      "kind": "chapter",
+      "id": "ch3"
+    },
+    {
+      "t": 50.37,
+      "kind": "chapter",
+      "id": "ch3"
+    },
+    {
+      "t": 50.43,
+      "kind": "chapter",
+      "id": "ch3"
+    },
+    {
+      "t": 51.185,
       "kind": "word-out",
       "id": "section-1"
     },
     {
-      "t": 51.785,
+      "t": 51.615,
       "kind": "word",
       "id": "section-2"
     },
     {
-      "t": 51.875,
+      "t": 51.675,
       "kind": "word",
+      "id": "section-2"
+    },
+    {
+      "t": 51.915,
+      "kind": "keyword",
       "id": "section-2"
     },
     {
@@ -1308,29 +1618,429 @@
       "id": "section-2"
     },
     {
+      "t": 53.2,
+      "kind": "card",
+      "id": "cd-1.1"
+    },
+    {
+      "t": 53.2,
+      "kind": "sonar",
+      "id": "rg-servico-1.1"
+    },
+    {
+      "t": 56.2,
+      "kind": "card",
+      "id": "cd-1.2"
+    },
+    {
+      "t": 56.2,
+      "kind": "card-out",
+      "id": "cd-1.1"
+    },
+    {
+      "t": 56.2,
+      "kind": "sonar",
+      "id": "rg-servico-1.2"
+    },
+    {
+      "t": 60.2,
+      "kind": "card",
+      "id": "cd-1.3"
+    },
+    {
+      "t": 60.2,
+      "kind": "card-out",
+      "id": "cd-1.2"
+    },
+    {
+      "t": 60.2,
+      "kind": "sonar",
+      "id": "rg-servico-1.3"
+    },
+    {
+      "t": 63.2,
+      "kind": "card",
+      "id": "cd-1.4"
+    },
+    {
+      "t": 63.2,
+      "kind": "card-out",
+      "id": "cd-1.3"
+    },
+    {
+      "t": 63.2,
+      "kind": "sonar",
+      "id": "rg-servico-1.4"
+    },
+    {
+      "t": 66.2,
+      "kind": "card",
+      "id": "cd-6.1"
+    },
+    {
+      "t": 66.2,
+      "kind": "card-out",
+      "id": "cd-1.4"
+    },
+    {
+      "t": 66.2,
+      "kind": "sonar",
+      "id": "rg-servico-6.1"
+    },
+    {
+      "t": 69.2,
+      "kind": "card",
+      "id": "cd-6.2"
+    },
+    {
+      "t": 69.2,
+      "kind": "card-out",
+      "id": "cd-6.1"
+    },
+    {
+      "t": 69.2,
+      "kind": "sonar",
+      "id": "rg-servico-6.2"
+    },
+    {
+      "t": 69.35,
+      "kind": "panel",
+      "id": "pn-gas"
+    },
+    {
+      "t": 69.9,
+      "kind": "check",
+      "id": "pn-gas-0"
+    },
+    {
+      "t": 70.4,
+      "kind": "check",
+      "id": "pn-gas-1"
+    },
+    {
+      "t": 70.9,
+      "kind": "check",
+      "id": "pn-gas-2"
+    },
+    {
+      "t": 71.4,
+      "kind": "check",
+      "id": "pn-gas-3"
+    },
+    {
+      "t": 72.2,
+      "kind": "card",
+      "id": "cd-6.3"
+    },
+    {
+      "t": 72.2,
+      "kind": "card-out",
+      "id": "cd-6.2"
+    },
+    {
+      "t": 72.2,
+      "kind": "panel-out",
+      "id": "pn-gas"
+    },
+    {
+      "t": 72.2,
+      "kind": "sonar",
+      "id": "rg-servico-6.3"
+    },
+    {
+      "t": 75.2,
+      "kind": "card",
+      "id": "cd-6.4"
+    },
+    {
+      "t": 75.2,
+      "kind": "card-out",
+      "id": "cd-6.3"
+    },
+    {
+      "t": 75.2,
+      "kind": "sonar",
+      "id": "rg-servico-6.4"
+    },
+    {
+      "t": 77.45,
+      "kind": "card-out",
+      "id": "cd-6.4"
+    },
+    {
+      "t": 78.2,
+      "kind": "card",
+      "id": "cd-2.3"
+    },
+    {
+      "t": 78.2,
+      "kind": "sonar",
+      "id": "rg-servico-2.3"
+    },
+    {
+      "t": 78.25,
+      "kind": "chapter",
+      "id": "ch4"
+    },
+    {
+      "t": 78.31,
+      "kind": "chapter",
+      "id": "ch4"
+    },
+    {
+      "t": 78.37,
+      "kind": "chapter",
+      "id": "ch4"
+    },
+    {
+      "t": 78.43,
+      "kind": "chapter",
+      "id": "ch4"
+    },
+    {
+      "t": 78.49,
+      "kind": "chapter",
+      "id": "ch4"
+    },
+    {
+      "t": 81.2,
+      "kind": "card",
+      "id": "cd-2.1"
+    },
+    {
+      "t": 81.2,
+      "kind": "card-out",
+      "id": "cd-2.3"
+    },
+    {
+      "t": 81.2,
+      "kind": "sonar",
+      "id": "rg-servico-2.1"
+    },
+    {
+      "t": 84.2,
+      "kind": "card",
+      "id": "cd-2.4"
+    },
+    {
+      "t": 84.2,
+      "kind": "card-out",
+      "id": "cd-2.1"
+    },
+    {
+      "t": 84.3,
+      "kind": "sonar",
+      "id": "rg-servico-2.4"
+    },
+    {
+      "t": 87.2,
+      "kind": "card",
+      "id": "cd-2.2"
+    },
+    {
+      "t": 87.2,
+      "kind": "card-out",
+      "id": "cd-2.4"
+    },
+    {
+      "t": 87.2,
+      "kind": "sonar",
+      "id": "rg-servico-2.2"
+    },
+    {
+      "t": 91.45,
+      "kind": "card-out",
+      "id": "cd-2.2"
+    },
+    {
+      "t": 92.2,
+      "kind": "card",
+      "id": "cd-4.1"
+    },
+    {
+      "t": 92.25,
+      "kind": "chapter",
+      "id": "ch5"
+    },
+    {
+      "t": 92.31,
+      "kind": "chapter",
+      "id": "ch5"
+    },
+    {
+      "t": 92.37,
+      "kind": "chapter",
+      "id": "ch5"
+    },
+    {
+      "t": 92.6,
+      "kind": "sonar",
+      "id": "rg-servico-4.1"
+    },
+    {
+      "t": 95.2,
+      "kind": "card",
+      "id": "cd-4.2"
+    },
+    {
+      "t": 95.2,
+      "kind": "card-out",
+      "id": "cd-4.1"
+    },
+    {
+      "t": 95.2,
+      "kind": "sonar",
+      "id": "rg-servico-4.2"
+    },
+    {
+      "t": 98.2,
+      "kind": "card",
+      "id": "cd-4.3"
+    },
+    {
+      "t": 98.2,
+      "kind": "card-out",
+      "id": "cd-4.2"
+    },
+    {
+      "t": 98.3,
+      "kind": "sonar",
+      "id": "rg-servico-4.3"
+    },
+    {
+      "t": 101.2,
+      "kind": "card",
+      "id": "cd-4.4"
+    },
+    {
+      "t": 101.2,
+      "kind": "card-out",
+      "id": "cd-4.3"
+    },
+    {
+      "t": 101.2,
+      "kind": "sonar",
+      "id": "rg-servico-4.4"
+    },
+    {
+      "t": 103.45,
+      "kind": "card-out",
+      "id": "cd-4.4"
+    },
+    {
+      "t": 104.1,
+      "kind": "panel",
+      "id": "pn-bw"
+    },
+    {
+      "t": 104.38,
+      "kind": "slot",
+      "id": "pn-bw-3.2"
+    },
+    {
+      "t": 104.38,
+      "kind": "sonar",
+      "id": "rg-climax-3.2"
+    },
+    {
+      "t": 104.98,
+      "kind": "slot",
+      "id": "pn-bw-3.4"
+    },
+    {
+      "t": 104.98,
+      "kind": "sonar",
+      "id": "rg-climax-3.4"
+    },
+    {
+      "t": 105.58,
+      "kind": "slot",
+      "id": "pn-bw-3.3"
+    },
+    {
+      "t": 106.18,
+      "kind": "slot",
+      "id": "pn-bw-4.4"
+    },
+    {
+      "t": 106.18,
+      "kind": "sonar",
+      "id": "rg-climax-4.4"
+    },
+    {
+      "t": 106.78,
+      "kind": "slot",
+      "id": "pn-bw-4.1"
+    },
+    {
+      "t": 106.78,
+      "kind": "sonar",
+      "id": "rg-climax-4.1"
+    },
+    {
       "t": 107,
       "kind": "word",
       "id": "climax-1"
     },
     {
-      "t": 107.09,
+      "t": 107.06,
       "kind": "word",
       "id": "climax-1"
     },
     {
-      "t": 107.18,
+      "t": 107.12,
       "kind": "word",
       "id": "climax-1"
     },
     {
-      "t": 109.06,
+      "t": 107.3,
+      "kind": "keyword",
+      "id": "climax-1"
+    },
+    {
+      "t": 107.38,
+      "kind": "slot",
+      "id": "pn-bw-4.2"
+    },
+    {
+      "t": 107.38,
+      "kind": "sonar",
+      "id": "rg-climax-4.2"
+    },
+    {
+      "t": 107.98,
+      "kind": "slot",
+      "id": "pn-bw-1.2"
+    },
+    {
+      "t": 107.98,
+      "kind": "sonar",
+      "id": "rg-climax-1.2"
+    },
+    {
+      "t": 108.58,
+      "kind": "slot",
+      "id": "pn-bw-1.3"
+    },
+    {
+      "t": 108.58,
+      "kind": "sonar",
+      "id": "rg-climax-1.3"
+    },
+    {
+      "t": 109.11,
       "kind": "word-out",
       "id": "climax-1"
     },
     {
-      "t": 109.48,
-      "kind": "word",
-      "id": "climax-2"
+      "t": 109.18,
+      "kind": "slot",
+      "id": "pn-bw-6.2"
+    },
+    {
+      "t": 109.18,
+      "kind": "sonar",
+      "id": "rg-climax-6.2"
     },
     {
       "t": 109.57,
@@ -1338,14 +2048,329 @@
       "id": "climax-2"
     },
     {
-      "t": 109.66,
+      "t": 109.63,
       "kind": "word",
       "id": "climax-2"
     },
     {
-      "t": 111.54,
+      "t": 109.69,
+      "kind": "word",
+      "id": "climax-2"
+    },
+    {
+      "t": 109.78,
+      "kind": "slot",
+      "id": "pn-bw-2.1"
+    },
+    {
+      "t": 109.78,
+      "kind": "sonar",
+      "id": "rg-climax-2.1"
+    },
+    {
+      "t": 110.38,
+      "kind": "slot",
+      "id": "pn-bw-6.3"
+    },
+    {
+      "t": 110.38,
+      "kind": "sonar",
+      "id": "rg-climax-6.3"
+    },
+    {
+      "t": 110.98,
+      "kind": "slot",
+      "id": "pn-bw-6.4"
+    },
+    {
+      "t": 110.98,
+      "kind": "sonar",
+      "id": "rg-climax-6.4"
+    },
+    {
+      "t": 111.3,
+      "kind": "check",
+      "id": "pn-bw-partida"
+    },
+    {
+      "t": 111.5,
       "kind": "word-out",
       "id": "climax-2"
+    },
+    {
+      "t": 111.6,
+      "kind": "panel-out",
+      "id": "pn-bw"
+    },
+    {
+      "t": 112.25,
+      "kind": "chapter",
+      "id": "ch6"
+    },
+    {
+      "t": 112.31,
+      "kind": "chapter",
+      "id": "ch6"
+    },
+    {
+      "t": 112.37,
+      "kind": "chapter",
+      "id": "ch6"
+    },
+    {
+      "t": 112.55,
+      "kind": "tide",
+      "id": "mare-prova"
+    },
+    {
+      "t": 113.2,
+      "kind": "card",
+      "id": "cd-5.1"
+    },
+    {
+      "t": 113.2,
+      "kind": "sonar",
+      "id": "rg-servico-5.1"
+    },
+    {
+      "t": 113.35,
+      "kind": "panel",
+      "id": "pn-as"
+    },
+    {
+      "t": 113.5,
+      "kind": "slot",
+      "id": "pn-as-LP"
+    },
+    {
+      "t": 113.6,
+      "kind": "check",
+      "id": "pn-as-VT"
+    },
+    {
+      "t": 115.25,
+      "kind": "check",
+      "id": "pn-as-LP"
+    },
+    {
+      "t": 115.25,
+      "kind": "sonar",
+      "id": "rg-destaque-5.1"
+    },
+    {
+      "t": 115.4,
+      "kind": "slot",
+      "id": "pn-as-PM"
+    },
+    {
+      "t": 116.6,
+      "kind": "check",
+      "id": "pn-as-PM"
+    },
+    {
+      "t": 116.6,
+      "kind": "sonar",
+      "id": "rg-destaque-5.1"
+    },
+    {
+      "t": 116.75,
+      "kind": "panel",
+      "id": "pn-as-ut"
+    },
+    {
+      "t": 116.75,
+      "kind": "slot",
+      "id": "pn-as-UT"
+    },
+    {
+      "t": 117.25,
+      "kind": "trace",
+      "id": "pn-as"
+    },
+    {
+      "t": 117.7,
+      "kind": "check",
+      "id": "pn-as-UT"
+    },
+    {
+      "t": 117.7,
+      "kind": "sonar",
+      "id": "rg-destaque-5.1"
+    },
+    {
+      "t": 118.2,
+      "kind": "card",
+      "id": "cd-5.2"
+    },
+    {
+      "t": 118.2,
+      "kind": "card-out",
+      "id": "cd-5.1"
+    },
+    {
+      "t": 118.2,
+      "kind": "panel-out",
+      "id": "pn-as"
+    },
+    {
+      "t": 118.6,
+      "kind": "panel",
+      "id": "pn-ld"
+    },
+    {
+      "t": 118.6,
+      "kind": "trace",
+      "id": "pn-ld"
+    },
+    {
+      "t": 118.8,
+      "kind": "sonar",
+      "id": "rg-servico-5.2"
+    },
+    {
+      "t": 120.2,
+      "kind": "sonar",
+      "id": "rg-destaque-5.2"
+    },
+    {
+      "t": 120.45,
+      "kind": "stamp",
+      "id": "pn-ld-certificado"
+    },
+    {
+      "t": 120.95,
+      "kind": "card-out",
+      "id": "cd-5.2"
+    },
+    {
+      "t": 120.95,
+      "kind": "panel-out",
+      "id": "pn-ld"
+    },
+    {
+      "t": 121.25,
+      "kind": "eclipse",
+      "id": "eclipse-calibracao"
+    },
+    {
+      "t": 121.35,
+      "kind": "card",
+      "id": "cd-5.3"
+    },
+    {
+      "t": 121.35,
+      "kind": "sonar",
+      "id": "rg-servico-5.3"
+    },
+    {
+      "t": 121.5,
+      "kind": "panel",
+      "id": "pn-cb"
+    },
+    {
+      "t": 122.78,
+      "kind": "slot",
+      "id": "pn-cb-0"
+    },
+    {
+      "t": 123.2,
+      "kind": "slot",
+      "id": "pn-cb-1"
+    },
+    {
+      "t": 123.62,
+      "kind": "slot",
+      "id": "pn-cb-2"
+    },
+    {
+      "t": 123.62,
+      "kind": "sonar",
+      "id": "rg-destaque-5.3"
+    },
+    {
+      "t": 124.04,
+      "kind": "slot",
+      "id": "pn-cb-3"
+    },
+    {
+      "t": 124.45,
+      "kind": "card-out",
+      "id": "cd-5.3"
+    },
+    {
+      "t": 124.46,
+      "kind": "slot",
+      "id": "pn-cb-4"
+    },
+    {
+      "t": 124.46,
+      "kind": "stamp",
+      "id": "pn-cb-rastreabilidade"
+    },
+    {
+      "t": 124.55,
+      "kind": "panel-out",
+      "id": "pn-cb"
+    },
+    {
+      "t": 124.75,
+      "kind": "eclipse",
+      "id": "eclipse-salvatagem"
+    },
+    {
+      "t": 124.85,
+      "kind": "card",
+      "id": "cd-5.4"
+    },
+    {
+      "t": 124.85,
+      "kind": "sonar",
+      "id": "rg-servico-5.4"
+    },
+    {
+      "t": 125,
+      "kind": "panel",
+      "id": "pn-sv"
+    },
+    {
+      "t": 125.25,
+      "kind": "check",
+      "id": "pn-sv-0"
+    },
+    {
+      "t": 126.8,
+      "kind": "check",
+      "id": "pn-sv-1"
+    },
+    {
+      "t": 127,
+      "kind": "sonar",
+      "id": "rg-destaque-5.4"
+    },
+    {
+      "t": 127.45,
+      "kind": "check",
+      "id": "pn-sv-2"
+    },
+    {
+      "t": 127.95,
+      "kind": "card-out",
+      "id": "cd-5.4"
+    },
+    {
+      "t": 128.35,
+      "kind": "check",
+      "id": "pn-sv-3"
+    },
+    {
+      "t": 128.5,
+      "kind": "panel-out",
+      "id": "pn-sv"
+    },
+    {
+      "t": 128.6,
+      "kind": "panel",
+      "id": "dv-pasta"
     },
     {
       "t": 128.7,
@@ -1353,34 +2378,119 @@
       "id": "dossier-1"
     },
     {
-      "t": 128.79,
+      "t": 128.76,
       "kind": "word",
       "id": "dossier-1"
     },
     {
-      "t": 129.933,
+      "t": 128.95,
+      "kind": "evidence",
+      "id": "relatorio"
+    },
+    {
+      "t": 129.25,
+      "kind": "stamp",
+      "id": "relatorio"
+    },
+    {
+      "t": 129.31,
+      "kind": "evidence",
+      "id": "certificado"
+    },
+    {
+      "t": 129.61,
+      "kind": "stamp",
+      "id": "certificado"
+    },
+    {
+      "t": 129.67,
+      "kind": "evidence",
+      "id": "laudo-end"
+    },
+    {
+      "t": 129.835,
       "kind": "word-out",
       "id": "dossier-1"
     },
     {
-      "t": 130.313,
+      "t": 129.97,
+      "kind": "stamp",
+      "id": "laudo-end"
+    },
+    {
+      "t": 130.03,
+      "kind": "evidence",
+      "id": "calibracao"
+    },
+    {
+      "t": 130.265,
       "kind": "word",
       "id": "dossier-2"
     },
     {
-      "t": 130.403,
+      "t": 130.325,
       "kind": "word",
       "id": "dossier-2"
     },
     {
-      "t": 130.493,
+      "t": 130.33,
+      "kind": "stamp",
+      "id": "calibracao"
+    },
+    {
+      "t": 130.385,
       "kind": "word",
       "id": "dossier-2"
     },
     {
-      "t": 131.85,
+      "t": 130.39,
+      "kind": "evidence",
+      "id": "registro-fotografico"
+    },
+    {
+      "t": 130.565,
+      "kind": "keyword",
+      "id": "dossier-2"
+    },
+    {
+      "t": 130.69,
+      "kind": "stamp",
+      "id": "registro-fotografico"
+    },
+    {
+      "t": 130.75,
+      "kind": "evidence",
+      "id": "aceite"
+    },
+    {
+      "t": 131.05,
+      "kind": "stamp",
+      "id": "aceite"
+    },
+    {
+      "t": 131.25,
+      "kind": "folder",
+      "id": "dv-pasta"
+    },
+    {
+      "t": 131.81,
       "kind": "word-out",
       "id": "dossier-2"
+    },
+    {
+      "t": 132.25,
+      "kind": "chapter",
+      "id": "ch7"
+    },
+    {
+      "t": 132.31,
+      "kind": "chapter",
+      "id": "ch7"
+    },
+    {
+      "t": 132.37,
+      "kind": "chapter",
+      "id": "ch7"
     },
     {
       "t": 135.15,
@@ -1403,99 +2513,188 @@
       "id": "Infraestrutura"
     },
     {
-      "t": 140.6,
+      "t": 140.65,
       "kind": "curtain",
-      "id": "faixa1"
+      "id": "mar"
     },
     {
-      "t": 140.75,
-      "kind": "curtain",
-      "id": "faixa2"
-    },
-    {
-      "t": 140.9,
-      "kind": "curtain",
-      "id": "faixa3"
-    },
-    {
-      "t": 141.45,
+      "t": 141.5,
       "kind": "logo",
-      "id": "endcard"
+      "id": "simbolo"
     },
     {
-      "t": 142.25,
+      "t": 143.05,
+      "kind": "trace",
+      "id": "nome"
+    },
+    {
+      "t": 143.65,
+      "kind": "slot",
+      "id": "log"
+    },
+    {
+      "t": 143.75,
+      "kind": "trace",
+      "id": "linha"
+    },
+    {
+      "t": 143.85,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.34,
+      "t": 143.91,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.43,
+      "t": 143.97,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.52,
+      "t": 144.03,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.61,
+      "t": 144.09,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.7,
+      "t": 144.15,
+      "kind": "keyword",
+      "id": "sign"
+    },
+    {
+      "t": 144.15,
       "kind": "word",
       "id": "sign"
     }
   ],
+  "panels": [
+    {
+      "id": "pn-mf",
+      "kind": "manifest",
+      "code": "3.3",
+      "t0": 44.85,
+      "t1": 49.85,
+      "rect": [
+        1420,
+        744,
+        1830,
+        1030
+      ]
+    },
+    {
+      "id": "pn-gas",
+      "kind": "gas",
+      "code": "6.2",
+      "t0": 69.35,
+      "t1": 72.6,
+      "rect": [
+        1430,
+        380,
+        1830,
+        642
+      ]
+    },
+    {
+      "id": "pn-bw",
+      "kind": "berth",
+      "code": null,
+      "t0": 104.1,
+      "t1": 112,
+      "rect": [
+        460,
+        690,
+        1460,
+        794
+      ]
+    },
+    {
+      "id": "pn-as",
+      "kind": "ascan",
+      "code": "5.1",
+      "t0": 113.35,
+      "t1": 118.6,
+      "rect": [
+        1330,
+        330,
+        1830,
+        648
+      ]
+    },
+    {
+      "id": "pn-ld",
+      "kind": "load",
+      "code": "5.2",
+      "t0": 118.6,
+      "t1": 121.25,
+      "rect": [
+        1390,
+        360,
+        1830,
+        636
+      ]
+    },
+    {
+      "id": "pn-cb",
+      "kind": "calib",
+      "code": "5.3",
+      "t0": 121.5,
+      "t1": 124.7,
+      "rect": [
+        1410,
+        340,
+        1830,
+        640
+      ]
+    },
+    {
+      "id": "pn-sv",
+      "kind": "salvage",
+      "code": "5.4",
+      "t0": 125,
+      "t1": 128.85,
+      "rect": [
+        1470,
+        330,
+        1830,
+        630
+      ]
+    },
+    {
+      "id": "dv",
+      "kind": "dossier",
+      "code": null,
+      "t0": 128.6,
+      "t1": 132.15,
+      "rect": [
+        660,
+        290,
+        1260,
+        720
+      ]
+    }
+  ],
   "events": [
     {
-      "t": 0.169,
-      "kind": "weld",
-      "gain": 0.2,
-      "dur": 2.4,
-      "variant": "sizzle",
-      "src": "motion",
-      "ref": "spark:open"
-    },
-    {
-      "t": 1.106,
-      "kind": "impact",
-      "gain": 0.5,
-      "variant": "soft",
-      "src": "motion",
-      "ref": "ignite:open"
-    },
-    {
-      "t": 1.519,
-      "kind": "whoosh",
-      "gain": 0.35,
-      "dur": 0.9,
-      "variant": "air",
-      "src": "motion",
-      "ref": "symbol:open"
-    },
-    {
-      "t": 2.306,
-      "kind": "whoosh",
-      "gain": 0.42,
-      "dur": 1.2,
-      "variant": "long",
-      "src": "motion",
-      "ref": "stretch:open"
-    },
-    {
-      "t": 2.456,
+      "t": 1.1,
       "kind": "tick",
-      "gain": 0.32,
-      "variant": "line",
+      "gain": 0.4,
+      "variant": "ping",
       "src": "motion",
-      "ref": "line:open"
+      "ref": "ping:open"
+    },
+    {
+      "t": 1.55,
+      "kind": "whoosh",
+      "gain": 0.5,
+      "dur": 0.9,
+      "src": "motion",
+      "ref": "reveal:open"
     },
     {
       "t": 2.85,
@@ -1513,14 +2712,6 @@
       "ref": "abertura"
     },
     {
-      "t": 2.85,
-      "kind": "whoosh",
-      "gain": 0.5,
-      "dur": 0.9,
-      "src": "motion",
-      "ref": "reveal:open"
-    },
-    {
       "t": 3.3,
       "kind": "tick",
       "gain": 0.24,
@@ -1529,7 +2720,7 @@
       "ref": "word:under-open-1"
     },
     {
-      "t": 3.39,
+      "t": 3.36,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1537,7 +2728,7 @@
       "ref": "word:under-open-1"
     },
     {
-      "t": 3.48,
+      "t": 3.42,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1545,7 +2736,7 @@
       "ref": "word:under-open-1"
     },
     {
-      "t": 5.395,
+      "t": 5.418,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -1554,7 +2745,7 @@
       "ref": "word-out:under-open-1"
     },
     {
-      "t": 5.815,
+      "t": 5.878,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1562,7 +2753,7 @@
       "ref": "word:under-open-2"
     },
     {
-      "t": 5.905,
+      "t": 5.938,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1570,7 +2761,7 @@
       "ref": "word:under-open-2"
     },
     {
-      "t": 5.995,
+      "t": 5.998,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1578,7 +2769,7 @@
       "ref": "word:under-open-2"
     },
     {
-      "t": 6.085,
+      "t": 6.058,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1586,7 +2777,7 @@
       "ref": "word:under-open-2"
     },
     {
-      "t": 6.175,
+      "t": 6.118,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1594,7 +2785,15 @@
       "ref": "word:under-open-2"
     },
     {
-      "t": 6.265,
+      "t": 6.178,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:under-open-2"
+    },
+    {
+      "t": 6.178,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1602,7 +2801,7 @@
       "ref": "word:under-open-2"
     },
     {
-      "t": 9.18,
+      "t": 9.17,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -1634,6 +2833,30 @@
       "ref": "maquinas"
     },
     {
+      "t": 14.25,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch1"
+    },
+    {
+      "t": 14.31,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch1"
+    },
+    {
+      "t": 14.37,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch1"
+    },
+    {
       "t": 15,
       "kind": "tick",
       "gain": 0.24,
@@ -1642,7 +2865,7 @@
       "ref": "word:dock-1"
     },
     {
-      "t": 15.09,
+      "t": 15.06,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1650,7 +2873,7 @@
       "ref": "word:dock-1"
     },
     {
-      "t": 17.257,
+      "t": 17.215,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -1659,7 +2882,7 @@
       "ref": "word-out:dock-1"
     },
     {
-      "t": 17.637,
+      "t": 17.645,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1667,7 +2890,7 @@
       "ref": "word:dock-2"
     },
     {
-      "t": 17.727,
+      "t": 17.705,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1675,7 +2898,7 @@
       "ref": "word:dock-2"
     },
     {
-      "t": 17.817,
+      "t": 17.765,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1683,7 +2906,7 @@
       "ref": "word:dock-2"
     },
     {
-      "t": 17.907,
+      "t": 17.825,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1691,7 +2914,15 @@
       "ref": "word:dock-2"
     },
     {
-      "t": 21.06,
+      "t": 17.945,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:dock-2"
+    },
+    {
+      "t": 21.03,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -1733,7 +2964,7 @@
       "ref": "word:boom-1"
     },
     {
-      "t": 23.59,
+      "t": 23.56,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1741,7 +2972,7 @@
       "ref": "word:boom-1"
     },
     {
-      "t": 23.68,
+      "t": 23.62,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1749,7 +2980,7 @@
       "ref": "word:boom-1"
     },
     {
-      "t": 26.64,
+      "t": 26.51,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -1758,7 +2989,7 @@
       "ref": "word-out:boom-1"
     },
     {
-      "t": 27.06,
+      "t": 26.97,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1766,7 +2997,7 @@
       "ref": "word:boom-2"
     },
     {
-      "t": 27.15,
+      "t": 27.03,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1774,12 +3005,20 @@
       "ref": "word:boom-2"
     },
     {
-      "t": 27.24,
+      "t": 27.09,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
       "src": "motion",
       "ref": "word:boom-2"
+    },
+    {
+      "t": 27.27,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:boom-2"
     },
     {
       "t": 29.6,
@@ -1790,13 +3029,21 @@
       "ref": "barreira:popa"
     },
     {
-      "t": 30.2,
+      "t": 30.16,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
       "variant": "soft",
       "src": "motion",
       "ref": "word-out:boom-2"
+    },
+    {
+      "t": 32.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-3.1"
     },
     {
       "t": 32.2,
@@ -1809,11 +3056,35 @@
     {
       "t": 32.2,
       "kind": "whoosh",
-      "gain": 0.249,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-3.1"
+    },
+    {
+      "t": 32.25,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch2"
+    },
+    {
+      "t": 32.31,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch2"
+    },
+    {
+      "t": 32.37,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch2"
     },
     {
       "t": 33.42,
@@ -1836,10 +3107,36 @@
     {
       "t": 36.7,
       "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-3.2"
+    },
+    {
+      "t": 36.7,
+      "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "3.2"
+    },
+    {
+      "t": 36.7,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-3.2"
+    },
+    {
+      "t": 36.7,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-3.1"
     },
     {
       "t": 37.52,
@@ -1852,10 +3149,36 @@
     {
       "t": 40.2,
       "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-3.4"
+    },
+    {
+      "t": 40.2,
+      "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "3.4"
+    },
+    {
+      "t": 40.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-3.4"
+    },
+    {
+      "t": 40.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-3.2"
     },
     {
       "t": 40.82,
@@ -1875,13 +3198,79 @@
       "ref": "3.3"
     },
     {
-      "t": 44.96,
+      "t": 44.2,
       "kind": "whoosh",
-      "gain": 0.299,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-3.3"
+    },
+    {
+      "t": 44.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-3.4"
+    },
+    {
+      "t": 44.85,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-mf"
+    },
+    {
+      "t": 45.3,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-3.3"
+    },
+    {
+      "t": 46.9,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-mf-0"
+    },
+    {
+      "t": 47.2,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-mf-1"
+    },
+    {
+      "t": 47.5,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-mf-2"
+    },
+    {
+      "t": 47.8,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-mf-3"
+    },
+    {
+      "t": 48.2,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-mf"
     },
     {
       "t": 48.6,
@@ -1893,12 +3282,38 @@
       "ref": "camera"
     },
     {
+      "t": 49.45,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-3.3"
+    },
+    {
+      "t": 49.45,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.4,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel-out:pn-mf"
+    },
+    {
       "t": 50.15,
       "kind": "riser",
       "gain": 0.42,
       "dur": 1.4,
       "src": "beat",
       "ref": "riser@50.15"
+    },
+    {
+      "t": 50.15,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "word",
+      "src": "motion",
+      "ref": "word:section-1"
     },
     {
       "t": 50.15,
@@ -1910,7 +3325,7 @@
       "ref": "section"
     },
     {
-      "t": 50.3,
+      "t": 50.21,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1918,15 +3333,39 @@
       "ref": "word:section-1"
     },
     {
-      "t": 50.39,
+      "t": 50.25,
       "kind": "tick",
-      "gain": 0.24,
+      "gain": 0.16,
       "variant": "word",
       "src": "motion",
-      "ref": "word:section-1"
+      "ref": "chapter:ch3"
     },
     {
-      "t": 51.405,
+      "t": 50.31,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch3"
+    },
+    {
+      "t": 50.37,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch3"
+    },
+    {
+      "t": 50.43,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch3"
+    },
+    {
+      "t": 51.185,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -1935,7 +3374,7 @@
       "ref": "word-out:section-1"
     },
     {
-      "t": 51.785,
+      "t": 51.615,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -1943,12 +3382,20 @@
       "ref": "word:section-2"
     },
     {
-      "t": 51.875,
+      "t": 51.675,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
       "src": "motion",
       "ref": "word:section-2"
+    },
+    {
+      "t": 51.915,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:section-2"
     },
     {
       "t": 52.89,
@@ -1962,10 +3409,27 @@
     {
       "t": 53.2,
       "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-1.1"
+    },
+    {
+      "t": 53.2,
+      "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "1.1"
+    },
+    {
+      "t": 53.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-1.1"
     },
     {
       "t": 53.24,
@@ -1978,10 +3442,44 @@
     {
       "t": 56.2,
       "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-1.2"
+    },
+    {
+      "t": 56.2,
+      "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "1.2"
+    },
+    {
+      "t": 56.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-1.2"
+    },
+    {
+      "t": 56.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-1.1"
+    },
+    {
+      "t": 60.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-1.3"
     },
     {
       "t": 60.2,
@@ -1992,6 +3490,32 @@
       "ref": "1.3"
     },
     {
+      "t": 60.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-1.3"
+    },
+    {
+      "t": 60.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-1.2"
+    },
+    {
+      "t": 63.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-1.4"
+    },
+    {
       "t": 63.2,
       "kind": "tick",
       "gain": 0.36,
@@ -2000,13 +3524,30 @@
       "ref": "1.4"
     },
     {
-      "t": 66.04,
+      "t": 63.2,
       "kind": "whoosh",
-      "gain": 0.161,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-1.4"
+    },
+    {
+      "t": 63.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-1.3"
+    },
+    {
+      "t": 66.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-6.1"
     },
     {
       "t": 66.2,
@@ -2017,6 +3558,32 @@
       "ref": "6.1"
     },
     {
+      "t": 66.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-6.1"
+    },
+    {
+      "t": 66.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-1.4"
+    },
+    {
+      "t": 69.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-6.2"
+    },
+    {
       "t": 69.2,
       "kind": "tick",
       "gain": 0.36,
@@ -2025,13 +3592,71 @@
       "ref": "6.2"
     },
     {
-      "t": 72.08,
+      "t": 69.2,
       "kind": "whoosh",
-      "gain": 0.155,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-6.2"
+    },
+    {
+      "t": 69.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-6.1"
+    },
+    {
+      "t": 69.35,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-gas"
+    },
+    {
+      "t": 69.9,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-gas-0"
+    },
+    {
+      "t": 70.4,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-gas-1"
+    },
+    {
+      "t": 70.9,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-gas-2"
+    },
+    {
+      "t": 71.4,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-gas-3"
+    },
+    {
+      "t": 72.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-6.3"
     },
     {
       "t": 72.2,
@@ -2042,13 +3667,39 @@
       "ref": "6.3"
     },
     {
-      "t": 75,
+      "t": 72.2,
       "kind": "whoosh",
-      "gain": 0.132,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-6.3"
+    },
+    {
+      "t": 72.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-6.2"
+    },
+    {
+      "t": 72.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.4,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel-out:pn-gas"
+    },
+    {
+      "t": 75.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-6.4"
     },
     {
       "t": 75.2,
@@ -2057,6 +3708,24 @@
       "variant": "hud",
       "src": "hud",
       "ref": "6.4"
+    },
+    {
+      "t": 75.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-6.4"
+    },
+    {
+      "t": 75.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-6.3"
     },
     {
       "t": 77.4,
@@ -2068,13 +3737,21 @@
       "ref": "xray-out"
     },
     {
-      "t": 78.12,
+      "t": 77.45,
       "kind": "whoosh",
-      "gain": 0.234,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-6.4"
+    },
+    {
+      "t": 78.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-2.3"
     },
     {
       "t": 78.2,
@@ -2085,12 +3762,87 @@
       "ref": "2.3"
     },
     {
+      "t": 78.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-2.3"
+    },
+    {
+      "t": 78.25,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch4"
+    },
+    {
+      "t": 78.31,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch4"
+    },
+    {
+      "t": 78.37,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch4"
+    },
+    {
+      "t": 78.43,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch4"
+    },
+    {
+      "t": 78.49,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch4"
+    },
+    {
+      "t": 81.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-2.1"
+    },
+    {
       "t": 81.2,
       "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "2.1"
+    },
+    {
+      "t": 81.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-2.1"
+    },
+    {
+      "t": 81.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-2.3"
     },
     {
       "t": 81.3,
@@ -2101,15 +3853,6 @@
       "ref": "guindaste"
     },
     {
-      "t": 84.16,
-      "kind": "whoosh",
-      "gain": 0.4,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
-    },
-    {
       "t": 84.2,
       "kind": "tick",
       "gain": 0.36,
@@ -2118,13 +3861,38 @@
       "ref": "2.4"
     },
     {
-      "t": 86.92,
+      "t": 84.2,
       "kind": "whoosh",
-      "gain": 0.246,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-2.4"
+    },
+    {
+      "t": 84.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-2.1"
+    },
+    {
+      "t": 84.3,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-2.4"
+    },
+    {
+      "t": 87.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-2.2"
     },
     {
       "t": 87.2,
@@ -2133,6 +3901,24 @@
       "variant": "hud",
       "src": "hud",
       "ref": "2.2"
+    },
+    {
+      "t": 87.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-2.2"
+    },
+    {
+      "t": 87.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-2.4"
     },
     {
       "t": 88.24,
@@ -2173,6 +3959,15 @@
       "ref": "4.1"
     },
     {
+      "t": 91.45,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-2.2"
+    },
+    {
       "t": 91.46,
       "kind": "splash",
       "gain": 0.55,
@@ -2195,6 +3990,47 @@
       "ref": "4.1"
     },
     {
+      "t": 92.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-4.1"
+    },
+    {
+      "t": 92.25,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch5"
+    },
+    {
+      "t": 92.31,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch5"
+    },
+    {
+      "t": 92.37,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch5"
+    },
+    {
+      "t": 92.6,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-4.1"
+    },
+    {
       "t": 92.84,
       "kind": "whoosh",
       "gain": 0.245,
@@ -2204,13 +4040,12 @@
       "ref": "camera"
     },
     {
-      "t": 95.16,
-      "kind": "whoosh",
-      "gain": 0.328,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "t": 95.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-4.2"
     },
     {
       "t": 95.2,
@@ -2219,6 +4054,24 @@
       "variant": "hud",
       "src": "hud",
       "ref": "4.2"
+    },
+    {
+      "t": 95.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-4.2"
+    },
+    {
+      "t": 95.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-4.1"
     },
     {
       "t": 97,
@@ -2244,6 +4097,32 @@
       "ref": "4.3"
     },
     {
+      "t": 98.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-4.3"
+    },
+    {
+      "t": 98.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-4.2"
+    },
+    {
+      "t": 98.3,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-4.3"
+    },
+    {
       "t": 98.84,
       "kind": "crane",
       "gain": 0.18,
@@ -2254,10 +4133,36 @@
     {
       "t": 101.2,
       "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-4.4"
+    },
+    {
+      "t": 101.2,
+      "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "4.4"
+    },
+    {
+      "t": 101.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-4.4"
+    },
+    {
+      "t": 101.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-4.3"
     },
     {
       "t": 101.3,
@@ -2268,13 +4173,13 @@
       "ref": "4.3:conteiner"
     },
     {
-      "t": 101.8,
+      "t": 103.45,
       "kind": "whoosh",
-      "gain": 0.122,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-4.4"
     },
     {
       "t": 103.7,
@@ -2283,6 +4188,15 @@
       "variant": "light",
       "src": "3d",
       "ref": "4.4:palete"
+    },
+    {
+      "t": 104.1,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-bw"
     },
     {
       "t": 104.38,
@@ -2303,10 +4217,50 @@
     {
       "t": 104.38,
       "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-3.2"
+    },
+    {
+      "t": 104.38,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-3.2"
+    },
+    {
+      "t": 104.38,
+      "kind": "tick",
       "gain": 0.3,
       "variant": "zone",
       "src": "beat",
       "ref": "zone.quay"
+    },
+    {
+      "t": 104.98,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-3.4"
+    },
+    {
+      "t": 104.98,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-3.4"
+    },
+    {
+      "t": 105.58,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-3.3"
     },
     {
       "t": 105.58,
@@ -2315,6 +4269,38 @@
       "variant": "zone",
       "src": "beat",
       "ref": "zone.stern"
+    },
+    {
+      "t": 106.18,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-4.4"
+    },
+    {
+      "t": 106.18,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-4.4"
+    },
+    {
+      "t": 106.78,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-4.1"
+    },
+    {
+      "t": 106.78,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-4.1"
     },
     {
       "t": 106.78,
@@ -2333,7 +4319,7 @@
       "ref": "word:climax-1"
     },
     {
-      "t": 107.09,
+      "t": 107.06,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2341,12 +4327,52 @@
       "ref": "word:climax-1"
     },
     {
-      "t": 107.18,
+      "t": 107.12,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
       "src": "motion",
       "ref": "word:climax-1"
+    },
+    {
+      "t": 107.3,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:climax-1"
+    },
+    {
+      "t": 107.38,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-4.2"
+    },
+    {
+      "t": 107.38,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-4.2"
+    },
+    {
+      "t": 107.98,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-1.2"
+    },
+    {
+      "t": 107.98,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-1.2"
     },
     {
       "t": 107.98,
@@ -2357,7 +4383,23 @@
       "ref": "zone.bow"
     },
     {
-      "t": 109.06,
+      "t": 108.58,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-1.3"
+    },
+    {
+      "t": 108.58,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-1.3"
+    },
+    {
+      "t": 109.11,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -2366,12 +4408,20 @@
       "ref": "word-out:climax-1"
     },
     {
-      "t": 109.48,
+      "t": 109.18,
       "kind": "tick",
-      "gain": 0.24,
-      "variant": "word",
+      "gain": 0.22,
+      "variant": "node",
       "src": "motion",
-      "ref": "word:climax-2"
+      "ref": "slot:pn-bw-6.2"
+    },
+    {
+      "t": 109.18,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-6.2"
     },
     {
       "t": 109.57,
@@ -2382,7 +4432,7 @@
       "ref": "word:climax-2"
     },
     {
-      "t": 109.66,
+      "t": 109.63,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2390,13 +4440,110 @@
       "ref": "word:climax-2"
     },
     {
-      "t": 111.54,
+      "t": 109.69,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "word",
+      "src": "motion",
+      "ref": "word:climax-2"
+    },
+    {
+      "t": 109.78,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-2.1"
+    },
+    {
+      "t": 109.78,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-2.1"
+    },
+    {
+      "t": 110.38,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-6.3"
+    },
+    {
+      "t": 110.38,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-6.3"
+    },
+    {
+      "t": 110.98,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-bw-6.4"
+    },
+    {
+      "t": 110.98,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-climax-6.4"
+    },
+    {
+      "t": 111.3,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-bw-partida"
+    },
+    {
+      "t": 111.5,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
       "variant": "soft",
       "src": "motion",
       "ref": "word-out:climax-2"
+    },
+    {
+      "t": 111.6,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.4,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel-out:pn-bw"
+    },
+    {
+      "t": 112.25,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch6"
+    },
+    {
+      "t": 112.31,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch6"
+    },
+    {
+      "t": 112.37,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch6"
     },
     {
       "t": 112.55,
@@ -2407,12 +4554,87 @@
       "ref": "riser@112.55"
     },
     {
+      "t": 112.55,
+      "kind": "whoosh",
+      "gain": 0.45,
+      "dur": 1.1,
+      "variant": "long",
+      "src": "motion",
+      "ref": "tide:mare-prova"
+    },
+    {
+      "t": 113.2,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-5.1"
+    },
+    {
       "t": 113.2,
       "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "5.1"
+    },
+    {
+      "t": 113.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-5.1"
+    },
+    {
+      "t": 113.35,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-as"
+    },
+    {
+      "t": 113.5,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-as-LP"
+    },
+    {
+      "t": 113.6,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-as-VT"
+    },
+    {
+      "t": 115.25,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-as-LP"
+    },
+    {
+      "t": 115.25,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.1"
+    },
+    {
+      "t": 115.4,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-as-PM"
     },
     {
       "t": 115.92,
@@ -2424,12 +4646,69 @@
       "ref": "5.1:pm"
     },
     {
+      "t": 116.6,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-as-PM"
+    },
+    {
+      "t": 116.6,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.1"
+    },
+    {
+      "t": 116.75,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-as-UT"
+    },
+    {
+      "t": 116.75,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-as-ut"
+    },
+    {
+      "t": 117.25,
+      "kind": "tick",
+      "gain": 0.2,
+      "variant": "line",
+      "src": "motion",
+      "ref": "trace:pn-as"
+    },
+    {
       "t": 117.652,
       "kind": "tick",
       "gain": 0.34,
       "variant": "ping",
       "src": "beat",
       "ref": "5.1:eco"
+    },
+    {
+      "t": 117.7,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-as-UT"
+    },
+    {
+      "t": 117.7,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.1"
     },
     {
       "t": 118.2,
@@ -2440,12 +4719,64 @@
       "ref": "5.2"
     },
     {
+      "t": 118.2,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-5.2"
+    },
+    {
+      "t": 118.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-5.1"
+    },
+    {
+      "t": 118.2,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.4,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel-out:pn-as"
+    },
+    {
+      "t": 118.6,
+      "kind": "tick",
+      "gain": 0.2,
+      "variant": "line",
+      "src": "motion",
+      "ref": "trace:pn-ld"
+    },
+    {
       "t": 118.6,
       "kind": "water",
       "gain": 0.3,
       "dur": 1.6,
       "src": "beat",
       "ref": "5.2:bolsa"
+    },
+    {
+      "t": 118.6,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-ld"
+    },
+    {
+      "t": 118.8,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-5.2"
     },
     {
       "t": 119.2,
@@ -2459,10 +4790,43 @@
     {
       "t": 120.2,
       "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.2"
+    },
+    {
+      "t": 120.2,
+      "kind": "tick",
       "gain": 0.3,
       "variant": "ok",
       "src": "beat",
       "ref": "5.2:ok"
+    },
+    {
+      "t": 120.45,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:pn-ld-certificado"
+    },
+    {
+      "t": 120.95,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-5.2"
+    },
+    {
+      "t": 120.95,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.4,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel-out:pn-ld"
     },
     {
       "t": 121.2,
@@ -2473,12 +4837,55 @@
       "ref": "5.3"
     },
     {
+      "t": 121.25,
+      "kind": "whoosh",
+      "gain": 0.36,
+      "dur": 0.5,
+      "variant": "air",
+      "src": "motion",
+      "ref": "eclipse:eclipse-calibracao"
+    },
+    {
+      "t": 121.35,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-5.3"
+    },
+    {
+      "t": 121.35,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-5.3"
+    },
+    {
+      "t": 121.5,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-cb"
+    },
+    {
       "t": 122.4,
       "kind": "tick",
       "gain": 0.26,
       "variant": "pump",
       "src": "beat",
       "ref": "5.3:bomba1"
+    },
+    {
+      "t": 122.78,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-cb-0"
     },
     {
       "t": 122.82,
@@ -2489,12 +4896,36 @@
       "ref": "5.3:bomba2"
     },
     {
+      "t": 123.2,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-cb-1"
+    },
+    {
       "t": 123.24,
       "kind": "tick",
       "gain": 0.26,
       "variant": "pump",
       "src": "beat",
       "ref": "5.3:bomba3"
+    },
+    {
+      "t": 123.62,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-cb-2"
+    },
+    {
+      "t": 123.62,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.3"
     },
     {
       "t": 123.66,
@@ -2505,12 +4936,44 @@
       "ref": "5.3:bomba4"
     },
     {
+      "t": 124.04,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-cb-3"
+    },
+    {
       "t": 124.08,
       "kind": "tick",
       "gain": 0.26,
       "variant": "pump",
       "src": "beat",
       "ref": "5.3:bomba5"
+    },
+    {
+      "t": 124.45,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-5.3"
+    },
+    {
+      "t": 124.46,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:pn-cb-rastreabilidade"
+    },
+    {
+      "t": 124.46,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "slot:pn-cb-4"
     },
     {
       "t": 124.46,
@@ -2521,12 +4984,30 @@
       "ref": "5.3:ok"
     },
     {
+      "t": 124.55,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.4,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel-out:pn-cb"
+    },
+    {
       "t": 124.7,
       "kind": "tick",
       "gain": 0.36,
       "variant": "hud",
       "src": "hud",
       "ref": "5.4"
+    },
+    {
+      "t": 124.75,
+      "kind": "whoosh",
+      "gain": 0.36,
+      "dur": 0.5,
+      "variant": "air",
+      "src": "motion",
+      "ref": "eclipse:eclipse-salvatagem"
     },
     {
       "t": 124.8,
@@ -2538,6 +5019,56 @@
       "ref": "5.4:scan"
     },
     {
+      "t": 124.85,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-servico-5.4"
+    },
+    {
+      "t": 124.85,
+      "kind": "whoosh",
+      "gain": 0.22,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "card:cd-5.4"
+    },
+    {
+      "t": 125,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:pn-sv"
+    },
+    {
+      "t": 125.25,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-sv-0"
+    },
+    {
+      "t": 126.8,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-sv-1"
+    },
+    {
+      "t": 127,
+      "kind": "tick",
+      "gain": 0.26,
+      "variant": "ping",
+      "src": "motion",
+      "ref": "sonar:rg-destaque-5.4"
+    },
+    {
       "t": 127,
       "kind": "tick",
       "gain": 0.3,
@@ -2546,13 +5077,29 @@
       "ref": "5.4:ok"
     },
     {
-      "t": 127.88,
+      "t": 127.45,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-sv-2"
+    },
+    {
+      "t": 127.95,
       "kind": "whoosh",
-      "gain": 0.171,
-      "dur": 0.8,
-      "variant": "cam",
-      "src": "3d",
-      "ref": "camera"
+      "gain": 0.1,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "card-out:cd-5.4"
+    },
+    {
+      "t": 128.35,
+      "kind": "tick",
+      "gain": 0.24,
+      "variant": "ok",
+      "src": "motion",
+      "ref": "check:pn-sv-3"
     },
     {
       "t": 128.5,
@@ -2561,6 +5108,15 @@
       "dur": 1.2,
       "src": "beat",
       "ref": "riser@128.5"
+    },
+    {
+      "t": 128.5,
+      "kind": "whoosh",
+      "gain": 0.1,
+      "dur": 0.4,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel-out:pn-sv"
     },
     {
       "t": 128.56,
@@ -2572,6 +5128,15 @@
       "ref": "barco-resposta"
     },
     {
+      "t": 128.6,
+      "kind": "whoosh",
+      "gain": 0.18,
+      "dur": 0.45,
+      "variant": "soft",
+      "src": "motion",
+      "ref": "panel:dv-pasta"
+    },
+    {
       "t": 128.7,
       "kind": "tick",
       "gain": 0.24,
@@ -2580,7 +5145,7 @@
       "ref": "word:dossier-1"
     },
     {
-      "t": 128.79,
+      "t": 128.76,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2588,7 +5153,48 @@
       "ref": "word:dossier-1"
     },
     {
-      "t": 129.933,
+      "t": 128.95,
+      "kind": "whoosh",
+      "gain": 0.2,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "evidence:relatorio"
+    },
+    {
+      "t": 129.25,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:relatorio"
+    },
+    {
+      "t": 129.31,
+      "kind": "whoosh",
+      "gain": 0.2,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "evidence:certificado"
+    },
+    {
+      "t": 129.61,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:certificado"
+    },
+    {
+      "t": 129.67,
+      "kind": "whoosh",
+      "gain": 0.2,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "evidence:laudo-end"
+    },
+    {
+      "t": 129.835,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
@@ -2597,7 +5203,23 @@
       "ref": "word-out:dossier-1"
     },
     {
-      "t": 130.313,
+      "t": 129.97,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:laudo-end"
+    },
+    {
+      "t": 130.03,
+      "kind": "whoosh",
+      "gain": 0.2,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "evidence:calibracao"
+    },
+    {
+      "t": 130.265,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2605,7 +5227,7 @@
       "ref": "word:dossier-2"
     },
     {
-      "t": 130.403,
+      "t": 130.325,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2613,7 +5235,14 @@
       "ref": "word:dossier-2"
     },
     {
-      "t": 130.493,
+      "t": 130.33,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:calibracao"
+    },
+    {
+      "t": 130.385,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2621,13 +5250,85 @@
       "ref": "word:dossier-2"
     },
     {
-      "t": 131.85,
+      "t": 130.39,
+      "kind": "whoosh",
+      "gain": 0.2,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "evidence:registro-fotografico"
+    },
+    {
+      "t": 130.565,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:dossier-2"
+    },
+    {
+      "t": 130.69,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:registro-fotografico"
+    },
+    {
+      "t": 130.75,
+      "kind": "whoosh",
+      "gain": 0.2,
+      "dur": 0.4,
+      "variant": "air",
+      "src": "motion",
+      "ref": "evidence:aceite"
+    },
+    {
+      "t": 131.05,
+      "kind": "stamp",
+      "gain": 0.6,
+      "src": "motion",
+      "ref": "stamp:aceite"
+    },
+    {
+      "t": 131.25,
+      "kind": "tick",
+      "gain": 0.4,
+      "variant": "land",
+      "src": "motion",
+      "ref": "folder:dv-pasta"
+    },
+    {
+      "t": 131.81,
       "kind": "whoosh",
       "gain": 0.1,
       "dur": 0.35,
       "variant": "soft",
       "src": "motion",
       "ref": "word-out:dossier-2"
+    },
+    {
+      "t": 132.25,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch7"
+    },
+    {
+      "t": 132.31,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch7"
+    },
+    {
+      "t": 132.37,
+      "kind": "tick",
+      "gain": 0.16,
+      "variant": "word",
+      "src": "motion",
+      "ref": "chapter:ch7"
     },
     {
       "t": 135.15,
@@ -2696,42 +5397,49 @@
       "ref": "riser@140.6"
     },
     {
-      "t": 140.6,
+      "t": 140.65,
       "kind": "whoosh",
       "gain": 0.36,
       "dur": 0.9,
       "variant": "long",
       "src": "motion",
-      "ref": "curtain:faixa1"
+      "ref": "curtain:mar"
     },
     {
-      "t": 140.75,
+      "t": 141.5,
       "kind": "whoosh",
-      "gain": 0.36,
-      "dur": 0.9,
-      "variant": "long",
+      "gain": 0.3,
+      "dur": 1,
+      "variant": "air",
       "src": "motion",
-      "ref": "curtain:faixa2"
+      "ref": "logo:simbolo"
     },
     {
-      "t": 140.9,
-      "kind": "whoosh",
-      "gain": 0.36,
-      "dur": 0.9,
-      "variant": "long",
+      "t": 143.05,
+      "kind": "tick",
+      "gain": 0.2,
+      "variant": "line",
       "src": "motion",
-      "ref": "curtain:faixa3"
+      "ref": "trace:nome"
     },
     {
-      "t": 141.45,
-      "kind": "impact",
-      "gain": 0.55,
-      "variant": "soft",
+      "t": 143.65,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
       "src": "motion",
-      "ref": "logo:endcard"
+      "ref": "slot:log"
     },
     {
-      "t": 142.25,
+      "t": 143.75,
+      "kind": "tick",
+      "gain": 0.2,
+      "variant": "line",
+      "src": "motion",
+      "ref": "trace:linha"
+    },
+    {
+      "t": 143.85,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2739,7 +5447,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.34,
+      "t": 143.91,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2747,7 +5455,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.43,
+      "t": 143.97,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2755,7 +5463,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.52,
+      "t": 144.03,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2763,7 +5471,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.61,
+      "t": 144.09,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -2771,7 +5479,15 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.7,
+      "t": 144.15,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:sign"
+    },
+    {
+      "t": 144.15,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -10151,6 +12867,114 @@
       "t1": 111.3,
       "beat": 0.6,
       "impact": 104.38
+    }
+  },
+  "sync": {
+    "gas": [
+      69.9,
+      70.4,
+      70.9,
+      71.4
+    ],
+    "waste": {
+      "land": 46.9
+    },
+    "ndt": {
+      "methods": [
+        {
+          "key": "VT",
+          "t0": 112.55,
+          "t1": 113.5,
+          "result": 113.3
+        },
+        {
+          "key": "LP",
+          "t0": 113.5,
+          "t1": 115.4,
+          "result": 115.25
+        },
+        {
+          "key": "PM",
+          "t0": 115.4,
+          "t1": 116.75,
+          "result": 116.6
+        },
+        {
+          "key": "UT",
+          "t0": 116.75,
+          "t1": 118,
+          "result": 117.7
+        }
+      ],
+      "ut": {
+        "gel": [
+          116.94,
+          117.2
+        ],
+        "scan": [
+          117.25,
+          117.92
+        ],
+        "flaw": [
+          0.6,
+          0.72
+        ]
+      }
+    },
+    "load": {
+      "fill": [
+        118.6,
+        120.2
+      ],
+      "hold": [
+        120.2,
+        120.45
+      ]
+    },
+    "calib": {
+      "marks": [
+        122.78,
+        123.2,
+        123.62,
+        124.03999999999999,
+        124.46
+      ],
+      "pts": [
+        [
+          0.2,
+          0.20600000000000002
+        ],
+        [
+          0.4,
+          0.396
+        ],
+        [
+          0.6,
+          0.608
+        ],
+        [
+          0.8,
+          0.795
+        ],
+        [
+          1,
+          1.003
+        ]
+      ]
+    },
+    "davit": {
+      "phases": [
+        124.5,
+        125.25,
+        126.8,
+        127.45,
+        128.5
+      ],
+      "release": 127,
+      "hoist": [
+        127.6,
+        128.35
+      ]
     }
   }
 }

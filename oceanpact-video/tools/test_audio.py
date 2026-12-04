@@ -47,7 +47,7 @@ rendered = R['events']
 late = [e for e in rendered if abs(e['placed'] - e['t']) > 1 / 60]
 ok(rendered and not late, f'cada SFX no seu quadro, ±1/60 s ({len(rendered)} colocados; fora: {[(e["kind"], e["t"], e["placed"]) for e in late[:3]]})')
 kinds = {e['kind'] for e in rendered}
-need = {'whoosh', 'tick', 'riser', 'impact', 'weld', 'bubbles'}   # v2: o carimbo (stamp) volta com o dossiê (Tasks 16 e 18)
+need = {'whoosh', 'tick', 'riser', 'impact', 'stamp', 'weld', 'bubbles'}   # v2: o carimbo (stamp) volta com o dossiê e os selos dos painéis (Task 18)
 ok(need <= kinds, f'catálogo mínimo usado ({sorted(need - kinds) or "ok"}; usados: {", ".join(sorted(kinds))})')
 ok(len(rendered) == len(evs), f'todos os eventos da timeline foram colocados ({len(rendered)}/{len(evs)})')
 

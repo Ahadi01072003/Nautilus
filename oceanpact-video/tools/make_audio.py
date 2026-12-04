@@ -1,5 +1,5 @@
 # python3 tools/make_audio.py — trilha temporária + SFX sincronizados por evento (spec §5 Som).
-#   Lê hf/assets/timeline.json (events, audioEnv.under, motionEvents) e hf/assets/tracks.json (posição das etiquetas,
+#   Lê hf/assets/timeline.json (events, audioEnv.under, motionEvents) e hf/assets/tracks.json (posição dos cartões,
 #   para o pan dos tiques do HUD). Escreve hf/assets/audio/trilha.wav (48 kHz, estéreo, 16 bits, duração de timeline.json) e
 #   hf/assets/audio/events_rendered.json (onde cada som caiu: o ponto de sincronia de fato colocado no buffer).
 #   Só numpy; determinístico (cada som tem semente derivada do tipo e do instante).
@@ -342,10 +342,12 @@ LEVEL = {'tick': 0.55, 'whoosh': 0.5, 'riser': 0.42, 'impact': 0.9, 'stamp': 0.8
 WORLD = {'hum', 'weld', 'crane', 'water', 'clank'}           # diegéticos: abafados debaixo d'água
 
 def hud_pan(code, t):
-    rows = [r for r in (TR.get('labels') or {}).get(code, []) if r.get('o', 0) > 0]
+    # v2: posição do cartão do serviço (tracks.json › cards; o ponto 3D, ou o centro do cartão se o ponto está fora da tela)
+    rows = [r for r in (TR.get('cards') or {}).get(code, []) if r.get('o', 0) > 0]
     if not rows: return 0.0
     row = min(rows, key=lambda r: abs(r['t'] - t))
-    return float(np.clip((row['dot'][0] / 1920 - 0.5) * 1.3, -0.65, 0.65))
+    x = row['dot'][0] if row.get('dot') else (row['box'][0] + row['box'][2]) / 2
+    return float(np.clip((x / 1920 - 0.5) * 1.3, -0.65, 0.65))
 
 
 # ---------------------------------------------------------------- música temporária
