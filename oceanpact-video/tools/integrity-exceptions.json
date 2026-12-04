@@ -23,7 +23,7 @@
   "handling/-|LatheGeometry|75": 2,
   "handling/-|TorusGeometry|91": 4,
   "interior/-|CircleGeometry|30": 1,
-  "interior/-|PlaneGeometry|4": 17,
+  "interior/-|PlaneGeometry|4": 9,
   "interior/-|SphereGeometry|105": 8,
   "interior/-|SphereGeometry|275": 2,
   "interior/-|TubeGeometry|275": 7,

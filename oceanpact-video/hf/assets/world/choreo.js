@@ -55,7 +55,7 @@ const trapU = (u, a) => {
 // ---------- roteiro de uma pessoa ----------
 // segmentos: walk (anda pelo caminho, passo de 0,8 m por ciclo), move (desloca sem ciclo de passo: subir degrau, agachar),
 // stand (parada, virando para `face`), frame (troca de referencial num instante, mesma posição no cais)
-const POSE1 = new Set(['kneel', 'reach', 'carry', 'point', 'crouch', 'bend', 'pedal', 'seated']);
+const POSE1 = new Set(['kneel', 'reach', 'carry', 'point', 'crouch', 'bend', 'pedal', 'seated', 'lean']);
 class Script {
   constructor(id, frame, pos, ry, extra = {}) { this.id = id; this.segs = []; this.cur = { frame, pos, ry, pose: 'idle' }; this.extra = extra; }
   _push(seg) { seg.from = { ...this.cur }; this.segs.push(seg); return this; }
@@ -67,7 +67,7 @@ class Script {
     return this;
   }
   move(t0, t1, to, o = {}) {
-    this._push({ kind: 'move', t0, t1, to, pose: o.pose || this.cur.pose, u: o.u, hands: o.hands, hw: o.hw, face: o.face, blend: o.blend });
+    this._push({ kind: 'move', t0, t1, to, pose: o.pose || this.cur.pose, u: o.u, hands: o.hands, hw: o.hw, face: o.face, blend: o.blend, k: o.k });
     this.cur = { ...this.cur, pos: to, ry: o.face != null ? this._face(o.face, to) : this.cur.ry, pose: o.pose || this.cur.pose };
     return this;
   }
@@ -125,7 +125,7 @@ class Script {
       if (seg.face != null) ry = angLerp(ry, this._face(seg.face, pos), smooth(range(t, seg.t1 - 0.4, seg.t1)));
       return { frame: F.frame, pos, ry, pose: this._pose(seg, t, s) };
     }
-    const k = smooth(range(t, seg.t0, seg.t1));
+    const k = seg.k ? seg.k(t) : smooth(range(t, seg.t0, seg.t1));   // move: suavizado, ou a curva própria do segmento (k)
     const pos = seg.kind === 'move' ? L3(F.pos, seg.to, k) : F.pos;
     const ry = seg.face != null ? angLerp(F.ry, this._face(seg.face, pos), smooth(range(t, seg.t0, seg.t0 + Math.min(0.6, seg.t1 - seg.t0)))) : F.ry;
     return { frame: F.frame, pos, ry, pose: this._pose(seg, t, 0) };
@@ -499,4 +499,237 @@ export function hoseAt(t) {
     return { laid: P.L * retract('power', t), hand: null };
   });
   return { diesel, water, power, L: { diesel: Pd.L, water: Pw2.L, power: HP.power.map(P => P.L) } };
+}
+
+// =====================================================================================================================
+// INTERIOR (Task 10, spec v2 §9.6 linhas 1.2 e 1.3): dois mecânicos no grupo gerador auxiliar e o eletricista no quadro.
+// Referencial 'ship' (local do navio; piso de corte em y = 0,4). machinery.js desenha o gerador e o quadro com estas mesmas
+// constantes; interior.js põe as pessoas, a chave de impacto, a caixa de ferramentas, a câmera térmica e o cadeado lendo
+// estas funções — ferramenta, mão e peça concordam por construção.
+// =====================================================================================================================
+export const GENSET = {
+  at: [-28.4, 0.4, -0.4],                                       // origem do grupo gerador (piso, eixo do skid)
+  cyl: [-1.70, -1.36, -1.02, -0.68, -0.34, 0.00],               // x de cada cilindro (frente do motor em x ≈ −2,3)
+  cover: { w: 0.28, h: 0.11, d: 0.42, y: 1.415 },               // tampa de válvulas: largura (x), altura, profundidade (z), centro
+  bolt: { dx: 0, r: 0.014, top: 1.47 + 0.014 * 0.82 },          // parafuso central de fixação de cada tampa (topo da cabeça)
+  bench: { x: [-1.95, 0.25], z: [1.3, 1.8], top: 0.9, mat: 0.012, slotZ: 1.55 },   // bancada a boreste com manta de borracha
+  box: [-1.77, 0, -1.17], boxH: 0.5,                            // caixa de ferramentas no piso (centro) e altura da alça
+};
+const gW = (p) => [GENSET.at[0] + p[0], GENSET.at[1] + p[1], GENSET.at[2] + p[2]];
+const boltOf = (k) => [GENSET.cyl[k], GENSET.bolt.top, 0];
+// trajetória de uma tampa (local do gerador; p = 0 no cabeçote, 1 na manta): sai deslizando para boreste, sobe em arco e
+// desce na manta; na volta faz o caminho inverso e chega por boreste, rente, por baixo da chave que espera no alto
+export function coverPath(k, p) {
+  const C = GENSET.cover, B = GENSET.bench, Y = [C.y, C.y + 0.055, 1.9, B.top + B.mat + C.h / 2], Z = [0, 0.55, 1.3, B.slotZ];
+  const a = (1 - p) ** 3, b = 3 * (1 - p) ** 2 * p, c = 3 * (1 - p) * p * p, d = p ** 3;
+  return { pos: [GENSET.cyl[k], a * Y[0] + b * Y[1] + c * Y[2] + d * Y[3], a * Z[0] + b * Z[1] + c * Z[2] + d * Z[3]], tilt: -0.25 * Math.sin(Math.PI * p) };
+}
+// agenda (s): cada tampa sai depois de 0,08 s de chave no parafuso; os cabeçotes sobem com a tampa já na manta; bloco, coletor,
+// turbo, filtros, tubulação e alternador se afastam; tudo volta (peças, cabeçotes, tampas na ordem inversa) e então o motor parte
+const FLY = 0.3, HT = 0.24;
+const C_OUT = [56.56, 56.86, 57.16, 56.71, 57.01, 57.31];       // instante em que cada tampa deixa o cabeçote
+const C_LAND = [59.16, 58.92, 58.68, 59.04, 58.80, 58.56];      // instante em que cada tampa volta a assentar (ordem inversa)
+const H_OUT = C_OUT.map(c => c + FLY + 0.02), H_BACK = [58.50, 58.30, 58.10, 58.40, 58.20, 58.00];
+const PART_T = { bloco: [57.63, 0.24, 58.00, 0.24], tubulacao: [57.30, 0.3, 58.12, 0.28], coletor: [57.36, 0.3, 58.04, 0.28], turbo: [57.42, 0.3, 58.08, 0.28],
+  'filtro-oleo': [57.48, 0.3, 58.16, 0.28], 'filtro-combustivel': [57.52, 0.3, 58.20, 0.28], alternador: [57.56, 0.3, 58.24, 0.28] };
+export const RUN_T = [59.36, 59.6];                             // marcha lenta: parte depois do último aperto
+const outBack = (t, o0, od, b0, bd) => (t < b0 ? smooth(range(t, o0, o0 + od)) : 1 - smooth(range(t, b0, b0 + bd)));
+const coverP = (k, t) => outBack(t, C_OUT[k], FLY, C_LAND[k] - FLY, FLY);
+
+// chave de impacto (ferramenta na mão direita de cada mecânico): origem na ponta do soquete, cano para +y, punho para −z;
+// no trabalho o cano inclina theta para o mecânico (que olha para +z) e a ponta assenta na cabeça do parafuso
+export const WRENCH = { theta: 0.3, grip: [0, 0.17, -0.10] };
+const WC = Math.cos(WRENCH.theta), WS = Math.sin(WRENCH.theta);
+export const gripOf = (tip) => [tip[0] + WRENCH.grip[0], tip[1] + WC * WRENCH.grip[1] + WS * WRENCH.grip[2], tip[2] - WS * WRENCH.grip[1] + WC * WRENCH.grip[2]];
+const READY = [0, 0.07, -0.04];                                 // ponto de espera acima do parafuso (a tampa passa por baixo)
+const readyOf = (k) => { const b = boltOf(k); return [b[0] + READY[0], b[1] + READY[1], b[2] + READY[2]]; };
+// tampas de cada mecânico: na saída, as do instante C_OUT; na volta, [tampa, início do aperto]; w = rampas da ferramenta em uso
+const JOBS = {
+  mecanico: { out: [0, 1, 2], back: [[2, 58.71], [1, 58.98], [0, 59.25]], w: [[56.0, 56.4], [57.19, 57.5], [58.25, 58.65], [59.35, 59.6]] },
+  'mecanico-2': { out: [3, 4, 5], back: [[5, 58.59], [4, 58.86], [3, 59.13]], w: [[56.2, 56.55], [57.34, 57.65], [58.1, 58.45], [59.23, 59.5]] },
+};
+const WKEYS = {}, WDWELL = {};
+for (const [id, J] of Object.entries(JOBS)) {
+  const K = [], D = [], add = (t, k, p) => K.push([t, k, p]);
+  add(J.w[0][1], J.out[0], readyOf(J.out[0]));
+  J.out.forEach((k) => { const c = C_OUT[k]; add(c - 0.12, k, readyOf(k)); add(c - 0.08, k, boltOf(k)); add(c, k, boltOf(k)); add(c + 0.03, k, readyOf(k)); D.push([c - 0.08, c, -1]); });
+  add(J.w[2][1], J.back[0][0], readyOf(J.back[0][0]));
+  J.back.forEach(([k, d0]) => { add(d0 - 0.03, k, readyOf(k)); add(d0, k, boltOf(k)); add(d0 + 0.08, k, boltOf(k)); add(d0 + 0.1, k, readyOf(k)); D.push([d0, d0 + 0.08, 1]); });
+  WKEYS[id] = K.sort((a, b) => a[0] - b[0]); WDWELL[id] = D;
+}
+// giro do soquete e de cada parafuso (rad): solta no sentido anti-horário (−), aperta no horário (+); a soma volta a zero
+const BOLT_D = {};
+for (const J of Object.values(JOBS)) { J.out.forEach(k => (BOLT_D[k] ??= []).push([C_OUT[k] - 0.08, C_OUT[k], -1])); J.back.forEach(([k, d0]) => (BOLT_D[k] ??= []).push([d0, d0 + 0.08, 1])); }
+const spinOf = (D, t) => D.reduce((a, [d0, d1, sg]) => a + sg * 55 * Math.max(0, Math.min(t, d1) - d0), 0);
+export const wrenchSpin = (id, t) => spinOf(WDWELL[id] || [], t);
+export const boltSpin = (k, t) => spinOf(BOLT_D[k] || [], t);
+function wrenchAt(id, t) {
+  const W = JOBS[id].w, w = Math.max(smooth(range(t, ...W[0])) * (1 - smooth(range(t, ...W[1]))), smooth(range(t, ...W[2])) * (1 - smooth(range(t, ...W[3]))));
+  if (!(w > 0)) return null;
+  const K = WKEYS[id];
+  let tip = K[0][2], cover = K[0][1];
+  if (t >= K[K.length - 1][0]) { tip = K[K.length - 1][2]; cover = K[K.length - 1][1]; }
+  else if (t > K[0][0]) for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { tip = L3(K[i - 1][2], K[i][2], smooth(range(t, K[i - 1][0], K[i][0]))); cover = K[i][1]; break; }
+  const spin = wrenchSpin(id, t);   // soquete gira só no parafuso
+  return { cover, tip: gW(tip), w, spin, on: WDWELL[id].some(([d0, d1]) => t >= d0 && t <= d1) };
+}
+export function engineAt(t) {
+  const covers = GENSET.cyl.map((_, k) => { const p = coverP(k, t), c = coverPath(k, p); return { p, pos: gW(c.pos), tilt: c.tilt }; });
+  const parts = { base: 0 };
+  covers.forEach((c, k) => { parts[`tampa-valvulas-${k + 1}`] = c.p; parts[`cabecote-${k + 1}`] = outBack(t, H_OUT[k], HT, H_BACK[k], HT); });
+  for (const [n, [o0, od, b0, bd]] of Object.entries(PART_T)) parts[n] = outBack(t, o0, od, b0, bd);
+  const vals = Object.keys(parts).filter(n => n !== 'base').map(n => parts[n]);
+  return { covers, parts, explode: vals.reduce((a, v) => a + v, 0) / vals.length, run: smooth(range(t, ...RUN_T)),
+    wrench: { mecanico: wrenchAt('mecanico', t), 'mecanico-2': wrenchAt('mecanico-2', t) } };
+}
+
+// ---------- quadro elétrico (local do quadro = local do navio a partir de BOARD.at; frente das portas para −z) ----------
+export const BOARD = { at: [-14, 0.4, -2], n: 3, W: 0.9, H: 2.1, D: 0.6, face: -0.316, open: 1.6, handle: [0.8, 1.15, 0.035], plate: -0.06 };
+const bxs = (i) => (i - (BOARD.n - 1) / 2) * BOARD.W;
+BOARD.xs = bxs;
+// disjuntores: o geral (ACB) no armário 1; 5 × 4 de caixa moldada nos armários 2 e 3; o quente (LOTO) no 3, fileira 3, coluna 3
+// (a coluna 2 fica atrás da porta aberta vista pela câmera do diretor)
+BOARD.breakers = [{ cab: 0, r: -1, c: -1, pos: [bxs(0), 1.15, BOARD.plate - 0.13] }];
+for (const cab of [1, 2]) for (let r = 4; r >= 0; r--) for (let c = 0; c < 4; c++) BOARD.breakers.push({ cab, r, c, pos: [bxs(cab) - 0.27 + c * 0.18, 0.53 + r * 0.3, BOARD.plate - 0.07] });
+BOARD.hot = BOARD.breakers.findIndex(b => b.cab === 2 && b.r === 2 && b.c === 2);
+BOARD.lockAt = [BOARD.breakers[BOARD.hot].pos[0], BOARD.breakers[BOARD.hot].pos[1] - 0.05, BOARD.plate - 0.12];   // furo da aba de bloqueio do disjuntor (topo do arco do cadeado)
+const bW = (p) => [BOARD.at[0] + p[0], BOARD.at[1] + p[1], BOARD.at[2] + p[2]];
+const P_DOOR = [59.6, 60.55, 61.5], DOOR_T = 0.62;
+const doorAng = (d, t) => BOARD.open * smooth(range(t, P_DOOR[d], P_DOOR[d] + DOOR_T));
+// puxador da porta d aberta a radianos (local do navio): dobradiça na aresta esquerda, porta gira para −z
+export function handleAt(d, a) {
+  const [hx, hy, ho] = BOARD.handle, c = Math.cos(a), s = Math.sin(a);
+  return bW([bxs(d) - BOARD.W / 2 + hx * c - ho * s, hy, BOARD.face - hx * s - ho * c]);
+}
+const SCAN = P_DOOR.map(p => [p + 0.32, p + 0.6]);              // varredura de cada armário (porta já passou de 0,8 rad)
+const yScan = (u) => 1.95 - 1.55 * u;                             // a linha térmica desce do alto à base do armário
+const revealOf = (b, t) => { const [s0, s1] = SCAN[b.cab], f = K01((1.95 - b.pos[1]) / 1.55), a = s0 + f * (s1 - s0 - 0.08); return smooth(range(t, a, a + 0.08)); };
+function K01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+export const LOTO_T = { belt: 62.0, board: 62.45, glow: [62.45, 62.7] };
+
+// ---------- roteiros do interior ----------
+const PB = [-1.85, 0, -0.95];                                    // onde o mecânico pousa e retoma a caixa (olhando para a proa)
+const CARRY = [0.26, 0.8, 0.03];                                 // mão esquerda com a caixa, ao lado do quadril
+const HANDLE = gW([GENSET.box[0], GENSET.boxH, GENSET.box[2]]);
+export const BOX_T = { down: 55.88, up: 59.98 };
+export const BOX_HANDLE = HANDLE;                                // alça da caixa pousada no piso (local do navio)
+const lin = (a, b) => (t) => range(t, a, b);
+const toBench = gW([-0.9, 0.9, 1.55]);
+const P_E = (i) => bW([bxs(i) + 0.616, 0, -0.66]), E_RY = -0.3, LS = bW([BOARD.lockAt[0] + 0.21, 0, -0.62]);   // de pé à esquerda do disjuntor quente
+const STRAP = [0.03, 1.18, 0.17], CAM_HOLD = [0.14, 1.1, 0.3], CAM_AIM = [0.08, 1.3, 0.36], BELT = [-0.17, 0.98, 0.07];
+const buildInner = () => {
+  const carry = (t, u, s) => ({ l: body(s.pos, s.ry, CARRY) });
+  // mecânico A: chega com a caixa de ferramentas, pousa-a no piso, solta as tampas 1–3 e as aperta na volta, leva a caixa embora
+  const A = new Script('mecanico', 'ship', gW([-7.0, 0, -1.3]), Math.PI / 2);
+  A.stand(0, 51.9, { hands: carry, hw: () => 1 })
+    .walk(51.9, 55.6, [gW([-6.0, 0, -1.1]), gW([-2.7, 0, -1.05]), gW(PB)], { face: Math.PI / 2, hands: carry, hw: () => 1 })
+    .stand(55.6, 56.0, { pose: 'crouch', face: Math.PI / 2, blend: 0.3, hands: (t, u, s) => ({ l: L3(body(s.pos, s.ry, CARRY), HANDLE, smooth(range(t, 55.62, BOX_T.down))) }),
+      hw: (t) => 1 - smooth(range(t, 55.9, 56.0)) })
+    .move(56.0, 56.4, gW([-1.52, 0, -0.64]), { pose: 'lean', face: 0, blend: 0.4 })
+    .stand(56.4, 56.52, { pose: 'lean', blend: 0.01 })
+    .move(56.52, 57.12, gW([-0.84, 0, -0.64]), { pose: 'lean', blend: 0.01, k: lin(56.52, 57.12) })
+    .stand(57.12, 57.25, { pose: 'lean', blend: 0.01 })
+    .move(57.25, 57.75, gW([-1.2, 0, -1.05]), { pose: 'idle', face: toBench, blend: 0.5 })
+    .stand(57.75, 58.2, { face: toBench })
+    .move(58.2, 58.65, gW([-0.84, 0, -0.64]), { pose: 'lean', face: 0, blend: 0.4 })
+    .stand(58.65, 58.75, { pose: 'lean', blend: 0.01 })
+    .move(58.75, 59.29, gW([-1.52, 0, -0.64]), { pose: 'lean', blend: 0.01, k: lin(58.75, 59.29) })
+    .stand(59.29, 59.36, { pose: 'lean', blend: 0.01 })
+    .move(59.36, 59.75, gW(PB), { pose: 'idle', face: Math.PI / 2, blend: 0.35 })
+    .stand(59.75, 60.12, { pose: 'crouch', face: Math.PI / 2, blend: 0.3, hands: (t, u, s) => ({ l: L3(HANDLE, body(s.pos, s.ry, CARRY), smooth(range(t, BOX_T.up, 60.12))) }),
+      hw: (t) => smooth(range(t, 59.78, 59.96)) })
+    .walk(60.12, 63.6, [gW([-2.7, 0, -1.05]), gW([-6.0, 0, -1.1]), gW([-7.0, 0, -1.3])], { face: Math.PI / 2, hands: carry, hw: () => 1 })
+    .stand(63.6, 70, { hands: carry, hw: () => 1 });
+  // mecânico B: chega pelo corredor de bombordo, solta as tampas 4–6 e as aperta na volta, sai para ré
+  const B2 = new Script('mecanico-2', 'ship', gW([-7.6, 0, -1.85]), Math.PI / 2);
+  B2.stand(0, 51.6, {})
+    .walk(51.6, 56.2, [gW([-2.4, 0, -1.85]), gW([-0.9, 0, -1.5]), gW([-0.5, 0, -0.64])], { face: 0 })
+    .stand(56.2, 56.55, { pose: 'lean', face: 0, blend: 0.35 })
+    .stand(56.55, 56.67, { pose: 'lean', blend: 0.01 })
+    .move(56.67, 57.27, gW([0.18, 0, -0.64]), { pose: 'lean', blend: 0.01, k: lin(56.67, 57.27) })
+    .stand(57.27, 57.4, { pose: 'lean', blend: 0.01 })
+    .move(57.4, 57.9, gW([-0.05, 0, -1.05]), { pose: 'idle', face: toBench, blend: 0.5 })
+    .stand(57.9, 58.1, { face: toBench })
+    .move(58.1, 58.5, gW([0.18, 0, -0.64]), { pose: 'lean', face: 0, blend: 0.4 })
+    .stand(58.5, 58.63, { pose: 'lean', blend: 0.01 })
+    .move(58.63, 59.17, gW([-0.5, 0, -0.64]), { pose: 'lean', blend: 0.01, k: lin(58.63, 59.17) })
+    .stand(59.17, 59.25, { pose: 'lean', blend: 0.01 })
+    .move(59.25, 59.7, gW([-0.25, 0, -1.15]), { pose: 'idle', face: gW([-1.0, 1.4, 0]), blend: 0.4 })
+    .stand(59.7, 59.85, {})
+    .walk(59.85, 63.8, [gW([-1.2, 0, -1.9]), gW([-6.2, 0, -1.9])], { face: gW([-1.0, 0, 0]) });
+  // eletricista: espera longe, atravessa a sala tirando a câmera térmica do peito, abre as três portas (da esquerda para a
+  // direita, sempre do lado do puxador), varre cada armário, leva o cadeado do cinto ao disjuntor quente e se afasta
+  const E = new Script('eletricista', 'ship', bW([2.6, 0, -1.75]), -1.08);
+  E.stand(0, 57.2, {})
+    .walk(57.2, 59.4, [bW([2.0, 0, -1.45]), bW([0.6, 0, -0.95]), P_E(0)], { face: E_RY })
+    .stand(59.4, P_DOOR[0] + 0.3, { face: E_RY })
+    .walk(P_DOOR[0] + 0.3, P_DOOR[0] + 0.95, [P_E(1)], { face: E_RY })
+    .stand(P_DOOR[1], P_DOOR[1] + 0.3, { face: E_RY })
+    .walk(P_DOOR[1] + 0.3, P_DOOR[1] + 0.95, [P_E(2)], { face: E_RY })
+    .stand(P_DOOR[2], 61.95, { face: E_RY })
+    .move(61.95, 62.35, LS, { pose: 'lean', face: -0.25, blend: 0.35 })
+    .stand(62.35, 62.55, { pose: 'lean', blend: 0.01 })
+    .stand(62.55, 62.65, { blend: 0.1 })
+    .walk(62.65, 63.8, [bW([1.75, 0, -1.1]), bW([2.0, 0, -1.7])], { face: bW([0.4, 0, 0]) })   // recua para a esquerda: o cadeado fica à vista antes do corte (63 s)
+    .stand(64.0, 70, { face: bW([0.4, 0, 0]) });
+  return { mecanico: A, 'mecanico-2': B2, eletricista: E };
+};
+const IN = buildInner();
+export const INNER_IDS = Object.keys(IN);
+// mãos do eletricista: esquerda com a câmera (peito → mão → mira em cada varredura → peito); direita nos puxadores e no cadeado
+function elecHands(t, c) {
+  const at = (p) => body(c.pos, c.ry, p);
+  let l = null, wl = 0;
+  if (t >= 59.0 && t < 62.9) {
+    const aim = Math.max(...SCAN.map(([s0, s1]) => smooth(range(t, s0 - 0.15, s0)) * (1 - smooth(range(t, s1, s1 + 0.15)))));
+    const hold = L3(at(CAM_HOLD), at(CAM_AIM), aim);
+    if (t < 59.25) { l = at(STRAP); wl = smooth(range(t, 59.0, 59.22)); }
+    else if (t < 62.45) { l = L3(at(STRAP), hold, smooth(range(t, 59.25, 59.5))); wl = 1; }
+    else { l = L3(hold, at(STRAP), smooth(range(t, 62.45, 62.65))); wl = 1 - smooth(range(t, 62.65, 62.8)); }
+  }
+  let r = null, wr = 0;
+  for (let d = 0; d < BOARD.n; d++) {
+    const p = P_DOOR[d], last = d === BOARD.n - 1;
+    const w = smooth(range(t, p - 0.3, p - 0.04)) * (last ? 1 : 1 - smooth(range(t, p + 0.27, p + 0.45)));
+    if (w > 0 && (!last || t < p + 0.27)) { r = handleAt(d, doorAng(d, Math.min(t, p + 0.27))); wr = w; }
+  }
+  const lock = bW(BOARD.lockAt), rel2 = handleAt(2, doorAng(2, P_DOOR[2] + 0.27));
+  if (t >= P_DOOR[2] + 0.27 && t < 62.66) {   // depois da última porta: puxador → cadeado no cinto → disjuntor quente
+    if (t < LOTO_T.belt) r = L3(rel2, at(BELT), smooth(range(t, P_DOOR[2] + 0.27, LOTO_T.belt)));
+    else if (t < LOTO_T.board) r = L3(at(BELT), lock, smooth(range(t, LOTO_T.belt + 0.05, LOTO_T.board)));
+    else r = lock;
+    wr = 1 - smooth(range(t, 62.5, 62.66));
+  }
+  return { hands: { l, r }, hw: { l: l ? wl : 0, r: r ? wr : 0 } };
+}
+export function innerAt(t) {
+  const o = {};
+  for (const id of INNER_IDS) o[id] = IN[id].at(t);
+  for (const id of ['mecanico', 'mecanico-2']) {
+    const w = wrenchAt(id, t), c = o[id];
+    if (w) { c.hands = { ...(c.hands || {}), r: gripOf(w.tip) }; c.hw = { l: c.hw?.l ?? 0, r: w.w }; }
+    c.wrench = w;
+  }
+  const e = o.eletricista, h = elecHands(t, e); e.hands = h.hands; e.hw = h.hw;
+  e.camera = t >= 59.25 && t < 62.65 ? 'hand' : 'strap';
+  return o;
+}
+export function toolboxAt(t) {
+  if (t >= BOX_T.down && t < BOX_T.up) return { frame: 'floor', pos: HANDLE };
+  const c = IN.mecanico.at(t);
+  return { frame: 'hand', who: 'mecanico', pos: c.hands?.l && c.hw?.l > 0 ? c.hands.l : body(c.pos, c.ry, CARRY) };
+}
+export function boardAt(t) {
+  const doors = P_DOOR.map((_, d) => doorAng(d, t));
+  const reveal = BOARD.breakers.map(b => revealOf(b, t));
+  const thermal = reveal.reduce((a, v) => a + v, 0) / reveal.length;
+  const i = SCAN.findIndex(([s0, s1]) => t >= s0 - 0.06 && t <= s1 + 0.06);
+  let beam = { on: false };
+  if (i >= 0) {
+    const e = IN.eletricista.at(t), l = elecHands(t, e).hands.l || body(e.pos, e.ry, CAM_HOLD), f = [Math.sin(e.ry), 0, Math.cos(e.ry)];
+    const u = K01((t - SCAN[i][0]) / (SCAN[i][1] - SCAN[i][0]));
+    beam = { on: true, cab: i, u, from: [l[0] + 0.07 * f[0], l[1] + 0.03, l[2] + 0.07 * f[2]], to: bW([bxs(i), yScan(u), BOARD.plate - 0.1]) };
+  }
+  const lock = { frame: t < LOTO_T.belt ? 'belt' : t < LOTO_T.board ? 'hand' : 'board', glow: smooth(range(t, ...LOTO_T.glow)) };
+  return { doors, reveal, thermal, beam, lock, circuits: P_DOOR.map(p => smooth(range(t, p + 0.36, p + 0.86))) };
 }

@@ -4,7 +4,7 @@
 // dela em relação a esse pai: quem está no navio é filho do navio mesmo quando pisa no cais (a coleta), o motorista é filho do
 // caminhão, o marinheiro é filho do barco. Quando o referencial da coreografia difere do pai, a posição no cais é convertida
 // pela matriz do pai no quadro (worldToLocal).
-// Poses extras além das de figure.js: haul (puxar cabo), throw (lançar retinida; u = s desde o lançamento), crouch (agachar no
+// Poses extras além das de figure.js (exportadas com poseOf e toBody para o interior, Task 10): lean (debruçado sobre o motor), haul (puxar cabo), throw (lançar retinida; u = s desde o lançamento), crouch (agachar no
 // cabeço ou no cunho), bend (debruçar sobre o hidrante ou o cabo), pedal (pisar o pedal da lixeira; u = s desde o 3.3) e seated
 // (sentado ao volante). As mãos seguem os alvos da coreografia (no referencial da pessoa) com o peso hw.
 // Também desenha o que só a equipe toca: o saco de lixo (prop 'saco-lixo') e o portaló (prop 'portalo').
@@ -48,6 +48,10 @@ const X = {
       pelvis: [0, 0.9 - 0.03 * a, 0], ankles: { l: [0.13, 0.12, 0.2], r: [-0.12, 0.12, -0.16] },
       hands: { r: throwHand(u), l: [0.24 + 0.08 * wind, 1.0 + 0.25 * wind * (1 - go), 0.36] }, elbows: { l: [0.7, -0.4, -0.3], r: [-0.7, 0.1, -0.4] } };
   },
+  // debruçado sobre o motor (Task 10): quadril para trás, tronco inclinado, olhando o topo do cabeçote; as mãos vêm da coreografia
+  lean: () => ({ ...I, pelvis: [0, 0.86, -0.08], pitch: 0.42, headPitch: 0.12,
+    ankles: { l: [0.13, 0.12, 0.02], r: [-0.13, 0.12, -0.08] }, knees: { l: [0.05, 0, 1], r: [-0.05, 0, 1] },
+    hands: { l: [0.16, 1.08, 0.42], r: [-0.16, 1.08, 0.42] }, elbows: { l: [0.7, -0.5, -0.2], r: [-0.7, -0.5, -0.2] } }),
   // pedal da lixeira (u = s desde o 3.3): o pé direito sobe ao pedal, pisa enquanto a tampa abre, acompanha o pedal subir e volta
   pedal: (u) => {
     const D = DEPOSIT, k = sm(rg(u, 1.4, 1.62)), off = sm(rg(u, 3.72, 3.9)), on = k * (1 - off);
@@ -58,7 +62,7 @@ const X = {
       foot: { l: I.foot.l, r: { dir: [-0.05, -0.12 * on * p, 1], up: [0, 1, 0] } } };
   },
 };
-function poseOf(p) {
+export function poseOf(p) {
   if (!p) return I;
   const n = p.name;
   if (n === 'throw' || n === 'pedal') return X[n](p.u);
@@ -68,7 +72,7 @@ function poseOf(p) {
   return CYC.has(n) ? f(p.u) : blend(I, f(1), sm(p.u));
 }
 // ponto no referencial (pos, ry) → referencial da pessoa (inverso de choreo.body)
-const toBody = (q, pos, ry, s) => {
+export const toBody = (q, pos, ry, s) => {
   const dx = q[0] - pos[0], dz = q[2] - pos[2], c = Math.cos(ry), n = Math.sin(ry);
   return [(dx * c - dz * n) / s, (q[1] - pos[1]) / s, (dx * n + dz * c) / s];
 };

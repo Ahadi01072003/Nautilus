@@ -1,6 +1,8 @@
 // interior.js — sistemas internos do Parcel dos Reis em corte, revelados pelo raio-X (spec §6, 0:36–1:08):
-//   1.2 praça de máquinas: grupo gerador auxiliar, bomba centrífuga e compressor com reservatório, em vista explodida;
-//   1.3 quadro elétrico: portas abrem, circuitos acendem em caminho de luz, etiqueta LOTO no disjuntor bloqueado;
+//   1.2 praça de máquinas: grupo gerador auxiliar (machinery.js) revisado por dois mecânicos — a chave de impacto solta cada tampa,
+//       as peças pousam na manta e voltam na ordem inversa, o motor parte em marcha lenta; bomba e compressor ficam ao lado;
+//   1.3 quadro elétrico (machinery.js): o eletricista abre cada porta pelo puxador, varre os armários com a câmera térmica na
+//       mão e prende o cadeado com a etiqueta LOTO no disjuntor quente; os circuitos acendem em caminho de luz;
 //   1.4 unidade hidráulica: fluido em luz pelas linhas e válvulas, cilindro estende;
 //   6.1 rede de incêndio: bombas, rede principal, prumada, hidrantes e detectores; acende em vermelho e pressuriza;
 //   6.2 tanque em corte: escotilha aberta, ventilação forçada, luminária; vagas para técnico e vigia (pessoas da Task 8);
@@ -15,6 +17,10 @@ import { worker } from './equipment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SPOTS, BERTH, stateAt, shipToWorld } from './director.js';
 import { SERVICES, rel } from './timeline.js';
+import { person, blend } from './figure.js';
+import { poseOf, toBody } from './crew.js';
+import { auxGenerator, switchboard, impactWrench, toolbox, irCamera, padlock } from './machinery.js';
+import { GENSET, BOARD, WRENCH, BOX_T, BOX_HANDLE, INNER_IDS, engineAt, innerAt, toolboxAt, boardAt, boltSpin, wrenchSpin } from './choreo.js';
 
 export const FLOOR_Y = 0.4;                                   // piso de corte (acima da linha d'água com folga para o arfagem)
 const NEON = K.BRAND.neon, RED = 0xff2a1f, ACCENT = 0xff6a1a, ICE = 0xe8f6ff;
@@ -88,77 +94,34 @@ function mats() {
   };
 }
 
-// partes móveis da vista explodida: base + direção·e, com giro contínuo opcional
-function mover(list, o, dir = [0, 0, 0], spin = null, tilt = null) {
-  o.userData.prop = 'peca-explodida'; o.userData.vmax = 6;   // peça que desliza na vista explodida: equipamento acompanhado pelo portão gradual
-  list.push({ o, base: o.position.clone(), r0: o.rotation.clone(), dir: new THREE.Vector3(...dir), spin, tilt }); return o;
-}
-
-// ======================= 1.2 praça de máquinas =======================
-function genset(M, mv) {
-  const g = new THREE.Group();
-  [-0.5, 0.5].forEach(z => g.add(P(K.box(4.9, 0.22, 0.16, M.engineDark), 0, 0.11, z)));
-  [-2.2, -0.8, 0.8, 2.2].forEach(x => { g.add(P(K.box(0.14, 0.18, 1.12, M.engineDark), x, 0.11, 0)); [-0.5, 0.5].forEach(z => g.add(P(K.cyl(0.07, 0.08, 0.08, M.rubber, 10), x, 0.26, z))); });
-  // motor diesel de 6 cilindros em linha (frente em x = −2,3)
-  g.add(P(K.box(2.1, 0.3, 0.62, M.engineDark), -1.2, 0.42, 0));                         // cárter
-  g.add(P(K.box(2.2, 0.6, 0.86, M.engine), -1.2, 0.87, 0));                             // bloco inferior
-  g.add(P(K.box(2.0, 0.42, 0.74, M.engine), -1.2, 1.38, 0));                            // bloco dos cilindros
-  for (let i = 0; i < 6; i++) g.add(P(K.box(0.05, 0.38, 0.78, M.engineDark), -2.05 + i * 0.34, 1.38, 0));   // nervuras
-  const head = P(K.box(2.0, 0.2, 0.8, M.engine), -1.2, 1.69, 0); g.add(head); mover(mv, head, [0, 0.65, 0], null, ['z', 0.06]);   // cabeçote
-  [-1.86, -1.2, -0.54].forEach((x, i) => { const rc = grp(P(K.box(0.6, 0.13, 0.46, M.teal), 0, 0, 0)); for (let k = -2; k <= 2; k++) rc.add(P(K.box(0.56, 0.02, 0.02, M.engineDark), 0, 0.07, k * 0.08)); rc.position.set(x, 1.86, 0); g.add(rc); mover(mv, rc, [0, 0.72 + i * 0.1, 0], null, ['x', 0.12 * (i - 1)]); });   // v2: sobem só até abaixo do convés real
-  // coletor de escape (bombordo) com 6 ramais
-  const ex = grp(cx(0.07, 2.0, M.exhaust, 12)); for (let i = 0; i < 6; i++) ex.add(P(cz(0.045, 0.18, M.exhaust, 10), -0.85 + i * 0.34, 0, 0.1));
-  ex.position.set(-1.2, 1.48, -0.5); g.add(ex); mover(mv, ex, [0, 0.25, -0.55]);
-  // turbocompressor (caracol) + filtro de ar, na frente
-  const tb = new THREE.Group();
-  const snail = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.08, 10, 24), M.exhaust); snail.castShadow = true; tb.add(snail);
-  tb.add(P(cz(0.12, 0.24, M.alu, 18), 0, 0, 0.12));
-  const wheel = P(cz(0.09, 0.03, M.chrome, 12), 0, 0, -0.1); tb.add(wheel);
-  tb.add(P(cx(0.15, 0.36, M.dark, 18), -0.3, 0.05, 0.12));                              // filtro de ar
-  tb.position.set(-2.45, 1.58, -0.3); g.add(tb); mover(mv, tb, [-0.45, 0.35, -0.8], ['z', 22]);
-  const hx = grp(cx(0.16, 1.4, M.teal, 18), P(cx(0.18, 0.08, M.engineDark, 18), -0.7, 0, 0), P(cx(0.18, 0.08, M.engineDark, 18), 0.7, 0, 0));
-  hx.position.set(-1.2, 1.27, 0.58); g.add(hx); mover(mv, hx, [0, 0.6, 0.45]);          // trocador de calor
-  const pul = grp(cx(0.22, 0.06, M.engineDark, 24), P(cx(0.16, 0.08, M.steel, 20), -0.06, 0, 0));
-  for (let k = 0; k < 4; k++) { const sp = P(K.box(0.02, 0.36, 0.04, M.steel), -0.04, 0, 0); sp.rotation.x = k * Math.PI / 4; pul.add(sp); }
-  pul.position.set(-2.36, 0.8, 0); g.add(pul); mover(mv, pul, [-0.5, 0, 0], ['x', 14]);   // polia e amortecedor
-  g.add(P(cx(0.5, 0.24, M.engineDark, 28), -0.05, 0.92, 0));                           // carcaça do volante
-  // alternador (teal da marca): carcaça desliza para a frente; o rotor sai girando
-  const alt = grp(cx(0.47, 1.3, M.teal, 32));
-  for (let k = -2; k <= 2; k++) alt.add(P(cx(0.49, 0.04, M.engineDark, 32), k * 0.26, 0, 0));
-  alt.add(P(K.box(0.48, 0.3, 0.42, M.teal), 0.05, 0.6, 0), P(cx(0.42, 0.05, M.dark, 28), 0.66, 0, 0));
-  alt.position.set(0.75, 0.92, 0); g.add(alt); mover(mv, alt, [1.1, 0, 0]);
-  const rotor = grp(cx(0.33, 1.05, M.copper, 24)); for (let k = 0; k < 8; k++) { const b = P(K.box(1.0, 0.05, 0.08, M.steel), 0, 0, 0); b.rotation.x = k * Math.PI / 4; b.position.set(0, Math.cos(k * Math.PI / 4) * 0.3, Math.sin(k * Math.PI / 4) * 0.3); rotor.add(b); }
-  rotor.add(P(cx(0.06, 1.7, M.chrome, 12), 0, 0, 0));
-  rotor.position.set(0.75, 0.92, 0); g.add(rotor); mover(mv, rotor, [2.0, 0, 0], ['x', 9]);
-  return g;
-}
-function pump(M, mv) {
+// ======================= 1.2 praça de máquinas (bomba e compressor; o grupo gerador está em machinery.js) =======================
+function pump(M) {
   const g = new THREE.Group();
   g.add(P(K.box(1.8, 0.12, 0.64, M.engineDark), 0, 0.06, 0));
   const mot = grp(cx(0.24, 0.62, M.teal, 24), P(cx(0.25, 0.14, M.dark, 24), -0.38, 0, 0), P(K.box(0.2, 0.16, 0.18, M.teal), 0, 0.28, 0));
   for (let k = 0; k < 10; k++) { const f = P(K.box(0.56, 0.03, 0.03, M.teal), 0, Math.cos(k * 0.628) * 0.245, Math.sin(k * 0.628) * 0.245); mot.add(f); }
   [-0.18, 0.18].forEach(z => mot.add(P(K.box(0.5, 0.08, 0.08, M.engineDark), 0, -0.24, z)));
-  mot.position.set(-0.45, 0.38, 0); g.add(mot); mover(mv, mot, [-0.4, 0, 0]);
+  mot.position.set(-0.45, 0.38, 0); g.add(mot);
   g.add(P(K.box(0.3, 0.2, 0.28, M.yellow), 0.02, 0.38, 0), P(cx(0.1, 0.3, M.engineDark, 16), 0.28, 0.38, 0));   // proteção do acoplamento (amarela) e mancal
   const vol = new THREE.Group();
   const scroll = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.1, 12, 28), M.red); scroll.rotation.y = Math.PI / 2; scroll.castShadow = true; vol.add(scroll);
   vol.add(P(cx(0.22, 0.2, M.red, 24), 0, 0, 0), P(K.cyl(0.075, 0.075, 0.42, M.red, 14), 0, 0.3, 0.06), P(K.cyl(0.12, 0.12, 0.03, M.steel, 16), 0, 0.52, 0.06));
   vol.add(P(cx(0.09, 0.32, M.red, 16), 0.24, 0, 0), P(cx(0.14, 0.03, M.steel, 18), 0.4, 0, 0));
-  vol.position.set(0.58, 0.38, 0); g.add(vol); mover(mv, vol, [0.75, 0.1, 0]);
+  vol.position.set(0.58, 0.38, 0); g.add(vol);
   const imp = grp(cx(0.17, 0.03, M.copper, 24)); for (let k = 0; k < 6; k++) { const v = P(K.box(0.05, 0.15, 0.02, M.copper), 0.02, 0, 0); v.rotation.x = k * Math.PI / 3; v.position.set(0.02, Math.cos(k * Math.PI / 3) * 0.08, Math.sin(k * Math.PI / 3) * 0.08); imp.add(v); }
-  imp.position.set(0.56, 0.38, 0); g.add(imp); mover(mv, imp, [0.38, 0, 0], ['x', 16]);
+  imp.position.set(0.56, 0.38, 0); g.add(imp);
   return g;
 }
-function compressor(M, mv) {
+function compressor(M) {
   const g = new THREE.Group();
   g.add(P(K.box(1.35, 0.1, 0.92, M.engineDark), 0, 0.05, 0));
   g.add(P(K.box(1.32, 1.15, 0.03, M.cabinet), 0, 0.68, 0.44), P(K.box(0.03, 1.15, 0.9, M.cabinet), -0.65, 0.68, 0), P(K.box(0.03, 1.15, 0.9, M.cabinet), 0.65, 0.68, 0));
-  const top = P(K.box(1.36, 0.05, 0.94, M.cabinet), 0, 1.28, 0); g.add(top); mover(mv, top, [0, 0.85, 0], null, ['z', 0.12]);
+  g.add(P(K.box(1.36, 0.05, 0.94, M.cabinet), 0, 1.28, 0));
   const front = grp(K.box(1.3, 1.12, 0.03, M.cabinet)); for (let k = 0; k < 6; k++) front.add(P(K.box(0.5, 0.03, 0.02, M.dark), 0.3, 0.3 - k * 0.07, -0.02));
   front.add(P(label('COMPRESSOR\nDE AR', 0.42, 0.16, '#01435d', '#ffffff'), -0.32, 0.36, -0.02)); front.children.at(-1).rotation.y = Math.PI;
-  front.position.set(0, 0.68, -0.45); g.add(front); mover(mv, front, [0, 0.15, -0.8]);
+  front.position.set(0, 0.68, -0.45); g.add(front);
   // elemento de parafuso (dois rotores que giram), motor e separador de óleo
-  [-0.12, 0.12].forEach((z, i) => { const sc = grp(cx(0.11, 0.58, M.alu, 16)); for (let k = 0; k < 5; k++) { const ln = P(K.box(0.6, 0.02, 0.025, M.steel), 0, 0, 0); ln.rotation.x = k * 1.256 + i; ln.position.set(0, Math.cos(k * 1.256 + i) * 0.11, Math.sin(k * 1.256 + i) * 0.11); sc.add(ln); } sc.position.set(-0.15, 0.78, z); g.add(sc); mover(mv, sc, [0, 0.35, -0.25], ['x', i ? -12 : 12]); });
+  [-0.12, 0.12].forEach((z, i) => { const sc = grp(cx(0.11, 0.58, M.alu, 16)); for (let k = 0; k < 5; k++) { const ln = P(K.box(0.6, 0.02, 0.025, M.steel), 0, 0, 0); ln.rotation.x = k * 1.256 + i; ln.position.set(0, Math.cos(k * 1.256 + i) * 0.11, Math.sin(k * 1.256 + i) * 0.11); sc.add(ln); } sc.position.set(-0.15, 0.78, z); g.add(sc); });
   g.add(P(cx(0.19, 0.5, M.teal, 20), 0.35, 0.5, 0), P(K.cyl(0.12, 0.12, 0.6, M.white, 16), 0.38, 0.95, 0.22));
   // reservatório de ar vertical (tampos abaulados, pés, manômetro, válvula de segurança)
   const rv = new THREE.Group();
@@ -172,50 +135,22 @@ function compressor(M, mv) {
   return g;
 }
 
-// ======================= 1.3 quadro elétrico =======================
-function switchboard(M) {
-  const g = new THREE.Group(), N = 4, W = 0.8, H = 2.1, D = 0.6, doors = [], paths = [];
-  const xs = (i) => (i - (N - 1) / 2) * W;
-  for (let i = 0; i < N; i++) {
-    const x = xs(i);
-    g.add(P(K.box(W, 0.1, D, M.dark), x, 0.05, 0), P(K.box(W, 0.04, D, M.cabinet), x, H + 0.08, 0), P(K.box(W, H, 0.04, M.cabinet), x, H / 2 + 0.1, D / 2 - 0.02));
-    g.add(P(K.box(0.03, H, D, M.cabinet), x - W / 2 + 0.015, H / 2 + 0.1, 0));
-    g.add(P(K.box(W - 0.08, H - 0.25, 0.02, M.plate), x, H / 2 + 0.1, D / 2 - 0.08));
-    const pz = D / 2 - 0.1;   // frente da placa de montagem
-    if (i === 0) {   // disjuntor geral (ACB): caixa grande com alavanca e visor
-      g.add(P(K.box(0.56, 0.46, 0.26, M.breaker), x, 1.15, pz - 0.13), P(K.box(0.12, 0.05, 0.06, M.dark), x, 1.0, pz - 0.29), P(K.box(0.18, 0.1, 0.01, M.neonM), x + 0.12, 1.3, pz - 0.265));
-    } else {
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) {
-        g.add(P(K.box(0.12, 0.17, 0.08, M.breaker), x - 0.24 + c * 0.16, 0.55 + r * 0.29, pz - 0.04));
-        g.add(P(K.box(0.03, 0.05, 0.04, M.white), x - 0.24 + c * 0.16, 0.57 + r * 0.29, pz - 0.1));
-      }
-    }
-    // caminho de luz: do barramento até cada fileira e aos prensa-cabos
-    paths.push([[x, H - 0.1, pz - 0.14], [x, 0.45, pz - 0.14], [x, 0.2, pz - 0.04]]);
-    // porta articulada na aresta de ré (abre para bombordo, −z)
-    const hinge = new THREE.Group(); hinge.position.set(x - W / 2 + 0.01, H / 2 + 0.1, -D / 2 - 0.015);
-    const door = P(K.box(W - 0.02, H - 0.04, 0.025, M.cabinet), (W - 0.02) / 2, 0, 0); hinge.add(door);
-    hinge.add(P(K.box(0.03, 0.18, 0.04, M.dark), W - 0.1, 0, -0.03), P(K.box(0.3, 0.2, 0.01, M.dark), (W - 0.02) / 2, -0.6, -0.014));
-    const tag = label(`QE-${i + 1}`, 0.22, 0.08, '#01435d', '#ffffff'); tag.position.set((W - 0.02) / 2, 0.82, -0.015); tag.rotation.y = Math.PI; hinge.add(tag);
-    const warn = label('⚡ 440 V', 0.2, 0.09, '#ffd21a', '#111111'); warn.position.set((W - 0.02) / 2, 0.62, -0.015); warn.rotation.y = Math.PI; hinge.add(warn);
-    g.add(hinge); doors.push(hinge);
+// feixe da varredura térmica (efeito): leque fino da lente da câmera até a linha que desce no armário, mais a própria linha
+function scanBeam() {
+  const group = new THREE.Group(); group.name = 'feixe-termico'; group.userData.fx = true;
+  const pos = new Float32Array(9), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const fanM = new THREE.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const fan = new THREE.Mesh(geo, fanM); fan.frustumCulled = false; fan.userData.open = true; fan.userData.noEdges = true; group.add(fan);
+  const lineM = new THREE.MeshBasicMaterial({ color: 0xffc069, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const line = new THREE.Mesh(new THREE.BoxGeometry(1, 0.012, 0.004), lineM); line.userData.noEdges = true; group.add(line);
+  function set(lens, to, half, a) {
+    group.visible = a > 0.001; pos[0] = lens.x; pos[1] = lens.y; pos[2] = lens.z;   // a origem do leque acompanha a lente sempre
+    if (to) pos.set([to[0] - half, to[1], to[2], to[0] + half, to[1], to[2]], 3);
+    geo.attributes.position.needsUpdate = true; geo.computeBoundingSphere();
+    if (!to) return;
+    fanM.opacity = 0.22 * a; lineM.opacity = 0.95 * a; line.position.set(...to); line.scale.x = 2 * half;
   }
-  // barramentos de cobre no alto, de ponta a ponta
-  [0, 1, 2].forEach(k => g.add(P(K.box(W * N - 0.1, 0.05, 0.012, M.copper), 0, H - 0.05 - k * 0.07, D / 2 - 0.2)));
-  paths.unshift([[xs(0), 1.15, D / 2 - 0.24], [xs(0), H - 0.1, D / 2 - 0.24], [xs(N - 1), H - 0.1, D / 2 - 0.24]]);
-  // eletrocalha até o teto (escada com feixe de cabos)
-  [-0.25, 0.25].forEach(z => g.add(P(K.box(W * N, 0.06, 0.02, M.steel), 0, H + 0.6, z)));
-  for (let x = -1.5; x <= 1.5; x += 0.3) g.add(P(K.box(0.03, 0.02, 0.5, M.steel), x, H + 0.57, 0));
-  [-0.12, 0, 0.12].forEach(z => g.add(P(cx(0.035, W * N, M.dark, 8), 0, H + 0.64, z)));
-  [-1.1, -0.3, 0.5, 1.3].forEach(x => g.add(P(K.cyl(0.05, 0.05, 0.5, M.dark, 8), x, H + 0.35, 0.1)));
-  // LOTO: cadeado vermelho, etiqueta "PERIGO — NÃO OPERE" e garra amarela no disjuntor bloqueado (seção 3)
-  const loto = new THREE.Group(), lx = xs(2) - 0.08, ly = 0.57 + 2 * 0.29, lz = D / 2 - 0.1 - 0.13;
-  loto.add(P(K.box(0.07, 0.03, 0.02, M.yellow), 0, 0.05, 0), P(K.box(0.055, 0.065, 0.03, M.red), 0, -0.04, -0.01));
-  const sh = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 6, 12, Math.PI), M.chrome); sh.position.set(0, 0, -0.01); loto.add(sh);
-  const tg = label('PERIGO\nNÃO OPERE', 0.08, 0.14, '#c81e1e', '#ffffff', 0.3); tg.position.set(0.015, -0.16, -0.03); tg.rotation.y = Math.PI; loto.add(tg);
-  loto.position.set(lx, ly, lz); g.add(loto);
-  const lotoGlow = fx.glowSprite(ACCENT, 0.5); lotoGlow.group.position.set(lx, ly - 0.1, lz - 0.06); g.add(lotoGlow.group);
-  return { group: g, doors, paths, loto, lotoGlow };
+  return { group, set, from: () => new THREE.Vector3(pos[0], pos[1], pos[2]) };   // vértice desenhado na lente (local do root)
 }
 
 // ======================= 1.4 unidade hidráulica e cilindro =======================
@@ -511,7 +446,7 @@ function deckshop(M, R, c) {
 
 export function interior(tex = {}, opts = {}) {
   const M = mats(), root = new THREE.Group(); root.name = 'interior';
-  const L = (k) => toLocal(SPOTS[k]), mv = [];
+  const L = (k) => toLocal(SPOTS[k]);
   // salas e compartimentos em corte (piso, anteparas, arestas ciano) — o porão é contínuo de popa a proa
   const R = roomMats(); R.root = root;
   const seen = new Set(), roomBox = {};
@@ -521,13 +456,21 @@ export function interior(tex = {}, opts = {}) {
 
   const systems = {};
   const place = (id, g, [x, , z], ry = 0, y = FLOOR_Y) => { g.position.set(x, y, z); g.rotation.y = ry; g.userData.tag = id; root.add(g); systems[id] = g; return g; };
-  // 1.2: compressor, grupo gerador e bomba em fila ao longo do navio, de frente para bombordo
+  // 1.2: compressor, grupo gerador e bomba em fila ao longo do navio; o gerador e o quadro usam as constantes da coreografia
   const [ex, , ez] = L('engine');
-  place('compressor', compressor(M, mv), [ex - 5.0, 0, ez - 0.6]);
-  place('genset', genset(M, mv), [ex - 0.4, 0, ez - 0.4]);
-  place('pump', pump(M, mv), [ex + 4.6, 0, ez - 0.6]);
+  place('compressor', compressor(M), [ex - 5.0, 0, ez - 0.6]);
+  const gen = auxGenerator(tex); place('genset', gen.group, GENSET.at);
+  place('pump', pump(M), [ex + 4.6, 0, ez - 0.6]);
   // 1.3 a 6.4
-  const sb = switchboard(M); place('switchboard', sb.group, L('panel'));
+  const sb = switchboard(tex); place('switchboard', sb.group, BOARD.at);
+  // Task 10: pessoas do interior e o que elas tocam — criadas dentro do root, antes do raio-X (que troca materiais na montagem)
+  const PPE_IN = { mecanico: 'crew', 'mecanico-2': 'crew', eletricista: 'inspect' };
+  const folk = {};
+  INNER_IDS.forEach((id, i) => { const pp = person({ ppe: PPE_IN[id] || 'crew', seed: 71 + i * 4, actor: id }); pp.group.name = 'pessoa-' + id; pp.group.userData.tag = 'pessoa-' + id; root.add(pp.group); folk[id] = pp; });
+  const wr = { mecanico: impactWrench(tex), 'mecanico-2': impactWrench(tex) }; wr['mecanico-2'].group.userData.prop = 'chave-impacto-2';
+  const box = toolbox(tex), cam = irCamera(tex), lock = padlock(tex);
+  [wr.mecanico.group, wr['mecanico-2'].group, box.group, cam.group, lock.group].forEach(o => { o.userData.tag = o.name; root.add(o); });
+  const beam = scanBeam(); root.add(beam.group);
   const hy = hydraulics(M); place('hpu', hy.group, [L('hpu')[0] - 1.0, 0, L('hpu')[2]]);
   const fn = fireNet(M); fn.group.position.set(0, FLOOR_Y, 0); root.add(fn.group); fn.group.userData.tag = 'rede-incendio'; fn.riserG.userData.tag = 'prumada'; fn.deck.userData.tag = 'hidrantes'; fn.pumps.position.set(L('firePump')[0], 0, L('firePump')[2]);
   systems.firePumps = fn.pumps; systems.fireMain = fn.main;
@@ -573,26 +516,96 @@ export function interior(tex = {}, opts = {}) {
   if (opts.ship) opts.ship.add(root);
   else { group = new THREE.Group(); group.position.set(BERTH.x, 0, BERTH.z); group.rotation.y = BERTH.ry; group.add(root); }
 
-  const b12 = B('1.2'), b13 = B('1.3'), b14 = B('1.4'), b61 = B('6.1'), b62 = B('6.2'), b63 = B('6.3'), b64 = B('6.4');
+  const b14 = B('1.4'), b61 = B('6.1'), b63 = B('6.3'), b64 = B('6.4');
+  // ---- Task 10: pessoas, ferramentas e câmera térmica no quadro (tudo no local do navio = local do root) ----
+  const YAX = new THREE.Vector3(0, 1, 0), Va = new THREE.Vector3(), Vb = new THREE.Vector3(), Vc = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), M4 = new THREE.Matrix4();
+  const sm = (u) => K.smooth(u), L3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const basis = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(M4.makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)));
+  const WC = Math.cos(WRENCH.theta), WS = Math.sin(WRENCH.theta), GRIP = new THREE.Vector3(...WRENCH.grip);
+  const Q_WORK = basis([1, 0, 0], [0, WC, -WS], [0, WS, WC]);           // cano quase vertical, ponta para baixo no parafuso
+  const Q_HANG = basis([1, 0, 0], [0, 0.26, -0.966], [0, 0.966, 0.26]); // na mão pendente: cano à frente, levemente para baixo
+  function placeIn(id, c) {   // como crew.place, referencial 'ship' com o root por pai
+    const pp = folk[id], g = pp.group, sc = g.scale.x;
+    g.position.set(...c.pos); g.quaternion.setFromAxisAngle(YAX, c.ry);
+    const P1 = poseOf(c.pose), Pz = c.prev ? blend(poseOf(c.prev), P1, sm(c.w)) : P1;
+    pp.rig.setPose(Pz);
+    const hand = (s) => { const b = Pz.hands[s]; if (!c.hands?.[s] || !(c.hw?.[s] > 0)) return b; return L3(b, toBody(c.hands[s], c.pos, c.ry, sc), c.hw[s]); };
+    pp.rig.setHands({ l: hand('l'), r: hand('r') });
+    g.updateMatrix();
+  }
+  // pulso e palma (centro da luva, 4,5 cm além do pulso ao longo do antebraço) no local do root
+  const wristOf = (id, s, out) => out.copy(folk[id].rig.arms[s].wrist).applyMatrix4(folk[id].group.matrix);
+  const palmOf = (id, s, out) => { const a = folk[id].rig.arms[s]; Vc.copy(a.wrist).sub(a.fore.position).normalize(); return out.copy(a.wrist).addScaledVector(Vc, 0.045).applyMatrix4(folk[id].group.matrix); };
+  // chave de impacto: pendente na mão direita (w = 0) → no parafuso (w = 1); o soquete gira com o parafuso
+  function placeWrench(id, c, t) {
+    const w = c.wrench, k = w ? w.w : 0, o = wr[id].group;
+    Qa.setFromAxisAngle(YAX, c.ry); Qb.copy(Qa).multiply(Q_WORK); o.quaternion.copy(Qa).multiply(Q_HANG).slerp(Qb, k);
+    palmOf(id, 'r', o.position).sub(Va.copy(GRIP).applyQuaternion(o.quaternion));
+    if (w) o.position.lerp(Vb.set(...w.tip), k);
+    wr[id].socket.rotation.y = wrenchSpin(id, t);
+  }
+  // caixa de ferramentas: na mão esquerda do mecânico A (alça na palma) → pousada no piso → de volta à mão
+  function placeBox(t, c) {
+    const tb = toolboxAt(t), o = box.group;
+    if (tb.frame === 'floor') { o.position.set(...BOX_HANDLE); o.rotation.set(0, Math.PI / 2, 0); return; }
+    palmOf('mecanico', 'l', o.position);
+    const k = t < 57.5 ? sm(K.range(t, BOX_T.down - 0.1, BOX_T.down)) : 1 - sm(K.range(t, BOX_T.up, BOX_T.up + 0.1));   // a pega assenta e sai da alça sem salto
+    if (k > 0) o.position.lerp(Vb.set(...BOX_HANDLE), k);
+    o.rotation.set(0, c.ry, 0);
+  }
+  // câmera térmica: no peito (alça) → na mão esquerda; cadeado: no cinto → na mão direita → no olhal da aba do disjuntor quente
+  const lensAt = new THREE.Vector3();
+  function placeCamLock(t, c, bd) {
+    const e = folk.eletricista;
+    const kc = sm(K.range(t, 59.05, 59.3)) * (1 - sm(K.range(t, 62.45, 62.7)));
+    Va.copy(e.rig.pts.T(0.03, 0.27, 0.16)).applyMatrix4(e.group.matrix);
+    palmOf('eletricista', 'l', Vb);
+    cam.group.position.copy(Va).lerp(Vb, kc);
+    Qa.setFromAxisAngle(YAX, c.ry).multiply(Qb.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 1.2));   // pendente: lente para baixo
+    cam.group.quaternion.copy(Qa).slerp(Qb.setFromAxisAngle(YAX, c.ry), kc);
+    cam.group.updateMatrix(); lensAt.copy(cam.lens).applyMatrix4(cam.group.matrix);
+    // feixe da varredura: da lente desenhada à linha térmica que desce no armário
+    if (bd.beam.on) { const u = bd.beam.u, a = sm(K.range(u, 0, 0.12)) * (1 - sm(K.range(u, 0.9, 1))); beam.set(lensAt, bd.beam.to, 0.42, a); } else beam.set(lensAt, null, 0, 0);
+    const k1 = sm(K.range(t, 61.95, 62.08)), k2 = sm(K.range(t, 62.35, 62.45));
+    Va.copy(e.rig.pts.T(-0.17, 0.075, 0.07)).applyMatrix4(e.group.matrix);
+    palmOf('eletricista', 'r', Vb);
+    lock.group.position.copy(Va).lerp(Vb, k1).lerp(Vc.copy(sb.lockPoint.position).applyMatrix4(sb.group.matrix), k2);
+    lock.group.rotation.set(0, c.ry * (1 - k2), 0);
+  }
+  // concordância medida nos objetos desenhados (m): pulso × alça, ponta × parafuso, pulso × puxador, lente × feixe, cadeado × olhal
+  const d3 = (a, b) => r3(a.distanceTo(b));
+  function agree() {
+    const W = (id, s) => wristOf(id, s, new THREE.Vector3());
+    const tip = (id) => wr[id].group.position.clone();
+    const boltTop = (k) => { const cs = gen.coverSet[k]; gen.group.updateMatrixWorld(true); return root.worldToLocal(cs.group.localToWorld(cs.boltTop.clone())); };
+    const handle = (d) => { sb.group.updateMatrixWorld(true); return root.worldToLocal(sb.handles[d].getWorldPosition(new THREE.Vector3())); };
+    return {
+      boxHand: d3(box.group.position, W('mecanico', 'l')),
+      wrenchA: d3(tip('mecanico'), boltTop(0)), gripA: r3(folk.mecanico.rig.grip),
+      wrenchB: d3(tip('mecanico-2'), boltTop(3)), gripB: r3(folk['mecanico-2'].rig.grip),
+      doorHand: Math.min(...[0, 1, 2].map(d => d3(handle(d), W('eletricista', 'r')))),
+      camHand: d3(cam.group.position, W('eletricista', 'l')), beamFromCam: d3(beam.from(), lensAt),
+      lockHand: d3(lock.group.position, W('eletricista', 'r')),
+      lockBoard: d3(lock.group.position, Vc.copy(sb.lockPoint.position).applyMatrix4(sb.group.matrix)),
+      gripE: r3(folk.eletricista.rig.grip),
+    };
+  }
   let last = {};
   function update(s) {
     const t = s.t, sv = s.svc;
     root.visible = s.hullCut < 60;   // v2: hullCut é o x local do plano (1e4 = fechado); o interior só existe no trecho já varrido
-    // 1.2 vista explodida (as peças giram e se separam, depois voltam)
-    const e = pulse(t, b12.t0 + 0.7, b12.t0 + 1.8, b12.t1 - 1.3, b12.t1 - 0.3);
-    for (const p of mv) {
-      p.o.position.copy(p.base).addScaledVector(p.dir, e);
-      p.o.rotation.copy(p.r0);
-      if (p.spin) p.o.rotation[p.spin[0]] += p.spin[1] * t;
-      if (p.tilt) p.o.rotation[p.tilt[0]] += p.tilt[1] * e;
-    }
-    // 1.3 portas, caminhos de luz e LOTO
-    const doors = pulse(t, b13.t0 + 0.4, b13.t0 + 1.2, b13.t1 - 0.6, b13.t1 + 0.1);
-    sb.doors.forEach(h => { h.rotation.y = doors * 1.85; });
-    const cFill = K.smooth(K.range(t, b13.t0 + 1.0, b13.t0 + 1.9)) * (doors > 0.5 ? 1 : 0);
-    circuits.forEach((c, i) => c.update(K.clamp01(cFill * 1.25 - i * 0.06), t));
-    const loto = sv['1.3'] ?? 0; sb.loto.visible = loto > 0.02; sb.loto.scale.setScalar(Math.max(0.001, K.smooth(loto * 1.4)));
-    sb.lotoGlow.update(loto * (0.75 + 0.25 * Math.sin(t * 6)), t);
+    // 1.2 e 1.3 (Task 10): gerador, quadro, pessoas e ferramentas lidos da coreografia; as medidas de concordância vêm dos
+    // objetos desenhados (pulso, ponta do soquete, puxador, lente, olhal) depois de tudo posto no quadro
+    const en = engineAt(t), C = innerAt(t), bd = boardAt(t);
+    gen.pose(en.parts); gen.setRun(en.run, t);
+    gen.coverSet.forEach((c, k) => { c.bolt.rotation.y = boltSpin(k, t); });
+    for (const id of INNER_IDS) placeIn(id, C[id]);
+    placeWrench('mecanico', C.mecanico, t); placeWrench('mecanico-2', C['mecanico-2'], t);
+    placeBox(t, C.mecanico);
+    sb.setDoor(bd.doors.map(v => v / BOARD.open)); sb.setThermal(bd.reveal);
+    sb.setLock(bd.lock.glow * (0.8 + 0.2 * Math.sin(t * 6)));
+    circuits.forEach((c, i) => c.update(bd.circuits[i] ?? 0, t));
+    placeCamLock(t, C.eletricista, bd);
     // 1.4 fluido em luz e cilindro
     const hFill = K.smooth(K.range(t, b14.t0 + 0.2, b14.t0 + 1.0)) * (sv['1.4'] ?? 0);
     hydP.update(hFill, t); hydT.update(K.clamp01(hFill * 1.2 - 0.2), t);
@@ -619,7 +632,8 @@ export function interior(tex = {}, opts = {}) {
       o.gl.update(k, t); o.s.visible = live; o.s.scale.setScalar(0.5 + 0.5 * k); o.line.update(K.clamp01(k * 1.1), t);   // esferas só na automação (6.4)
     });
     hm.draw(t, lit, sensors.length);
-    last = { visible: root.visible, explode: r3(e), running: (sv['1.2'] ?? 0) > 0.05, doors: r3(doors), circuits: cFill > 0.05 && doors > 0.5, loto: loto > 0.5,
+    last = { visible: root.visible, explode: r3(en.explode), run: r3(en.run), door: r3(Math.min(...bd.doors)), thermal: r3(bd.thermal), lock: r3(sb.lockGlow()),
+      circuits: bd.circuits.some(c => c > 0.05), people: Object.fromEntries(INNER_IDS.map(id => [id, { pos: C[id].pos.map(r3), pose: C[id].pose?.name || 'idle' }])), agree: agree(),
       hydraulic: hFill > 0.05, rod: r3(rod), fire: r3(fFill), tank: tk2 > 0.5, slots: tk.slots, air: a > 0.3, fan: r3(fan), filter: r3(filter), sensors: lit, hmi: lit > 0, boxes };
   }
   update(stateAt(0));
