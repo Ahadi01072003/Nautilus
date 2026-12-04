@@ -129,8 +129,10 @@ export const MOTION_SFX = {
   seal: { kind: 'stamp', gain: 0.68 },
   'world-out': { kind: 'whoosh', gain: 0.4, dur: 0.6, variant: 'air' },
   pillar: { kind: 'tick', gain: 0.38, variant: 'pillar' },
+  // v2 cartela (Task 19, spec v2 §10): o mar que sobe na entrada e as peças do símbolo que sobem dele (o impacto grave e o
+  // acorde ficam antes da cartela, com a Task 20); o nome, a linha e o selo usam 'trace' e 'slot'
   curtain: { kind: 'whoosh', gain: 0.36, dur: 0.9, variant: 'long' },
-  logo: { kind: 'impact', gain: 0.55, variant: 'soft' },
+  logo: { kind: 'whoosh', gain: 0.3, dur: 1.0, variant: 'air' },
   // v2 Motion I (Task 17, spec v2 §6.6): cartão = ar curto (o tique de vidro é o 'hud' da entrada); recuo do cartão; ping do
   // anel de sonar; uma palavra do marcador de capítulo (provisórios até a Task 20 trazer o ping com cauda)
   card: { kind: 'whoosh', gain: 0.22, dur: 0.4, variant: 'air' },

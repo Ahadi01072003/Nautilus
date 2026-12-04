@@ -2,8 +2,8 @@
 #   • o gerador roda e escreve hf/index.html + uma composição por momento, todas no contrato do HyperFrames
 #     (<template>, raiz com o mesmo id do host e da timeline registrada), sem URL externa e só com assets que existem;
 #   • cada frase do roteiro aparece palavra por palavra, com exatamente uma palavra de ênfase quando o texto marca
-#     *palavra* (v2: lima #c6f25a, Montserrat 800 com brilho; a cartela v1 em Instrument Serif até a Task 19), dentro do
-#     próprio beat, com tempo de leitura e no máximo 7 palavras na tela;
+#     *palavra* (v2: lima #c6f25a, Montserrat 800 com brilho, também no lema da cartela), dentro do próprio beat, com tempo
+#     de leitura (o lema da cartela: parado nos últimos 0,4 s, como o spec v2 §10 manda) e no máximo 7 palavras na tela;
 #   • timeline.json recebe reserved (áreas dos títulos, dentro da área segura de título) e motionEvents (para o áudio).
 # v2: tempos pelos beats de timeline.json (145 s); o corte de 1:48 e os selos da v1 saem de vez (Task 18: viram a Maré da
 #   Prova e o dossiê).
@@ -17,7 +17,9 @@
 #   lima que assenta com escala 0,9→1 em back.out(3) 0,3 s depois; abertura com o ping e o anel ciano em 0–3 s; 7 painéis
 #   vivos sem nenhum dígito, sincronizados aos instantes de director.js/choreo.js (lidos aqui à parte, pelo node); dossiê com
 #   6 cartões de evidência em perspectiva, carimbos e a pasta com o nome do navio e o símbolo; pilares palavra a palavra;
-#   painéis e dossiê fora dos cartões e dos títulos; nada laranja fora da cartela v1; motionEvents dos novos elementos.
+#   painéis e dossiê fora dos cartões e dos títulos; nada laranja; motionEvents dos novos elementos.
+# v2 Task 19: a cartela final é conferida item por item em tools/test_endcard.py (spec v2 §10); aqui, o lema dela segue as
+#   regras gerais dos títulos e os eventos de cortina (o mar que sobe) e de logo (as peças do símbolo) ficam nela.
 import json, os, re, subprocess, sys
 from pathlib import Path
 
@@ -87,21 +89,20 @@ for b in text_beats:
             if f'>{w["w"]}<' not in src: wrong.append(f"{t['id']}: '{w['w']}' fora do HTML")
         if any(w.get('em') for w in t['words']):
             m_em = re.search(r"\.em\s*\{([^}]*)\}", src); em_css = m_em.group(1).replace(' ', '') if m_em else ''
-            if t['file'] == 'compositions/endcard.html':      # cartela v1 até a Task 19
-                if not re.search(r"\.em\s*\{[^}]*Instrument Serif[^}]*italic", src, re.S): em_bad.append(f"{t['id']}: .em sem Instrument Serif itálico")
-            elif not em_css or not ('color:#c6f25a' in em_css and 'font-weight:800' in em_css and 'text-shadow:0022pxrgba(198,242,90,0.45)' in em_css):
+            if not em_css or not ('color:#c6f25a' in em_css and 'font-weight:800' in em_css and 'text-shadow:0022pxrgba(198,242,90,0.45)' in em_css):
                 em_bad.append(f"{t['id']}: .em sem lima #c6f25a, 800 e text-shadow 0 0 22px rgba(198,242,90,0.45)")
         end_ok = t['t_out'] <= b['t1'] + 0.2 if b['id'] != 'sign' else t['t_out'] <= DUR
         if t['t_in'] < b['t0'] - 0.2 or not end_ok: out_beat.append(f"{t['id']} {t['t_in']:.2f}–{t['t_out']:.2f} × beat {b['t0']}–{b['t1']}")
-        n = len(t['words']); need = 2.0 if b['id'] == 'sign' else 0.5 + 0.3 * n
+        # leitura: 0,5 s + 0,3 s por palavra; o lema da cartela termina de entrar aos 4,0 s e fica parado até 4,4 s (spec v2 §10)
+        n = len(t['words']); need, tol = (0.4, 0.011) if b['id'] == 'sign' else (0.5 + 0.3 * n, 0.35)
         landed = max(w['t'] for w in t['words']) + t['word_dur']
         hold = (t['t_out'] if b['id'] != 'sign' else DUR) - landed
-        if hold < need - 0.35: short.append(f"{t['id']} {hold:.2f} s < {need:.2f} s")
+        if hold < need - tol: short.append(f"{t['id']} {hold:.2f} s < {need:.2f} s")
 ok(not missing, f'toda frase do roteiro tem título ({", ".join(missing) or "ok"})')
 ok(not wrong, f'palavras na ordem do roteiro, uma a uma no HTML ({"; ".join(wrong[:4]) or "ok"})')
-ok(not em_bad, f'uma palavra de ênfase quando marcada: lima #c6f25a, 800 e brilho (cartela v1: Instrument Serif até a Task 19) ({"; ".join(em_bad) or "ok"})')
+ok(not em_bad, f'uma palavra de ênfase quando marcada: lima #c6f25a, 800 e brilho ({"; ".join(em_bad) or "ok"})')
 ok(not out_beat, f'títulos dentro do próprio beat ({"; ".join(out_beat) or "ok"})')
-ok(not short, f'tempo de leitura ≥ 0,5 s + 0,3 s por palavra; assinatura ≥ 2 s ({"; ".join(short) or "ok"})')
+ok(not short, f'tempo de leitura ≥ 0,5 s + 0,3 s por palavra; lema da cartela parado nos últimos 0,4 s ({"; ".join(short) or "ok"})')
 over = []
 for i in range(0, int(DUR * 20) + 1):
     tt = i / 20
@@ -125,7 +126,7 @@ ok(not unsafe, f'títulos dentro da área segura de título ({"; ".join(unsafe) 
 # ---- eventos de motion (consumidos pelo áudio, Task 15) ----
 ev = TL.get('motionEvents') or []
 KINDS = {'word', 'word-out', 'keyword', 'ping', 'reveal', 'tide', 'eclipse', 'panel', 'panel-out', 'check', 'trace', 'slot', 'evidence', 'stamp', 'folder',
-         'pillar', 'curtain', 'logo', 'card', 'card-out', 'sonar', 'chapter'}       # v2 (Task 18); curtain e logo: cartela v1 até a Task 19
+         'pillar', 'curtain', 'logo', 'card', 'card-out', 'sonar', 'chapter'}       # v2 (Tasks 18 e 19); curtain e logo: o mar e o símbolo da cartela
 ok(ev and all(ev[i]['t'] <= ev[i + 1]['t'] for i in range(len(ev) - 1)) and all(0 <= e['t'] <= DUR for e in ev), f'motionEvents ordenados dentro de 0–{int(DUR)} s ({len(ev)})')
 unk = sorted({e['kind'] for e in ev} - KINDS)
 ok(not unk, f'tipos de evento conhecidos ({", ".join(unk) or "ok"})')
@@ -336,8 +337,9 @@ ok(PT and not wi_bad, f'cada palavra entra com opacidade 0→1, y 22→0, desfoq
 ok(PT and sum(1 for t in PT if any(w.get('em') for w in t['words'])) == 6 and not kw_bad,
    f'palavra-chave (uma por frase): escala 0,9→1 em back.out(3), 0,3 s depois do início da parte ({"; ".join(kw_bad[:4]) or "ok"})')
 ok(PT and not wo_bad, f'saída de cada palavra com desfoque e subida rápida, dentro da janela do título ({"; ".join(wo_bad[:4]) or "ok"})')
-ok(len(evk('keyword')) == 6 and all(any(near(x, t['t_in'] + 0.3) for x in evk('keyword')) for t in PT if any(w.get('em') for w in t['words'])),
-   f'um evento "keyword" por palavra-chave ({len(evk("keyword"))})')
+kwe = sorted(e['t'] for e in ev if e['kind'] == 'keyword' and e['id'] != 'sign')   # o da cartela: tools/test_endcard.py
+ok(len(kwe) == 6 and all(any(near(x, t['t_in'] + 0.3) for x in kwe) for t in PT if any(w.get('em') for w in t['words'])),
+   f'um evento "keyword" por palavra-chave das frases ({len(kwe)})')
 
 # ---- abertura: preto, ping e anel ciano que se abre do centro e revela o 3D (spec v2 §7, 0:00–0:03) ----
 OS = files.get('compositions/open.html', '')
@@ -481,9 +483,9 @@ pw = re.findall(r'<span id="(pl-w\d)" class="w">([^<]+)</span>', PLS)
 ok([w for _, w in pw] == B['depart']['text'].replace('·', ' ').split() and all(any(s == f'#{i}' and is_word_in(f, to) for s, f, to, _ in TWL) for i, _ in pw)
    and bool(re.search(r"font:\s*600\s+56px", css_rule(PLS, '#pl-row'))), f'pilares palavra a palavra com a entrada da cartela, Montserrat 600 de 56 px ({[w for _, w in pw]})')
 
-# ---- nada laranja fora da cartela v1 (spec v2 §6.2) ----
-orange = [f for f, s in files.items() if f not in ('index.html', 'compositions/endcard.html') and re.search(r'#ff6a1a|255,\s*106,\s*26', s, re.I)]
-ok(not orange, f'nenhum laranja nas composições v2 ({", ".join(orange) or "ok"})')
+# ---- nada laranja (spec v2 §6.2; a cartela v1 saiu na Task 19) ----
+orange = [f for f, s in files.items() if f != 'index.html' and re.search(r'#ff6a1a|255,\s*106,\s*26', s, re.I)]
+ok(not orange, f'nenhum laranja nas composições ({", ".join(orange) or "ok"})')
 
 # ---- Maré e Eclipse: um evento no corte de cada transição ----
 mk = lambda kind: sorted(x['cut'] for x in TRS if x['kind'] == kind)
