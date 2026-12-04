@@ -166,6 +166,7 @@ export async function createWorld(renderer, { width, height, quality }) {
     sh.uniforms.wOff = { value: waterNormal.offset }; sh.uniforms.wLow = wLow;
     sh.vertexShader = 'varying vec2 vWXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = 'varying vec2 vWXZ; uniform vec2 wOff; uniform float wLow;\n' + sh.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+  float wLowK = 0.0; vec2 wD3 = vec2(0.0);
   {
     float nearK = 1.0 - smoothstep(8.0, 60.0, length(vViewPosition));
     if (nearK > 0.0) {
@@ -173,12 +174,15 @@ export async function createWorld(renderer, { width, height, quality }) {
       vec2 d1 = texture2D(normalMap, duv).xy * 2.0 - 1.0, d2 = texture2D(normalMap, duv * 2.3 + vec2(0.37, 0.71) - wOff * 11.0).xy * 2.0 - 1.0;
       vec2 dd = (d1 + d2 * 0.7) * 0.45 * nearK;
       float lowK = wLow * (1.0 - smoothstep(0.6, 4.0, length(vViewPosition)));
-      if (lowK > 0.0) { vec2 d3 = texture2D(normalMap, vWXZ * 2.1 + vec2(0.13, 0.57) + wOff * 23.0).xy * 2.0 - 1.0; dd += d3 * 1.3 * lowK; }
+      if (lowK > 0.0) { vec2 d3 = texture2D(normalMap, vWXZ * 2.1 + vec2(0.13, 0.57) + wOff * 23.0).xy * 2.0 - 1.0; dd += d3 * 1.3 * lowK; wLowK = lowK; wD3 = d3; }
       vec3 tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), tz = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
       normal = normalize(normal + tx * dd.x + tz * dd.y);
       clearcoatNormal = normalize(clearcoatNormal + tx * dd.x * 0.6 + tz * dd.y * 0.6);
     }
-  }`);
+  }`).replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  // rente à água o reflexo do horizonte é quase uniforme (Fresnel ≈ 1): as faces das ondulações que olham para a lente mostram
+  // o corpo d'água (escuro) e as outras o céu — estrias claras e escuras
+  if (wLowK > 0.0) gl_FragColor.rgb *= mix(1.0, 0.5 + 0.65 * clamp(0.5 + 0.6 * (wD3.x * 0.6 + wD3.y * 0.8), 0.0, 1.0), wLowK * 0.85);`);
   };
   waterM.customProgramCacheKey = () => 'water-detail';
   const water = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), waterM); water.receiveShadow = true; water.position.set(1500, 0, 0); scene.add(water);

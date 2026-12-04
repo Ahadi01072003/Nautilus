@@ -523,9 +523,11 @@ const CAM = [
   [rel('s2.3', 2.6), [-1.8, 6.3, -15.9], [1.9, 5.6, -19.1], 36],
   [rel('s2.1', 0.4), [-0.6, 6.6, -17.0], [1.4, 5.7, -19.2], 34],  // 2.1 pintura: por cima do ombro do pintor, leque e película molhada
   [rel('s2.1', 2.6), [-1.0, 6.8, -16.6], [1.2, 5.3, -19.2], 36],
+  [rel('s2.4', 0.0), [-3.6, 11.4, 12.0], [6.0, 5.6, 10.0], 35],   // passagem 2.1 → 2.4 por fora do costado de bombordo (antes raspava a borda)
   [rel('s2.4', 0.4), [4.2, 13.2, 40.2], [11.6, 3.5, 36.2], 34],         // 2.4 convés: fim do corte → pórtico troca a chapa → pontos,
   [rel('s2.4', 1.4), [4.8, 12.4, 39.6], [11.6, 3.5, 36.0], 32],    //     esmerilhadeira e antiderrapante com rolo (alto, por cima da carga de convés)
   [rel('s2.4', 2.7), [5.8, 11.6, 38.4], [12.2, 3.7, 33.2], 34],   //     já derivando para vante; segura o convés enquanto o bote prepara o mergulho (fora do quadro)
+  [rel('s2.2', 0.05), [2.0, 7.2, 52.0], [16.5, 0.8, 50.0], 38],     // passagem 2.4 → 2.2 por cima da alheta de bombordo, já atrás do espelho de popa
   [rel('s2.2', 0.45), [9.4, 1.8, 61.2], [18.2, -0.4, 53.2], 40],    // 2.2 por bombordo e ré do bote: bandeira Alfa, auxiliar e o ROV pendurado no turco
   [rel('s2.2', 1.0), [10.2, 0.5, 59.6], [18.0, -1.2, 52.4], 42],    //     o ROV desce para a água; a câmera chega à superfície
   [rel('s2.2', 1.7), [11.0, -0.85, 58.0], [19.6, -1.4, 52.0], 44],  //     mergulha (sentido inverso ao da abertura): bote por baixo, mergulhador no cabo-guia, saia da barreira
