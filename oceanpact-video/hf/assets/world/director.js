@@ -6,9 +6,8 @@ import { DURATION, BEATS, SERVICES, CUTS, beat, rel } from './timeline.js';
 import { MOOR_T, lineOut, FLOW_START, crewAt, truckAt } from './choreo.js';
 import { wetFraction, crossingWindows, crossingAt } from './crossing.js';
 export { DURATION, CUTS };
-// cortes de câmera: os das transições (CUTS) mais o corte por forma do 5.1 (trinca → tela do ultrassom; sai na Task 15)
-export const NDT_CUT = rel('s5.1', 2.64);
-export const CAM_CUTS = [...CUTS, NDT_CUT].sort((a, b) => a - b);
+// cortes de câmera: os das transições (CUTS); v2 Task 15: o 5.1 percorre o cordão sem corte (saiu o corte por forma)
+export const CAM_CUTS = [...CUTS].sort((a, b) => a - b);
 
 const clamp01 = t => Math.max(0, Math.min(1, t));
 const range = (t, a, b) => clamp01((t - a) / (b - a));
@@ -125,11 +124,15 @@ export function boomSegment(crane) {
 // 5.1–5.4: pontos dos ensaios no navio atracado (x proa, y cima, z boreste); ndt.js monta as peças neles e test_ndt confere
 const NDT_AT = {
   crack: [-40.37, 3.991, -9.452],   // 5.1 trinca na margem de cima do cordão do 1.1 (face interna da borda falsa de bombordo)
-  screen: [-39.2, 3.76, -9.0],      // 5.1 linha de base da tela do aparelho de ultrassom, sobre a maleta
+  screen: [-40.66, 4.15, -9.385],   // 5.1 aparelho de ultrassom pendurado pela alça na borda falsa, à esquerda da solda (origem = base da tela)
   cell: [-15.77, 5.95, 4.63],       // 5.2 célula de carga no gancho do guindaste de ré (vessels.js › userData.crane)
-  gauge: [-25.85, 4.66, -7.65],     // 5.3 centro do mostrador do manômetro na bomba comparadora
-  davit: [-7.9, 11.0, -4.75],       // 5.4 coluna do turco de ré da baleeira de bombordo
+  davit: [-7.9, 13.05, 7.0],        // 5.4 cabeço do braço de ré do turco da baleeira de boreste (estivado; vessels.js › lifeboat)
 };
+// 5.3 laboratório-contêiner de calibração no cais (mundo, sem balanço): contêiner de 20 pés com o eixo em x e a porta para a
+// terra (−x); a bancada corre na parede de +z logo depois da porta, com o manômetro de bordo ligado à bomba e ao calibrador
+// laboratório na faixa livre do cais entre a reach stacker estacionada do 4.3 (z ≤ 22,2) e o guindaste de esteira (z ≥ 26,2)
+const LAB_AT = [-11.0, 2.5, 25.0], LW = (dx, y, dz) => [LAB_AT[0] + dx, y, LAB_AT[2] + dz];   // mundo, relativo ao centro do laboratório
+const LAB = { at: LAB_AT, L: 6.06, W: 2.44, H: 2.59, floor: 2.62, gauge: LW(-2.28, 3.665, 0.66), cut: [rel('s5.3', 0.25), rel('s5.4', 0.25)] };
 // pontos-chave do mundo (consumidos pelos módulos 3D, pelo HUD e pelos testes)
 export const SPOTS = {
   berth: [BERTH.x, 0, BERTH.z],
@@ -147,7 +150,7 @@ export const SPOTS = {
   deckRepair: [10, SHIP.deckY, 36],                                   // 2.4 chapa trocada no convés de ré (hotwork.js)
   bowThruster: [15.03, -2.4, -38.75], seaChest: [21.5, -1.75, 0.1], propeller: [15.4, -3.5, 45],   // 2.2: túneis, caixas de mar e hélice de boreste
   ndt: shipToWorld(...NDT_AT.crack), utScreen: shipToWorld(...NDT_AT.screen), loadTest: shipToWorld(...NDT_AT.cell),   // 5.1–5.4
-  gauge: shipToWorld(...NDT_AT.gauge), davit: shipToWorld(...NDT_AT.davit),
+  gauge: [...LAB.gauge], davit: shipToWorld(...NDT_AT.davit),
 };
 // envelopes dos equipamentos do cais (quayside.js), para o teste de câmera: [[xmin,ymin,zmin],[xmax,ymax,zmax]]
 // caminhão-tanque: x local de −9,35 (armário traseiro) a +9,05 (para-choque da cabine), 2,6 m de largura, 4,6 m de altura
@@ -277,6 +280,7 @@ function craneAt(t) {
 // ré a bombordo (x local do navio −20, entre a borda falsa e o guindaste de bordo).
 export const STACKER = {
   z: 20, pivot: [-5.6, 4.0], hang: 1.6, carry: [3.4, 0.6], wheelR: 0.82, boom: [8.8, 15.5],
+  env: { rear: -8.32, front: 1.25, halfW: 2.22 },   // envelope em planta da máquina (equipment.js: contrapeso até x −8,32, para-choque +1,25, rodado duplo ±2,22)
   cyl: { mount: [0.3, 1.75], at: [5.2, -0.55], z: 0.6, r: 0.16, body: 2.05, rod: 1.95 }, cab: { x: [-2.75, -0.85], roof: 3.67 },   // cilindros de elevação e cabine (referencial da máquina)
   box: { size: [6.06, 2.59, 2.44], land: shipToWorld(-20, SHIP.deckY, -6) },
   drive: [rel('s4.1', -0.2), rel('s4.3', 1)], from: -28, stop: -2.6, ramp: 1.6,
@@ -488,6 +492,8 @@ export function sunDirAt(s) {
 const SL = (x, y, z) => shipToWorld(x, y, z);   // chave de câmera dada no navio atracado
 // chave dada no navio, com o alvo a ≥ 1,4 m na mesma linha de visada (nas macros o assunto fica perto; o alvo segue à frente dele)
 const AIM = (t, pos, subj, fov, d = 1.4) => { const P = SL(...pos), Q = SL(...subj), v = Q.map((q, i) => q - P[i]), l = Math.hypot(...v); return [t, P, P.map((p, i) => p + v[i] * Math.max(1, d / l)), fov]; };
+// LOOK: como AIM, em coordenadas do mundo (o laboratório do cais não anda com o navio)
+const LOOK = (t, P, Q, fov, d = 1.4) => { const v = Q.map((q, i) => q - P[i]), l = Math.hypot(...v); return [t, P, P.map((p, i) => p + v[i] * Math.max(1, d / l)), fov]; };
 const CAM = [
   // Ato 1 · debaixo d'água desde o início (coberto pelo preto da abertura); em 0:08 a linha do símbolo vira a superfície
   [rel('sonar'), [64, -1.6, -38], [58, -1.7, 10], 50],
@@ -575,23 +581,37 @@ const CAM = [
   [rel('climax', 3.8), [-14, 46, 86], [8, 5, 4], 40],           //   e recua pelo sul sobre o cais, sempre subindo: cais e navio lado a lado, zonas em fila
   [rel('climax', 6.27), [-28, 70, 118], [6, 6, 0], 40],          //   hora dourada com o sol baixo à esquerda (noroeste): sombras longas atravessam o cais
   [rel('tide', 0.55), [-40, 84, 140], [4, 6, -4], 38],          //   aérea alta sobre o pátio: estaleiro, cais e navio inteiros sob a barra da janela de atracação
-  // Ato 5 · corte por forma (esfera → ponto do ensaio) em 1:48; até 1:59 a câmera anda com o navio (rideShip)
-  AIM(rel('tide', 0.55), [-40.42, 4.38, -8.84], NDT_AT.crack, 24),          // 5.1 macro: yoke na solda do 1.1, partículas convergem para a trinca
-  AIM(NDT_CUT, [-40.39, 4.36, -8.95], NDT_AT.crack, 20),
-  AIM(NDT_CUT, [-39.2, 4.38, -8.55], NDT_AT.screen, 14),          // corte por forma: linha da trinca → linha de base do ultrassom
-  AIM(rel('s5.1', 3.365), [-39.2, 4.46, -8.45], NDT_AT.screen, 16),          // o eco da falha sobe quando a sonda chega à trinca
-  AIM(rel('s5.1', 4.546), [-39.9, 7.1, -7.85], [-39.85, 3.7, -9.15], 26),   // sobe no corredor de bombordo: tela, cabo, sonda na solda e o yoke na trinca
+  // Ato 7 · Prova (Task 15). 5.1: a câmera percorre o cordão do 1.1 (macro, foco no assunto) enquanto o inspetor aplica cada
+  // método com a mão; no UT recua para ter o cabeçote e a tela no quadro. 5.2 e 5.4 andam com o navio (rideShip); 5.3 é no cais.
+  // macro lateral pela esquerda (o lado livre: o inspetor ajoelha à direita da trinca), rente à parede e andando pelo cordão;
+  // por trás do ombro, o braço passava entre a lente e o cordão (revisão visual da Task 15)
+  AIM(rel('tide', 0.55), [-40.95, 4.42, -8.98], [-40.30, 4.00, -9.42], 36), // VT: lanterna rasante e calibre
+  AIM(rel('s5.1', 0.5), [-40.92, 4.40, -8.98], [-40.34, 4.00, -9.42], 35),  // LP: penetrante, pano, revelador
+  AIM(rel('s5.1', 2.4), [-40.86, 4.38, -9.02], [-40.38, 4.00, -9.42], 33),  // PM: yoke, tinta fluorescente sob a UV
+  AIM(rel('s5.1', 3.75), [-40.95, 4.46, -8.95], [-40.52, 4.10, -9.40], 36), // UT: gel, cabeçote andando e a tela pendurada ao lado
+  AIM(rel('s5.1', 4.99), [-40.92, 4.50, -8.90], [-40.52, 4.10, -9.40], 37),
   AIM(rel('s5.2', 0.45), [-34, 8.6, -7.0], [-26, 4.5, -4.0], 30),          // por cima dos contêineres, virando para o guindaste de ré
   AIM(rel('s5.2', 1.05), [-24.5, 8.2, -3.5], [-15.8, 5.0, 4.6], 24),       // 5.2 teste de carga: bolsa d'água no gancho, área isolada
   AIM(rel('s5.2', 2.6), [-23.0, 7.6, -2.4], [-15.8, 5.05, 4.6], 24),
-  AIM(rel('s5.3', 0.25), [-22.8, 7.55, -2.3], [-15.8, 5.05, 4.6], 24),        // Eclipse: corte para a calibração
-  AIM(rel('s5.3', 0.25), [-26.48, 5.4, -8.42], NDT_AT.gauge, 24),
-  AIM(rel('s5.3', 0.7), [-26.45, 5.35, -8.4], NDT_AT.gauge, 24),           // 5.3 calibração (macro, pelo corredor de bombordo)
-  AIM(rel('s5.3', 2.8), [-26.4, 5.13, -8.2], NDT_AT.gauge, 20),          // acima do cabeço de amarração de ré (convés + 0,85 m)
-  AIM(rel('s5.4', 0.25), [-26.38, 5.1, -8.18], NDT_AT.gauge, 20),            // Eclipse: corte para a salvatagem
-  AIM(rel('s5.4', 0.25), [-14.9, 12.9, -13.9], [-7.6, 11.0, -5.4], 36),
-  AIM(rel('s5.4', 1.333), [-14.5, 12.8, -13.5], [-7.6, 11.0, -5.4], 36),     // 5.4 baleeira e turco (por fora do costado de bombordo)
-  AIM(rel('s5.4', 3.733), [-13.2, 12.4, -12.3], [-7.7, 11.0, -5.2], 34),
+  AIM(rel('s5.3', 0.25), [-22.8, 7.55, -2.3], [-15.8, 5.05, 4.6], 24),        // Eclipse: corte para a calibração (no cais, sem balanço)
+  [rel('s5.3', 0.25), LW(-9.0, 4.3, -1.4), LW(-3.4, 3.5, 0.1), 32],             //   o laboratório visto pela testa (porta fechada, técnico na maçaneta), reach stacker à esquerda e navio ao fundo
+  [rel('s5.3', 0.75), LW(-7.6, 4.05, -0.7), LW(-3.2, 3.5, 0.25), 31],             //   a porta abre para fora: a câmera fica de frente para o vão, nunca só a parede lateral
+  [rel('s5.3', 1.1), LW(-5.3, 3.95, -0.15), LW(-2.9, 3.55, 0.35), 31],            //   e avança atrás do técnico quando ele já cruza o vão
+  LOOK(rel('s5.3', 1.5), LW(-3.15, 3.9, 0.42), LAB.gauge, 30),                     //   pela porta até a bancada: manômetro, bomba e calibrador
+  LOOK(rel('s5.3', 3.45), LW(-2.98, 3.86, 0.45), LAB.gauge, 27),
+  LOOK(rel('s5.3', 3.75), LW(-2.94, 3.85, 0.46), LAB.gauge, 27),                     // Eclipse: corte para a salvatagem
+  AIM(rel('s5.4', 0.25), [-14.6, 11.6, 19.2], [-5.6, 11.0, 7.6], 34),        // 5.4 Inspeção: baleeira estivada, inspetor no turco, tripulante no guincho
+  AIM(rel('s5.4', 0.6), [-14.0, 11.3, 18.5], [-6.0, 10.7, 7.8], 34),          //   (por fora do costado de boreste); o tripulante levanta o freio
+  AIM(rel('s5.4', 0.95), [-12.8, 5.0, 17.6], [-6.5, 0.0, 12.5], 34),          // Arriamento: a câmera desce pelo costado olhando a água; braços e
+  AIM(rel('s5.4', 1.3), [-12.2, 2.5, 17.3], [-6.1, -3.6, 12.6], 34),          //   baleeira passam por cima do quadro (elipse escondida pela câmera)
+  AIM(rel('s5.4', 1.45), [-11.9, 2.0, 17.15], [-5.8, -1.6, 12.6], 34),
+  AIM(rel('s5.4', 1.75), [-11.6, 1.6, 17.0], [-5.0, 1.0, 12.6], 33),          //   e sobe o olhar: a baleeira já perto da água, pousando devagar
+  AIM(rel('s5.4', 2.3), [-10.8, 1.4, 16.6], [-5.0, 0.9, 12.6], 31),
+  AIM(rel('s5.4', 2.6), [-9.4, 2.7, 15.9], [-6.6, 2.5, 12.6], 28),            // Liberação: o patrão puxa a alavanca vermelha e os gatos soltam
+  AIM(rel('s5.4', 3.1), [-9.6, 2.8, 16.1], [-6.4, 2.4, 12.7], 28),            //   (a baleeira se afasta, volta e é engatada de novo)
+  AIM(rel('s5.4', 3.32), [2.0, 9.5, 21.0], [9.0, 12.6, 9.0], 34),             // Recolhimento: sobe pelo costado até as balsas em casulo no trilho
+  AIM(rel('s5.4', 3.62), [5.5, 13.8, 20.0], [12.0, 13.2, 8.6], 34),           //   (a baleeira sobe e gira para dentro fora do quadro)
+  AIM(rel('s5.4', 3.95), [1.0, 14.0, 20.5], [-5.2, 11.4, 7.6], 36),           //   e volta ao turco: baleeira estivada, braços recolhidos
   [rel('dossier', 1.12), [40, 26, 110], [14, 6, 0], 40],          // selos (mundo claro por cima); a câmera vai para a partida
   [rel('undock'), [80, 20, 112], [16, 6, -4], 40],
   [rel('depart', 2.733), [96, 16, 86], [34, 6, -18], 40],
@@ -817,28 +837,85 @@ function flowsAt(t) {
 }
 
 // ---------- 5.1–5.4 inspeções e ensaios (ndt.js) ----------
+// v2 Task 15 (spec §7 1:52–2:08,5, §8, §9.6): cada método no instante do resultado, sempre pela mão de alguém
+// as trocas de ferramenta acontecem fora do quadro (bandejas junto dos joelhos do inspetor), entre os passos de cada método
+const M5 = [rel('tide', 0.55), rel('s5.1', 0.5), rel('s5.1', 2.4), rel('s5.1', 3.75), rel('s5.2')];   // VT, LP, PM, UT
+const RES5 = [rel('s5.1', 0.3), rel('s5.1', 2.25), rel('s5.1', 3.6), rel('s5.1', 4.7)];
+const LEVELS = [0.2, 0.4, 0.6, 0.8, 1.0], ERRS = [0.006, -0.004, 0.008, -0.005, 0.003];   // padrão e erro do manômetro de bordo
+const STROKES = [1.4, 1.82, 2.24, 2.66, 3.08].map(a => [rel('s5.3', a), rel('s5.3', a + 0.3)]);
 export const INSPECT = {
-  at: NDT_AT,
-  show: [rel('climax', 7.6), rel('dossier', 1.4)],                                    // peças do ato 5 no convés (fora disso nada é desenhado)
-  ride: [rel('tide', 0.55), rel('s5.4', 3.73), rel('dossier', 0.42)],                             // a câmera anda com o navio (macros sem tremer com o balanço)
-  pm: { conv: [rel('s5.1'), rel('s5.1', 2.18)] },                          // partículas magnéticas convergem para a trinca
-  ut: { cut: NDT_CUT, scan: [rel('s5.1', 2.91), rel('s5.1', 4.18)], flaw: [0.5, 0.86] },   // sonda anda pela solda; eco sobe na trinca
-  load: { fill: [rel('s5.2', 0.6), rel('s5.2', 2.2)], hold: [rel('s5.2', 2.2), rel('s5.2', 2.45)] },   // bolsa d'água enche; carga mantida
-  gauge: { pump: [rel('s5.3', 0.26), rel('s5.3', 0.96)], step: rel('s5.3', 0.53), target: 0.625, zeta: 0.35, omega: 14, ok: [rel('s5.3', 2.19), rel('s5.3', 2.63)] },
-  davit: { scan: [rel('s5.4', 0.4), rel('s5.4', 2.6)], ok: [rel('s5.4', 2.67), rel('s5.4', 3.07)] },
+  at: NDT_AT, lab: { ...LAB, door: [rel('s5.3', 0.35), rel('s5.3', 0.8)], walk: [rel('s5.3', 0.6), rel('s5.3', 1.36)] },
+  show: [rel('tide', 0.55), rel('dossier', 1.4)],                                    // peças do ato Prova (fora disso nada é desenhado)
+  // a câmera anda com o navio (macros sem tremer com o balanço) no 5.1/5.2 e no 5.4; no laboratório do cais, não
+  ride: [[rel('tide', 0.55), rel('s5.3', 0.25)], [rel('s5.4', 0.25), rel('s5.4', 3.95)]], rideOut: rel('dossier', 0.6),
+  methods: ['VT', 'LP', 'PM', 'UT'].map((key, k) => ({ key, t0: M5[k], t1: M5[k + 1], result: RES5[k] })),
+  vt: { sweep: [M5[0] + 0.05, RES5[0]] },                                                  // a luz rasante anda pelo cordão até a trinca
+  lp: { red: [rel('s5.1', 0.95), rel('s5.1', 1.3)], wipe: [rel('s5.1', 1.36), rel('s5.1', 1.66)], dev: [rel('s5.1', 1.9), rel('s5.1', 2.2)] },
+  pm: { ink: [rel('s5.1', 2.9), rel('s5.1', 3.2)], conv: [rel('s5.1', 2.92), RES5[2]] },  // tinta fluorescente; as partículas migram onde a tinta já caiu
+  ut: { gel: [rel('s5.1', 3.94), rel('s5.1', 4.2)], scan: [rel('s5.1', 4.25), rel('s5.1', 4.92)], flaw: [0.6, 0.72] },
+  load: { fill: [rel('s5.2', 0.6), rel('s5.2', 2.2)], hold: [rel('s5.2', 2.2), rel('s5.2', 2.45)] },   // bolsa enche pela bomba; carga mantida
+  gauge: { strokes: STROKES, levels: LEVELS, marks: STROKES.map(([, b]) => b + 0.08) },    // 5 bombadas, um ponto por patamar (o repique já assentou)
+  calib: { pts: LEVELS.map((v, k) => [v, v + ERRS[k]]) },
+  // salvatagem (MSC.402): Inspeção → Arriamento → Liberação → Recolhimento, saltos de tempo escondidos pela câmera. A descida
+  // rápida (até slowM metros da água) acontece com a câmera olhando a água; o resto, a 2 m/s freando, já no quadro
+  davit: { phases: [rel('s5.4'), rel('s5.4', 0.75), rel('s5.4', 2.3), rel('s5.4', 2.95), rel('s5.4', 4.0)], check: [rel('s5.4', 0.3), rel('s5.4', 0.6)],
+    brake: [rel('s5.4', 0.55), rel('s5.4', 0.7), rel('s5.4', 2.2), rel('s5.4', 2.32)], swing: [rel('s5.4', 0.95), rel('s5.4', 1.12)],
+    lower: [rel('s5.4', 1.12), rel('s5.4', 2.3)], fast: rel('s5.4', 1.3), drop: 8.39, slowM: 1.35, v0: 2.0, driftM: 0.3,
+    pull: [rel('s5.4', 2.49), rel('s5.4', 2.6)], release: rel('s5.4', 2.5), tongue: [rel('s5.4', 2.56), rel('s5.4', 2.62)], drift: [rel('s5.4', 2.6), rel('s5.4', 2.82), rel('s5.4', 2.98)],
+    rehook: [rel('s5.4', 2.98), rel('s5.4', 3.1)], hoist: [rel('s5.4', 3.1), rel('s5.4', 3.55)], swingIn: [rel('s5.4', 3.5), rel('s5.4', 3.72)] },
 };
+// manômetro: a pressão (padrão) só sobe durante a bombada; o ponteiro acompanha com um repique curto que morre logo depois
+function gaugeAt(t) {
+  const G = INSPECT.gauge, rd = INSPECT.calib.pts.map(p => p[1]);
+  let ref = 0, needle = 0, stroke = 0, pumping = false;
+  for (let k = 0; k < G.strokes.length; k++) {
+    const [a, b] = G.strokes[k];
+    if (t < a) break;
+    const u = smooth(range(t, a, b)), r0 = k ? G.levels[k - 1] : 0, n0 = k ? rd[k - 1] : 0;
+    ref = lerp(r0, G.levels[k], u); needle = lerp(n0, rd[k], u);
+    if (t <= b) { stroke = range(t, a, b); pumping = true; }
+    else { const tau = t - b; needle += 0.012 * Math.exp(-tau / 0.045) * Math.sin(2 * Math.PI * tau / 0.12); }
+  }
+  return { ref, needle, stroke, pumping };
+}
+function lifeboatAt(t) {
+  const D = INSPECT.davit, P = D.phases;
+  const phase = t < P[0] || t >= P[4] ? -1 : P.findIndex((p, i) => t >= p && t < P[i + 1]);
+  // descida (fração da queda total): rápida até 1 − slowM/drop (Hermite, chega com v0), depois v0 constante e freia até pousar
+  const Lf = 1 - D.slowM / D.drop, Tf = D.fast - D.lower[0], Ts = D.lower[1] - D.fast;
+  let down;
+  if (t < D.fast) { const u = range(t, D.lower[0], D.fast), m1 = D.v0 / D.drop * Tf; down = Lf * (3 * u * u - 2 * u * u * u) + m1 * (u * u * u - u * u); }
+  else { const tau = Math.min(t - D.fast, Ts), b = 2 * D.slowM / D.v0 - Ts, dd = tau < b ? D.v0 * tau : D.v0 * b + D.v0 * (tau - b) - D.v0 * (tau - b) ** 2 / (2 * (Ts - b)); down = Lf + dd / D.drop; }
+  // (b: início da frenagem, v0·b + v0·(Ts − b)/2 = slowM)
+  // içamento: os primeiros 12 cm devagar (à vista), o resto fora do quadro
+  const h = Math.max(0, t - D.hoist[0]), Th = D.hoist[1] - D.hoist[0], s0 = 0.12 / D.drop;
+  const up = t < D.hoist[0] ? 0 : h < 0.12 ? s0 * (h / 0.12) ** 2 : s0 + (1 - s0) * smoother(range(h, 0.12, Th));
+  const lowered = t < D.lower[0] ? 0 : Math.min(1, down) * (1 - up);
+  const swing = smooth(range(t, D.swing[0], D.swing[1])) * (1 - smooth(range(t, D.swingIn[0], D.swingIn[1])));
+  const steps = [smooth(range(t, D.check[0], D.check[1])), smooth(range(t, D.lower[0], D.lower[1])), smooth(range(t, D.pull[0], D.drift[2] - 0.08)), smooth(range(t, D.rehook[0], D.swingIn[1] + 0.05))];
+  return { phase, steps, swing, lowered, release: t >= D.release ? 1 : 0, hooked: t < D.release || t >= D.rehook[1] ? 1 : 0, rehook: range(t, D.rehook[0], D.rehook[1]),
+    drift: smooth(range(t, D.drift[0], D.drift[1])) * (1 - smooth(range(t, D.drift[1], D.drift[2]))),
+    tongue: smooth(range(t, D.tongue[0], D.tongue[1])) * (1 - smooth(range(t, D.rehook[0], D.rehook[1]))),
+    brake: smooth(range(t, D.brake[0], D.brake[1])) * (1 - smooth(range(t, D.brake[2], D.brake[3]))), pull: smooth(range(t, D.pull[0], D.pull[1])) * (1 - smooth(range(t, D.rehook[0], D.rehook[1]))) };
+}
 export function inspectAt(t) {
-  const P = INSPECT, sm = (a) => smoother(range(t, a[0], a[1]));
-  const probe = sm(P.ut.scan), echo = smooth(range(probe, P.ut.flaw[0], P.ut.flaw[1]));
-  // manômetro: resposta de 2ª ordem subamortecida ao degrau de pressão da bomba (passa do valor, oscila e assenta)
-  const G = P.gauge, tau = t - G.step, wn = G.omega, wd = wn * Math.sqrt(1 - G.zeta ** 2), a = G.zeta * wn;
-  const needle = tau <= 0 ? 0 : G.target * (1 - Math.exp(-a * tau) * (Math.cos(wd * tau) + a / wd * Math.sin(wd * tau)));
+  const P = INSPECT, sm = (a) => smoother(range(t, a[0], a[1])), MT = P.methods;
+  const method = t < MT[0].t0 || t >= MT[3].t1 ? -1 : MT.findIndex(m => t >= m.t0 && t < m.t1);
+  const ind = MT.map(m => smooth(range(t, m.result, m.result + 0.2)));
+  const probe = sm(P.ut.scan), echo = smooth(range(probe, P.ut.flaw[0], P.ut.flaw[1])) * (1 - smooth(range(probe, 0.9, 1.0)) * 0.6);
+  const lpStage = t >= MT[1].result ? 2 : t >= P.lp.dev[0] ? 1 : 0;
+  const fill = sm(P.load.fill), g = gaugeAt(t), d = lifeboatAt(t), G = P.gauge;
   return {
-    pm: { conv: sm(P.pm.conv) },
-    ut: { probe, echo },
-    load: { fill: sm(P.load.fill), hold: sm(P.load.hold) },
-    gauge: { needle, ref: G.target * smooth(range(t, G.pump[0], G.pump[1])), ok: smooth(range(t, G.ok[0], G.ok[1])), stroke: range(t, G.pump[0], G.pump[1]) },
-    davit: { scan: sm(P.davit.scan), ok: smooth(range(t, P.davit.ok[0], P.davit.ok[1])) },
+    method, ind,
+    vt: { sweep: sm(P.vt.sweep) },
+    lp: { stage: lpStage, red: range(t, P.lp.red[0], P.lp.red[1]), wipe: range(t, P.lp.wipe[0], P.lp.wipe[1]), dev: range(t, P.lp.dev[0], P.lp.dev[1]) },
+    pm: { ink: range(t, P.pm.ink[0], P.pm.ink[1]), conv: sm(P.pm.conv) },
+    ut: { gel: range(t, P.ut.gel[0], P.ut.gel[1]), probe, echo },
+    load: { fill, curve: fill, hold: sm(P.load.hold) },
+    lab: { door: smooth(range(t, P.lab.door[0], P.lab.door[1])), walk: smooth(range(t, P.lab.walk[0], P.lab.walk[1])) },
+    gauge: g, calib: { points: G.marks.filter(m => t >= m).length },
+    davit: { phase: d.phase, steps: d.steps, swing: d.swing, drift: d.drift, hooked: d.hooked, rehook: d.rehook, brake: d.brake, pull: d.pull, tongue: d.tongue },
+    lifeboat: { lowered: d.lowered }, release: d.release,
   };
 }
 
@@ -861,7 +938,8 @@ export function stateAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
   const lines = linesAt(t), ship = shipAt(t, lines), flows = flowsAt(t), moving = 1 - ship.moored;
   const bob = { roll: (0.003 + 0.01 * moving) * Math.sin(0.7 * t + 1.1), pitch: (0.0018 + 0.004 * moving) * Math.sin(0.52 * t), heave: 0.04 * Math.sin(0.61 * t) };
-  const cam = camAt(t), R = INSPECT.ride, ride = t >= R[0] && t < R[2] ? 1 - smooth(range(t, R[1], R[2])) : 0, light = lightAt(t);
+  const cam = camAt(t), R = INSPECT.ride, light = lightAt(t);
+  const ride = t >= R[0][0] && t < R[0][1] ? 1 : t >= R[1][0] && t < INSPECT.rideOut ? 1 - smooth(range(t, R[1][1], INSPECT.rideOut)) : 0;
   if (ride > 0) for (const k of ['pos', 'target']) { const q = rideShip(cam[k], ship, bob); cam[k] = cam[k].map((v, i) => lerp(v, q[i], ride)); }
   cam.focus = Math.hypot(...cam.target.map((v, i) => v - cam.pos[i]));   // foco do desfoque de profundidade (main.js)
   const SW = [rel('section', 0.15), rel('section', 2.85)];   // varredura do corte de seção

@@ -41,7 +41,24 @@ function gBeam(a, b, w, h, up = [0, 1, 0], taper = null) {
   _m.makeBasis(X, Y, Z).setPosition(A); return g.applyMatrix4(_m);
 }
 const gTube = (pts, r, seg = 8, tseg = 12) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), tseg, r, seg, false);
+// tampa as duas pontas de um TubeGeometry (leque com vértices próprios: a tampa fica plana e a aresta da ponta, viva)
+function capTube(g) {
+  const P = g.attributes.position, Nm = g.attributes.normal, rs = g.parameters.radialSegments, ts = g.parameters.tubularSegments, path = g.parameters.path;
+  const pos = Array.from(P.array), nor = Array.from(Nm.array), idx = Array.from(g.index.array);
+  [[0, 0, -1], [ts, 1, 1]].forEach(([ring, u, dir]) => {
+    const c = path.getPointAt(u), n = path.getTangentAt(u).multiplyScalar(dir), base = pos.length / 3;
+    pos.push(c.x, c.y, c.z); nor.push(n.x, n.y, n.z);
+    for (let j = 0; j <= rs; j++) { const k = ring * (rs + 1) + j; pos.push(P.getX(k), P.getY(k), P.getZ(k)); nor.push(n.x, n.y, n.z); }
+    const a = V3(pos[(base + 1) * 3], pos[(base + 1) * 3 + 1], pos[(base + 1) * 3 + 2]).sub(c), b = V3(pos[(base + 2) * 3], pos[(base + 2) * 3 + 1], pos[(base + 2) * 3 + 2]).sub(c);
+    const flip = V3().crossVectors(a, b).dot(n) < 0;
+    for (let j = 0; j < rs; j++) { const p = base + 1 + j, q = base + 2 + j; flip ? idx.push(base, q, p) : idx.push(base, p, q); }
+  });
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setIndex(idx); return o;
+}
 const at4 = (g, M4, dz = 0) => { if (dz) g.translate(0, 0, dz); return g.applyMatrix4(M4); };
+// planta sem pontos repetidos nem colineares (a triangulação das tampas descarta esses pontos e as laterais não: junção em T)
+const planClean = (pl) => pl.filter((p, i) => { const a = pl[(i - 1 + pl.length) % pl.length], c = pl[(i + 1) % pl.length];
+  return Math.hypot(p[0] - a[0], p[1] - a[1]) > 1e-6 && Math.abs((p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0])) > 1e-8; });
 // prisma entre duas plantas (mesma contagem de vértices) — faces planas, orientação corrigida para fora
 function gPrism(pb, y0, pt, y1, top = true, bottom = false) {
   const n = pb.length, pos = []; let cx = 0, cz = 0; pb.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= n; cz /= n;
@@ -225,6 +242,20 @@ function hullPatch(H, x0, x1, y0, y1, side, off = 0.03, nx = 16, ny = 3, inner =
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; inner ? idx.push(a, d, b, a, c, d) : idx.push(a, b, d, a, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+function hullSlab(H, x0, x1, y0, y1, side, offIn, offOut, nx = 4, ny = 1) {
+  const pos = [], idx = [], W = nx + 1, N = W * (ny + 1);
+  [offOut, offIn].forEach(off => { for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const u = i / nx, x = side > 0 ? lerp(x0, x1, u) : lerp(x1, x0, u), y = lerp(y0, y1, j / ny); pos.push(x, y, side * (H.zs(x, y) + off)); } });
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, b, d, a, d, c, N + a, N + d, N + b, N + a, N + c, N + d); }
+  const per = []; for (let i = 0; i < nx; i++) per.push(i); for (let j = 0; j < ny; j++) per.push(j * W + nx); for (let i = nx; i > 0; i--) per.push(ny * W + i); for (let j = ny; j > 0; j--) per.push(j * W);
+  const at = (k) => V3(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]), mid = V3(); for (let k = 0; k < 2 * N; k++) mid.add(at(k)); mid.divideScalar(2 * N);
+  per.forEach((p, k) => {
+    const q = per[(k + 1) % per.length], Q = [at(p), at(q), at(q + N), at(p + N)], b = pos.length / 3; Q.forEach(v => pos.push(v.x, v.y, v.z));
+    const n = V3().crossVectors(Q[1].clone().sub(Q[0]), Q[2].clone().sub(Q[0])), out = Q[0].clone().add(Q[2]).multiplyScalar(0.5).sub(mid);
+    n.dot(out) >= 0 ? idx.push(b, b + 1, b + 2, b, b + 2, b + 3) : idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 // referencial sobre o costado: z local = normal para fora, y local = para cima, x local = sentido de leitura
 function hullFrame(H, x, y, side, off = 0) {
   const e = 0.05, z = H.zs(x, y), zx = (H.zs(x + e, y) - H.zs(x - e, y)) / (2 * e), zy = (H.zs(x, y + e) - H.zs(x, y - e)) / (2 * e);
@@ -389,7 +420,7 @@ function hullPlan(wAt, x0, x1, hw, mg, ch, n = 6, chA = 0) {
 }
 // retângulo de cantos arredondados (planta)
 function rrect(x0, x1, hw, r, seg = 3) {
-  const o = [], c = [[x1 - r, hw - r, 0], [x1 - r, -hw + r, -HP], [x0 + r, -hw + r, PI], [x0 + r, hw - r, HP]];
+  const o = [], c = [[x1 - r, hw - r, 0], [x0 + r, hw - r, HP], [x0 + r, -hw + r, PI], [x1 - r, -hw + r, 3 * HP]];   // cantos na ordem do arco (antes: planta cruzada, tampas sem triângulos)
   c.forEach(([cx, cz, a0]) => { for (let k = 0; k <= seg; k++) { const a = a0 + k / seg * HP; o.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } });
   return o.reverse();
 }
@@ -472,7 +503,7 @@ function ladder(P, x, y0, y1, z, mat, ry = 0, w = 0.45) {
 }
 // ventilação tipo cogumelo, pescoço de ganso, caixas de venezianas e condensadoras
 function mushroom(P, x, y, z, mat, r = 0.32) { P.add(mat, gCyl(r * 0.55, r * 0.55, 0.9, 10, x, y + 0.45, z)); P.add(mat, gCyl(r * 0.3, r, 0.28, 12, x, y + 1.0, z)); }
-function goose(P, x, y, z, mat, ry = 0, r = 0.16) { P.add(mat, gTube([[x, y, z], [x, y + 0.7, z], [x + 0.18 * Math.cos(ry), y + 0.95, z - 0.18 * Math.sin(ry)], [x + 0.32 * Math.cos(ry), y + 0.75, z - 0.32 * Math.sin(ry)]], r, 6, 6)); }
+function goose(P, x, y, z, mat, ry = 0, r = 0.16) { P.add(mat, capTube(gTube([[x, y, z], [x, y + 0.7, z], [x + 0.18 * Math.cos(ry), y + 0.95, z - 0.18 * Math.sin(ry)], [x + 0.32 * Math.cos(ry), y + 0.75, z - 0.32 * Math.sin(ry)]], r, 6, 6))); }
 function louvreBox(P, x, y, z, w, h, d, mat, dark, ry = 0) {
   P.add(mat, gBox(w, h, d, x, y + h / 2, z, 0, ry));
   for (let k = 0; k < 4; k++) { const yy = y + h * (0.25 + k * 0.17); P.add(dark, gBox(w * 0.8, 0.05, d + 0.02, x, yy, z, 0, ry)); }
@@ -529,20 +560,119 @@ function lifeboatGeo() {
   }
   return (LB_GEO = gLoftRings(rings));
 }
-function lifeboat(P, M, bodyM, x, y, z, side, davitM) {
-  P.add(bodyM, lifeboatGeo().clone().translate(x, y, z), E);
-  P.add(M.white, gBox(1.5, 0.55, 1.25, x - 1.7, y + 3.05, z)); P.add(M.glass, gBox(1.52, 0.25, 1.27, x - 1.7, y + 3.12, z), NS);   // posto do timoneiro
-  P.add(bodyM, gBox(0.9, 0.12, 0.9, x + 1.6, y + 2.92, z), NS);                     // escotilha de vante
-  [-2.3, 2.3].forEach(u => P.add(davitM, gBox(0.35, 0.75, 1.5, x + u, y - 0.05, z), NS));   // berços de estiva
-  [-1, 1].forEach(q => { for (let k = -2; k <= 1; k++) P.add(M.glass, gBox(0.5, 0.22, 0.08, x + k * 1.05 - 0.2, y + 2.1, z + q * 1.12, q * 0.42, 0, 0), NS); });   // vigias da capota
-  { const band = []; for (let k = 0; k <= 32; k++) { const a = k / 32 * TAU, t = Math.cos(a) * 0.99; band.push([x + t * LB_L / 2, y + 1.25 + 0.25 * t * t, z + Math.sign(Math.round(Math.sin(a) * 1e6)) * ((LB_B / 2) * lbHalf(t) + 0.04)]); }
-    P.add(M.white, gTube(band, 0.07, 6, 64), NS); }
-  [-2.9, 2.9].forEach(u => {   // turcos de braço (pivotados no convés, por dentro) com tiradores e gatos
-    const bx = x + u, zi = z - side * 2.1;
-    P.add(davitM, gBeam([bx, y - 0.4, zi], [bx, y + 3.7, zi - side * 0.3], 0.3, 0.4, [side, 0, 0]));
-    P.add(davitM, gBeam([bx, y + 3.7, zi - side * 0.3], [bx, y + 4.0, z], 0.26, 0.34, [0, 1, 0]));
-    P.add(M.dark, gRod([bx, y + 3.95, z], [bx * 0.9 + x * 0.1, y + 3.1, z], 0.03, 4), NS);
+// baleeira, turco de braço por gravidade e guincho (spec v2 §8 e item 16). Cada bordo é um grupo próprio, fora das malhas
+// mescladas do navio; o de boreste anima no 5.4 (ndt.js chama ship.userData.lifeboat.set). Referenciais locais:
+//   baleeira — origem na quilha, eixo x; gatos de liberação em x ±2,9, olhal a 2,85 m da quilha; posto do patrão em x −1,7
+//   braço — origem no pivô (convés, por fora da baleeira); estivado se inclina para dentro até o cabeço sobre a baleeira;
+//           gira 76° para fora (rotação em x) e a baleeira pende das tiras por fora do costado
+export const DAVIT = { pivY: -0.1, deckY: -0.45, pivZ: 1.9, arm: [4.1, -1.9], hang: 1.15, hookUp: 2.85, hookX: 2.9, out: 76 * PI / 180, waterKeel: -0.6, winch: [-5.2, 0.45] };
+const closedTube = (pts, r, seg = 8, tseg = 64) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), true), tseg, r, seg, true);
+function lifeboatParts(P, M, bodyM, side, red) {
+  P.add(bodyM, lifeboatGeo().clone(), E);
+  P.add(M.white, gBox(1.5, 0.55, 1.25, -1.7, 3.05, 0)); P.add(M.glass, gBox(1.52, 0.25, 1.27, -1.7, 3.12, 0), NS);   // posto do patrão
+  P.add(M.dark, gBox(0.64, 0.03, 0.64, -1.7, 3.335, 0), NS);                          // escotilha aberta do patrão
+  P.add(M.white, gBox(0.66, 0.66, 0.06, -2.05, 3.66, 0, 0, 0, 0.12), NS);              // tampa aberta, de pé para ré
+  P.add(bodyM, gBox(0.9, 0.12, 0.9, 1.6, 2.92, 0), NS);                               // escotilha de vante
+  [-1, 1].forEach(q => { for (let k = -2; k <= 1; k++) P.add(M.glass, gBox(0.5, 0.22, 0.08, k * 1.05 - 0.2, 2.1, q * 1.12, q * 0.42, 0, 0), NS); });   // vigias da capota
+  { const band = []; for (let k = 0; k < 32; k++) { const a = k / 32 * TAU, t = Math.cos(a) * 0.99; band.push([t * LB_L / 2, 1.25 + 0.25 * t * t, Math.sign(Math.round(Math.sin(a) * 1e6) || 1) * ((LB_B / 2) * lbHalf(t) + 0.04)]); }
+    P.add(M.white, closedTube(band, 0.07, 6, 64), NS); }
+  // gatos de liberação sob carga: coluna pela capota, base, haste e bico (a lingueta móvel fica fora: liberação)
+  [-DAVIT.hookX, DAVIT.hookX].forEach(hx => {
+    const t = hx / (LB_L / 2), yt = 3.05 - 0.55 * t * t - (t > 0 ? 0.75 * t * t : 0), y0 = DAVIT.hookUp - 0.12;
+    P.add(M.dark, gBox(0.16, y0 - yt + 0.2, 0.16, hx, (y0 + yt - 0.2) / 2, 0));
+    P.add(M.dark, gBox(0.3, 0.06, 0.26, hx, y0, 0), NS);
+    P.add(M.galv, gBox(0.07, 0.24, 0.06, hx - 0.06, y0 + 0.15, 0)); P.add(M.galv, gBox(0.16, 0.06, 0.06, hx, y0 + 0.05, 0));
+    P.add(M.galv, gBox(0.06, 0.1, 0.06, hx + 0.06, y0 + 0.11, 0));
   });
+  // alavanca de liberação: caixa no rebordo da escotilha (lado de fora) com placa listrada; a haste vermelha é peça móvel
+  P.add(M.dark, gBox(0.18, 0.12, 0.14, -1.28, 3.39, side * 0.4), NS);
+  P.add(M.yellow, gBox(0.2, 0.025, 0.16, -1.28, 3.335, side * 0.4), NS);
+  if (red) P.add(red, gBox(0.05, 0.05, 0.05, -1.28, 3.47, side * 0.4), NS);
+}
+function davitArmParts(P, M, davitM, side, bar) {   // no referencial do pivô
+  const [ay, az] = DAVIT.arm, H = [0, ay, az * side];
+  P.add(davitM, gCyl(0.13, 0.13, 0.46, 16, 0, 0, 0, 0, 0, HP));                       // pino do pivô
+  P.add(davitM, gBeam([0, 0, 0], H, 0.26, 0.42, [0, -az * side, ay], [0.2, 0.3]), E);  // braço em caixão, afunilado
+  P.add(davitM, gBox(0.32, 0.36, 0.52, 0, ay, az * side));                            // cabeço com a roldana
+  P.add(M.dark, gCyl(0.17, 0.17, 0.12, 18, 0, ay - 0.12, az * side, 0, 0, HP), NS);
+  P.add(M.galv, gCyl(0.05, 0.05, 0.36, 10, 0, ay - 0.12, az * side, 0, 0, HP), NS);
+  if (bar) P.add(davitM, gRod([0, ay - 0.08, az * side], [bar, ay - 0.08, az * side], 0.075, 12, false));   // travessa entre os braços
+}
+function deckParts(P, M, davitM, side, red) {   // no referencial da quilha da baleeira estivada: berços, bases, batentes e guincho
+  [-2.3, 2.3].forEach(u => P.add(davitM, gBox(0.35, 0.75, 1.5, u, -0.05, 0), NS));
+  [-DAVIT.hookX, DAVIT.hookX].forEach(u => {
+    P.add(davitM, gBox(0.72, DAVIT.pivY - DAVIT.deckY, 0.9, u, (DAVIT.pivY + DAVIT.deckY) / 2, side * DAVIT.pivZ));   // base do pivô
+    P.add(davitM, gBox(0.12, 0.42, 0.42, u - 0.22, DAVIT.pivY + 0.05, side * DAVIT.pivZ)); P.add(davitM, gBox(0.12, 0.42, 0.42, u + 0.22, DAVIT.pivY + 0.05, side * DAVIT.pivZ));
+    P.add(M.rubber, gBox(0.3, 0.14, 0.22, u, DAVIT.pivY + 0.2, side * (DAVIT.pivZ - 0.3)), NS);   // batente do braço estivado
+  });
+  // guincho a ré do braço de ré: base, tambor com cabo enrolado, freio de cinta, motor e caixa de comando
+  const [wx, wz] = DAVIT.winch, by = DAVIT.deckY;
+  P.add(M.steel, gBox(1.25, 0.12, 0.8, wx, by + 0.06, side * wz));
+  [-0.5, 0.5].forEach(u => P.add(M.steel, gBox(0.08, 0.72, 0.62, wx + u, by + 0.48, side * wz)));
+  P.add(M.dark, gCyl(0.22, 0.22, 0.86, 22, wx, by + 0.6, side * wz, 0, 0, HP));
+  P.add(M.galv, gCyl(0.235, 0.235, 0.7, 22, wx, by + 0.6, side * wz, 0, 0, HP), NS);
+  P.add(M.dark, gCyl(0.3, 0.3, 0.06, 22, wx - 0.38, by + 0.6, side * wz, 0, 0, HP), NS);
+  P.add(M.steel, gBox(0.42, 0.34, 0.4, wx + 0.86, by + 0.29, side * wz));            // motor de içamento
+  P.add(M.yellow, gBox(0.2, 0.3, 0.12, wx + 0.86, by + 0.62, side * (wz - 0.24)), NS);   // caixa de comando
+  if (red) P.add(red, gCyl(0.03, 0.03, 0.03, 10, wx + 0.86, by + 0.74, side * (wz - 0.31), HP, 0, 0), NS);
+}
+function lifeboatRig(M, bodyM, davitM, x, y, z, side, animated) {
+  const root = new THREE.Group(); root.name = side > 0 ? 'salvatagem-be' : 'salvatagem-bb';
+  const red = K.mat(0xc8231c, { rough: 0.4, metal: 0.2 });
+  const piv = [-DAVIT.hookX, DAVIT.hookX].map(u => V3(x + u, y + DAVIT.pivY, z + side * DAVIT.pivZ));
+  // convés (fixo)
+  { const P = new Parts(); deckParts(P, M, davitM, side, red); const g = P.build(new THREE.Group()); g.position.set(x, y, z); g.name = 'turco-base'; root.add(g); }
+  // baleeira
+  const boat = new THREE.Group(); boat.name = 'baleeira'; root.add(boat);
+  { const P = new Parts(); lifeboatParts(P, M, bodyM, side, animated ? null : red); P.build(boat); }
+  // braços (o de ré leva a travessa até o de vante)
+  const arms = piv.map((p, i) => { const g = new THREE.Group(); g.name = 'turco-braco'; g.position.copy(p); root.add(g);
+    const P = new Parts(); davitArmParts(P, M, davitM, side, i === 0 ? 2 * DAVIT.hookX : 0); P.build(g); return g; });
+  // linguetas dos gatos (abrem na liberação), alavanca de liberação e alavanca de freio do guincho
+  const mkMesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.castShadow = true; o.receiveShadow = true; o.userData.noEdges = true; return o; };
+  const tongues = [-DAVIT.hookX, DAVIT.hookX].map(hx => { const g = new THREE.Group(); g.position.set(hx + 0.06, DAVIT.hookUp - 0.07, 0); boat.add(g);
+    g.add(mkMesh(new THREE.BoxGeometry(0.05, 0.16, 0.05).translate(0, 0.08, 0), M.orange, 'gato-lingueta')); return g; });
+  const lever = new THREE.Group(); lever.position.set(-1.28, 3.45, side * 0.4); boat.add(lever);
+  lever.add(mkMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 10).translate(0, 0.17, 0), red, 'alavanca-liberacao'));
+  lever.add(mkMesh(new THREE.BoxGeometry(0.12, 0.04, 0.04).translate(0, 0.34, 0), red, 'alavanca-liberacao-punho'));
+  lever.rotation.z = -0.35;   // armada (inclinada para vante); puxar gira para ré
+  const [wx, wz] = DAVIT.winch, brake = new THREE.Group(); brake.position.set(x + wx - 0.46, y + DAVIT.deckY + 0.6, z + side * wz); root.add(brake);
+  brake.add(mkMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.78, 10).translate(0, 0.39, 0).rotateX(-side * HP), M.yellow, 'freio-alavanca'));
+  brake.add(mkMesh(new THREE.SphereGeometry(0.07, 12, 9).translate(0, 0, -side * 0.78), M.steel, 'freio-contrapeso'));
+  // moitões (seguem a ponta das tiras) e cabos (tiras duplas e cabo do guincho: cilindros abertos, userData.open)
+  const blocks = piv.map(() => { const g = new THREE.Group(); root.add(g);
+    g.add(mkMesh(new THREE.BoxGeometry(0.16, 0.3, 0.12).translate(0, 0.17, 0), M.yellow, 'moitao'));
+    g.add(mkMesh(new THREE.TorusGeometry(0.06, 0.018, 8, 18).rotateY(HP).translate(0, -0.03, 0), M.galv, 'moitao-elo')); return g; });
+  const ropeG = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0);
+  const rope = (r) => { const o = mkMesh(ropeG, M.dark, 'tira'); o.userData.open = true; o.userData.r = r; root.add(o); return o; };
+  const falls = piv.flatMap(() => [rope(0.014), rope(0.014)]), wire = rope(0.012);
+  const setRope = (o, a, b) => { const d = b.clone().sub(a), L = Math.max(1e-3, d.length()); o.position.copy(a); o.quaternion.setFromUnitVectors(UPV, d.divideScalar(L)); o.scale.set(o.userData.r, L, o.userData.r); };
+  const R = Math.hypot(...DAVIT.arm), phi0 = Math.atan2(DAVIT.arm[1] * side, DAVIT.arm[0]);   // ângulo do braço estivado a partir da vertical
+  const headAt = (i, sw) => { const a = phi0 + side * sw * DAVIT.out; return V3(piv[i].x, piv[i].y + R * Math.cos(a), piv[i].z + R * Math.sin(a)); };
+  const keelOf = (sw) => headAt(0, sw).y - DAVIT.hang - DAVIT.hookUp;
+  const drop = keelOf(1) - DAVIT.waterKeel;
+  const st = { swing: 0, lowered: 0, drift: 0, tongue: 0, pull: 0, brake: 0, keel: y, zc: z, heads: [], blocks: [], hooks: [] };
+  function set(o = {}) {
+    const sw = o.swing ?? 0, lw = o.lowered ?? 0, dr = o.drift ?? 0;
+    arms.forEach(g => { g.rotation.x = side * sw * DAVIT.out; });
+    const heads = [0, 1].map(i => headAt(i, sw)), keelHang = heads[0].y - DAVIT.hang - DAVIT.hookUp - lw * drop;
+    boat.position.set(x, keelHang, heads[0].z + side * (o.driftM ?? 0.3) * dr);
+    tongues.forEach(g => { g.rotation.z = -1.1 * (o.tongue ?? 0); });
+    lever.rotation.z = -0.35 + 0.95 * (o.pull ?? 0);
+    brake.rotation.x = side * (0.3 + 0.55 * (o.brake ?? 0));
+    const blk = heads.map((h, i) => V3(piv[i].x, keelHang + DAVIT.hookUp + 0.02, h.z));
+    blocks.forEach((g, i) => g.position.copy(blk[i]));
+    heads.forEach((h, i) => { [-0.045, 0.045].forEach((dz, k) => setRope(falls[i * 2 + k], V3(h.x, h.y - 0.2, h.z + dz), V3(h.x, blk[i].y + 0.32, blk[i].z + dz * 0.6))); });
+    setRope(wire, V3(x + wx - 0.2, y + DAVIT.deckY + 0.82, z + side * wz), V3(heads[0].x - 0.12, heads[0].y + 0.05, heads[0].z));
+    Object.assign(st, { swing: sw, lowered: lw, drift: dr, tongue: o.tongue ?? 0, pull: o.pull ?? 0, brake: o.brake ?? 0, keel: keelHang, zc: boat.position.z, heads, blocks: blk,
+      hooks: [-DAVIT.hookX, DAVIT.hookX].map(hx => V3(x + hx, keelHang + DAVIT.hookUp, boat.position.z)) });
+  }
+  set({});
+  if (animated) { boat.userData.prop = 'baleeira'; boat.userData.vmax = 3; }
+  const brakeHandle = () => V3(0, 0, -side * 0.78).applyEuler(brake.rotation).add(brake.position);
+  const leverGrip = () => boat.localToWorld(V3(0, 0.34, 0).applyEuler(lever.rotation).add(lever.position));
+  return { group: root, boat, arms, blocks, tongues, lever, brake, set, st, piv, drop, side, helm: V3(-1.7, 2.25, 0), beam: LB_B, brakeHandle, leverGrip,
+    headAt, keelOf, x, y, z };
 }
 // bote de resgate (FRC) laranja sobre berço
 function rescueBoat(P, M, x, y, z) {
@@ -566,7 +696,7 @@ function knuckleCrane(P, M, o) {
   if (o.small) {   // guindaste compacto de coluna (sem casa de máquinas): coluna giratória, posto de comando lateral
     add(mat, gCyl(R * 0.75, R * 0.85, hh, 14, 0, hh / 2, 0), E); add(M.dark, gBox(0.5, 0.9, 0.5, 0.2, 0.6, (o.cab || 1) * (R + 0.35)), NS);
   } else {
-  add(mat, gPrism([[-hl * 0.6, -hw / 2], [hl * 0.4, -hw / 2], [hl * 0.4, hw / 2], [-hl * 0.6, hw / 2]], 0, [[-hl * 0.6, -hw / 2], [hl * 0.25, -hw / 2], [hl * 0.25, hw / 2], [-hl * 0.6, hw / 2]], hh), E);
+  add(mat, gPrism([[-hl * 0.6, -hw / 2], [hl * 0.4, -hw / 2], [hl * 0.4, hw / 2], [-hl * 0.6, hw / 2]], 0, [[-hl * 0.6, -hw / 2], [hl * 0.25, -hw / 2], [hl * 0.25, hw / 2], [-hl * 0.6, hw / 2]], hh, true, true), E);   // casa do guindaste fechada embaixo
   add(M.dark, gBox(0.08, hh * 0.5, hw * 0.7, -hl * 0.6 - 0.04, hh * 0.5, 0), NS);   // grelha de ventilação
   if (o.roofRail) {   // teto da casa de máquinas com guarda-corpo (plataforma de manutenção)
     const rp = [[-hl * 0.6 + 0.1, -hw / 2 + 0.1], [hl * 0.2, -hw / 2 + 0.1], [hl * 0.2, hw / 2 - 0.1], [-hl * 0.6 + 0.1, hw / 2 - 0.1]].map(([x, z]) => { const v = V3(x, hh, z).applyMatrix4(T); return [v.x, v.z]; });
@@ -593,8 +723,8 @@ function knuckleCrane(P, M, o) {
   { const c0 = along(foot, L1 * 0.62, a1, 0, bw * 0.7), c1 = along(kn, L2 * 0.12, a2, 0, bw * 0.55), mid = [lerp(c0[0], c1[0], 0.6), lerp(c0[1], c1[1], 0.6), 0]; add(M.dark, gRod(c0, mid, 0.16, 10, false)); add(M.galv, gRod(mid, c1, 0.08, 8)); }
   // moitão com gancho pendurado na ponta do jib
   const hookY = o.hookY != null ? o.hookY - (by + H + 0.32) : tip[1] - 2.2;
-  add(M.dark, gRod([tip[0], tip[1] - 0.3, 0], [tip[0], hookY + 0.6, 0], 0.03, 4), NS);
-  add(acc, gBox(0.6, 0.8, 0.4, tip[0], hookY + 0.3, 0)); add(M.dark, new THREE.TorusGeometry(0.22, 0.06, 6, 10, PI * 1.4).rotateZ(-0.6).translate(tip[0], hookY - 0.2, 0), NS);
+  add(M.dark, gRod([tip[0], tip[1] - 0.3, 0], [tip[0], hookY + 0.6, 0], 0.03, 4, false), NS);
+  add(acc, gBox(0.6, 0.8, 0.4, tip[0], hookY + 0.3, 0)); add(M.dark, capTube(gTube([...Array(11)].map((_, k) => { const u = k / 10 * PI * 1.4; return [0.22 * Math.cos(u), 0.22 * Math.sin(u), 0]; }), 0.06, 6, 14)).rotateZ(-0.6).translate(tip[0], hookY - 0.2, 0), NS);   // gancho: tubo em arco com as pontas tampadas
   if (o.lights) add(M.lamp, gBox(0.3, 0.25, 0.3, kn[0], kn[1] + bw * 0.7, 0), NS);
   const hook = V3(tip[0], hookY - 0.42, 0).applyMatrix4(T).toArray();   // fundo da curva do gancho (onde a manilha encaixa)
   return { kn, tip, T, hook };
@@ -824,7 +954,7 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   [-1, 1].forEach(s => {
     if (s > 0) {   // porta do hangar de ROV (boreste), aberta
       P.add(K.mat(0x2a3036, { tri: 'painted', rough: 0.8, aS: 0.5 }), hullPatch(H, 1.7, 5.1, 4.3, 11.0, s, 0.015, 4, 3), NS);
-      [[1.7, 5.1, 10.95, 11.15], [1.7, 5.1, 4.15, 4.35]].forEach(([a, b, y0, y1]) => P.add(sup2, hullPatch(H, a, b, y0, y1, s, 0.06, 4, 1), NS));
+      [[1.7, 5.1, 10.95, 11.15], [1.7, 5.1, 4.15, 4.35]].forEach(([a, b, y0, y1]) => P.add(sup2, hullSlab(H, a, b, y0, y1, s, 0.005, 0.06, 4, 1), NS));   // vergas da porta: chapa com espessura
       [1.6, 5.2].forEach(x => P.add(sup2, gBox(0.2, 7.0, 0.12, x, 7.65, s * (H.zs(x, 7.6) + 0.05)), NS));
       [2.6, 4.2].forEach(x => P.add(K.mat(0xb8962e, { rough: 0.6 }), gBox(0.09, 6.2, 0.04, x, 7.6, s * (H.zs(x, 7.6) + 0.025)), NS));
       P.add(K.mat(0xb8962e, { rough: 0.6 }), gBox(3.0, 0.08, 0.04, 3.4, 7.4, s * (H.zs(3.4, 7.4) + 0.025)), NS);
@@ -844,7 +974,7 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   const TB = tier(P, sup, hullPlan(wD, 10.5, 37.2, 8.3, 1.0, 3.0, 8), 15.4, null, 18.3, { lip: 0.3, lipMat: sup2 });
   const bp = hullPlan(() => 8.6, 22.5, 37.6, 8.6, 0, 3.2, 2), b1 = rakeP(bp, 37.6, 3.6, 0.14), b2 = rakeP(bp, 37.6, 3.6, 0.66);
   const TC0 = tier(P, sup, bp, 18.3, b1, 19.2, { top: false });
-  const TCg = { pb: b1, y0: 19.2, pt: b2, y1: 21.1 }; P.add(M.glass, gPrism(b1, 19.2, b2, 21.1, false), NS);
+  const TCg = { pb: b1, y0: 19.2, pt: b2, y1: 21.1 }; P.add(M.glass, gPrism(b1, 19.2, b2, 21.1, true, true), NS);   // vidraça do passadiço: prisma fechado
   tier(P, sup, b2, 21.1, b2, 21.6, { lip: 0.55, lipMat: sup2 });
   for (let i = 0; i < b1.length; i++) {   // montantes das janelas do passadiço
     const e = edgeInfo(TCg, i, 20.15), cnt = Math.max(1, Math.round(e.L / 1.35));
@@ -873,14 +1003,16 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   [-1, 1].forEach(s => { stairs(P, [1.6, 12.5, s * 6.4], [4.4, 15.5, s * 6.4], 0.8, railC); stairs(P, [8.6, 15.5, s * 6.8], [11.4, 18.4, s * 6.8], 0.8, railC); });
   // chaminé com três descargas curvadas
   const fp = rrect(5.2, 9.8, 2.4, 0.9, 3);
-  P.add(sup2, gPrism(fp, 15.4, fp, 21.0, true), E);
-  P.add(M.dark, gPrism(offsetPlan(fp, -0.25), 21.0, offsetPlan(fp, -0.25), 21.06, true), NS);
+  P.add(sup2, gPrism(fp, 15.4, fp, 21.0, true, true), E);
+  { const cp = planClean(offsetPlan(fp, -0.25)); P.add(M.dark, gPrism(cp, 21.0, cp, 21.06, true, true), NS); }   // tampa da chaminé: prisma fechado
   [-1, 1].forEach(s => { for (let k = 0; k < 5; k++) P.add(M.dark, gBox(2.6, 0.06, 0.04, 7.5, 18.6 + k * 0.32, s * 2.42), NS); });
   [-1.15, 0, 1.15].forEach((z, i) => { const h = 23.3 + i * 0.25 - Math.abs(z) * 0.1; P.add(pipeM, gTube([[7.6, 20.8, z], [7.6, h - 0.5, z], [7.45, h, z], [6.9, h + 0.25, z]], 0.3, 10, 10)); P.add(M.black, gCyl(0.31, 0.31, 0.12, 10, 6.9, h + 0.25, z, 0, 0, HP)); });
   // botes, balsas, ventilação, condensadoras, holofotes
+  let lbRig = null; const rafts = [];   // baleeira de boreste animada (5.4) e balsas em casulo de boreste (centros, para o teste)
   [-1, 1].forEach(s => {
-    lifeboat(P, M, boatM, -5.0, 9.05, s * 7.0, s, sup2);
+    const rig = lifeboatRig(M, boatM, sup2, -5.0, 9.05, s * 7.0, s, s > 0); ship.add(rig.group); if (s > 0) lbRig = rig;
     raftRack(P, M, 4.2, 15.4, s * 6.9, 2, s); raftRack(P, M, 12.5, 12.5, s * 8.6, 3, s);
+    if (s > 0) rafts.push(...[-0.475, 0.475].map(u => [4.2 + u, 16.02, 6.9]), ...[-0.95, 0, 0.95].map(u => [12.5 + u, 13.12, 8.6]));
     mushroom(P, -10.2, 8.6, s * 3.5, sup2); mushroom(P, -1.2, 8.6, s * 4.8, sup2); goose(P, -9, 8.6, s * 6.4, sup2);
     louvreBox(P, 3.2, 15.4, s * 3.8, 1.6, 1.4, 1.2, sup2, M.dark); acUnit(P, 11.6, 18.3, s * 3.4, sup2, M.dark);
     floodlight(P, M, 37.75, 14.9, s * 3.0, 0, 0.6); floodlight(P, M, 2.9, 14.9, s * 5, PI, 0.7); floodlight(P, M, -12.1, 8.2, s * 6.5, PI, 0.6);
@@ -904,13 +1036,13 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   [-1, 1].forEach(s => {
     const f0 = [43.1, H.top(43.1), s * 3.6], f1 = [45.6, 23.4, s * 5.6], m0 = [40.0, H.top(40), s * 5.3], m1 = [40.4, 23.4, s * 7.9];
     P.add(sup2, gRod(f0, f1, 0.42, 14, false), E); P.add(sup2, gRod(m0, m1, 0.42, 14, false), E);
-    P.add(sup2, gRod([lerp(f0[0], f1[0], 0.2), lerp(f0[1], f1[1], 0.2), lerp(f0[2], f1[2], 0.2)], [lerp(m0[0], m1[0], 0.75), lerp(m0[1], m1[1], 0.75), lerp(m0[2], m1[2], 0.75)], 0.2, 8));
-    P.add(sup2, gRod([lerp(m0[0], m1[0], 0.2), lerp(m0[1], m1[1], 0.2), lerp(m0[2], m1[2], 0.2)], [lerp(f0[0], f1[0], 0.75), lerp(f0[1], f1[1], 0.75), lerp(f0[2], f1[2], 0.75)], 0.2, 8));
+    P.add(sup2, gRod([lerp(f0[0], f1[0], 0.2), lerp(f0[1], f1[1], 0.2), lerp(f0[2], f1[2], 0.2)], [lerp(m0[0], m1[0], 0.75), lerp(m0[1], m1[1], 0.75), lerp(m0[2], m1[2], 0.75)], 0.2, 8, false));
+    P.add(sup2, gRod([lerp(m0[0], m1[0], 0.2), lerp(m0[1], m1[1], 0.2), lerp(m0[2], m1[2], 0.2)], [lerp(f0[0], f1[0], 0.75), lerp(f0[1], f1[1], 0.75), lerp(f0[2], f1[2], 0.75)], 0.2, 8, false));
     [[f0, f1], [m0, m1]].forEach(([a]) => P.add(sup2, gCyl(0.75, 0.75, 0.12, 14, a[0], a[1] + 0.05, a[2]), NS));
     [31.6, 34.6, 37.4].forEach(x => P.add(sup2, gCyl(0.22, 0.22, 2.0, 10, x, 22.6, s * 5.8), NS));
     stairs(P, [26.1, 21.6, s * 3.0], [28.7, 24.28, s * 3.0], 0.7, railC);
   });
-  P.add(sup2, gRod([43.4, 19.0, -4.5], [43.4, 19.0, 4.5], 0.2, 8));
+  P.add(sup2, gRod([43.4, 19.0, -4.5], [43.4, 19.0, 4.5], 0.2, 8, false));
   [-1, 1].forEach(s => { P.line([[43.1, H.top(43.1), s * 3.6], [45.6, 23.4, s * 5.6]], [0.03, 0, 0]); P.line([[40.0, H.top(40), s * 5.3], [40.4, 23.4, s * 7.9]], [0.03, 0, 0]); });
   hullLines(P, H, [-30, 1.2 + 0.01, 24, 40], hm.xOf);
   wallKit(P, M, TA, 12.35, [['ring', 3, 0.5, 1.5], ['hose', 6, 0.3, 1.2], ['vent', 1, 0.7, 2.2], ['ring', 15, 0.5, 1.5], ['hose', 12, 0.6, 1.2], ['vent', 17, 0.4, 2.2]]);
@@ -936,7 +1068,8 @@ export function parcelDosReis(tex, name = 'PARCEL DOS REIS') {
   // forma do casco (people.js apoia peças no costado; underwater.js assenta túneis, caixas de mar, hélices e lemes e
   // projeta as cáusticas sobre a própria malha do casco)
   ship.userData.hull = { zs: (x, y) => H.zs(x, y), top: (x) => H.top(x), boot: H.boot, keelAt: (x) => H.keelAt(x), mesh: hm.mesh };
-  ship.userData.crane = { hook: aftCrane.hook };   // gancho do guindaste de ré (ndt.js pendura o peso de teste do 5.2)
+  ship.userData.crane = { hook: aftCrane.hook };
+  ship.userData.lifeboat = lbRig; ship.userData.rafts = rafts;   // salvatagem de boreste (ndt.js anima no 5.4)   // gancho do guindaste de ré (ndt.js pendura o peso de teste do 5.2)
   return ship;
 }
 // nicho da âncora: moldura, fundo escuro, âncora tipo Hall alojada e escorrido

@@ -72,12 +72,13 @@ for (let i = Math.round(rel('s2.2') * 30); i <= Math.round(rel('climax', 4.75) *
 ok(kit.length === 0, `câmera fora das máquinas e cargas do ato 4 (${kit.length ? kit.length + ' amostras, a partir de ' + kit[0] : 'ok'})`);
 ok(unseen.length === 0, `assunto de cada beat do ato Simultaneidade no quadro (${unseen.length ? unseen.length + ' amostras, a partir de ' + unseen[0] + ' até ' + unseen[unseen.length - 1] : 'ok'})`);
 // 5.1–5.4: o ensaio de cada beat no quadro (câmera e ponto andam com o balanço do navio); 5.1 e 5.3 são macros (spec §Movimento)
-const SUB5 = INSPECT && rideShip ? [[rel('tide', 0.73), INSPECT.ut.cut - 0.04, '5.1 trinca', SPOTS.ndt, 0.9], [INSPECT.ut.cut + 0.02, rel('s5.1', 3.37), '5.1 tela do ultrassom', SPOTS.utScreen, 1.4],
-  [rel('s5.2', 0.9), rel('s5.2', 2.6), '5.2 célula de carga', SPOTS.loadTest, 30], [rel('s5.3', 1.05), rel('s5.3', 2.8), '5.3 manômetro', SPOTS.gauge, 1.2], [rel('s5.4', 1.33), rel('s5.4', 3.73), '5.4 turco', SPOTS.davit, 30]] : [];
+// v2 Task 15: 5.1 percorre o cordão (VT, LP, PM na trinca; UT com cabeçote e tela), 5.3 no laboratório do cais (sem balanço)
+const SUB5 = INSPECT?.methods && rideShip ? [[rel('tide', 0.73), INSPECT.methods[3].t0, '5.1 trinca', SPOTS.ndt, 0.9, true], [INSPECT.methods[3].t0 + 0.3, rel('s5.2'), '5.1 tela do ultrassom', SPOTS.utScreen, 1.4, true],
+  [rel('s5.2', 0.9), rel('s5.2', 2.6), '5.2 célula de carga', SPOTS.loadTest, 30, true], [rel('s5.3', 1.6), rel('s5.3', 3.4), '5.3 manômetro', SPOTS.gauge, 1.2, false], [rel('s5.4', 0.3), rel('s5.4', 0.6), '5.4 turco', SPOTS.davit, 30, true]] : [];
 const unseen5 = [], far5 = [];
 for (let i = Math.round(rel('tide') * 30); i <= Math.round(rel('dossier') * 30); i++) {
   const t = i / 30, s = stateAt(t), sub = SUB5.find(([a, b]) => t >= a && t <= b); if (!sub) continue;
-  const p = rideShip(sub[3], s.ship, s.bob);
+  const p = sub[5] ? rideShip(sub[3], s.ship, s.bob) : sub[3];
   if (!inFrame(s.cam, p)) unseen5.push(`${t.toFixed(2)} (${sub[2]})`);
   if (Math.hypot(...v3.sub(p, s.cam.pos)) > sub[4]) far5.push(`${t.toFixed(2)} (${sub[2]} a ${Math.hypot(...v3.sub(p, s.cam.pos)).toFixed(2)} m)`);
 }
