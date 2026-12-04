@@ -1237,36 +1237,36 @@
         {
           "w": "Seu",
           "em": false,
-          "t": 142.25
+          "t": 143.85
         },
         {
           "w": "parceiro",
           "em": false,
-          "t": 142.34
+          "t": 143.91
         },
         {
           "w": "estratégico",
           "em": true,
-          "t": 142.43
+          "t": 143.97
         },
         {
           "w": "para",
           "em": false,
-          "t": 142.52
+          "t": 144.03
         },
         {
           "w": "operações",
           "em": false,
-          "t": 142.61
+          "t": 144.09
         },
         {
           "w": "offshore",
           "em": false,
-          "t": 142.7
+          "t": 144.15
         }
       ],
-      "word_dur": 0.36,
-      "t_in": 142.25,
+      "word_dur": 0.45,
+      "t_in": 143.85,
       "t_out": 145,
       "rect": [
         0,
@@ -2513,52 +2513,62 @@
       "id": "Infraestrutura"
     },
     {
-      "t": 140.6,
+      "t": 140.65,
       "kind": "curtain",
-      "id": "faixa1"
+      "id": "mar"
     },
     {
-      "t": 140.75,
-      "kind": "curtain",
-      "id": "faixa2"
-    },
-    {
-      "t": 140.9,
-      "kind": "curtain",
-      "id": "faixa3"
-    },
-    {
-      "t": 141.45,
+      "t": 141.5,
       "kind": "logo",
-      "id": "endcard"
+      "id": "simbolo"
     },
     {
-      "t": 142.25,
+      "t": 143.05,
+      "kind": "trace",
+      "id": "nome"
+    },
+    {
+      "t": 143.65,
+      "kind": "slot",
+      "id": "log"
+    },
+    {
+      "t": 143.75,
+      "kind": "trace",
+      "id": "linha"
+    },
+    {
+      "t": 143.85,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.34,
+      "t": 143.91,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.43,
+      "t": 143.97,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.52,
+      "t": 144.03,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.61,
+      "t": 144.09,
       "kind": "word",
       "id": "sign"
     },
     {
-      "t": 142.7,
+      "t": 144.15,
+      "kind": "keyword",
+      "id": "sign"
+    },
+    {
+      "t": 144.15,
       "kind": "word",
       "id": "sign"
     }
@@ -5378,42 +5388,49 @@
       "ref": "riser@140.6"
     },
     {
-      "t": 140.6,
+      "t": 140.65,
       "kind": "whoosh",
       "gain": 0.36,
       "dur": 0.9,
       "variant": "long",
       "src": "motion",
-      "ref": "curtain:faixa1"
+      "ref": "curtain:mar"
     },
     {
-      "t": 140.75,
+      "t": 141.5,
       "kind": "whoosh",
-      "gain": 0.36,
-      "dur": 0.9,
-      "variant": "long",
+      "gain": 0.3,
+      "dur": 1,
+      "variant": "air",
       "src": "motion",
-      "ref": "curtain:faixa2"
+      "ref": "logo:simbolo"
     },
     {
-      "t": 140.9,
-      "kind": "whoosh",
-      "gain": 0.36,
-      "dur": 0.9,
-      "variant": "long",
+      "t": 143.05,
+      "kind": "tick",
+      "gain": 0.2,
+      "variant": "line",
       "src": "motion",
-      "ref": "curtain:faixa3"
+      "ref": "trace:nome"
     },
     {
-      "t": 141.45,
-      "kind": "impact",
-      "gain": 0.55,
-      "variant": "soft",
+      "t": 143.65,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
       "src": "motion",
-      "ref": "logo:endcard"
+      "ref": "slot:log"
     },
     {
-      "t": 142.25,
+      "t": 143.75,
+      "kind": "tick",
+      "gain": 0.2,
+      "variant": "line",
+      "src": "motion",
+      "ref": "trace:linha"
+    },
+    {
+      "t": 143.85,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -5421,7 +5438,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.34,
+      "t": 143.91,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -5429,7 +5446,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.43,
+      "t": 143.97,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -5437,7 +5454,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.52,
+      "t": 144.03,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -5445,7 +5462,7 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.61,
+      "t": 144.09,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
@@ -5453,7 +5470,15 @@
       "ref": "word:sign"
     },
     {
-      "t": 142.7,
+      "t": 144.15,
+      "kind": "tick",
+      "gain": 0.22,
+      "variant": "node",
+      "src": "motion",
+      "ref": "keyword:sign"
+    },
+    {
+      "t": 144.15,
       "kind": "tick",
       "gain": 0.24,
       "variant": "word",
