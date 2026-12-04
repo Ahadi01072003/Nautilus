@@ -78,7 +78,7 @@ async function scan({ t0 = 0, t1, fps = 30, frames = false, movers = false } = {
       const pops = [], jumps = [], scales = [], frameLog = [], seen = {}, perf = { update: 0, rest: 0, flips: 0 };
       const lastPos = tracked.map(() => new THREE.Vector3()), lastScale = new Float64Array(tracked.length), lastIn = new Uint8Array(tracked.length), lastV = new Uint8Array(tracked.length);
       const local0 = movers ? new Map() : null, moved = movers ? new Map() : null;
-      const ws = new THREE.Vector3();
+      const ws = new THREE.Vector3(), tp = new THREE.Vector3();   // tp: posição medida (v3 é rascunho de areaOf)
       for (let i = 0; i <= N; i++) {
         const t = t0 + i * dt, q0 = performance.now(), s = stateAt(t);
         w.update(s); scene.updateMatrixWorld(true); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -90,17 +90,17 @@ async function scan({ t0 = 0, t1, fps = 30, frames = false, movers = false } = {
         // pessoas e equipamentos
         tracked.forEach((o, k) => {
           const id = o.userData.actor || o.userData.prop, v = tvis[k] === 1;
-          o.getWorldPosition(v3); o.getWorldScale(ws);
+          o.getWorldPosition(tp); o.getWorldScale(ws);
           const inF = v ? areaOf(boxOf(o)) > 0.0005 : false, sc = ws.x;
-          if (carriers[k]) carriers[k].worldToLocal(v3);   // velocidade relativa ao portador
+          if (carriers[k]) carriers[k].worldToLocal(tp);   // velocidade relativa ao portador
           if (i > 0 && !cut && v && lastV[k] && (inF || lastIn[k])) {
-            const vmax = o.userData.vmax ?? (o.userData.actor ? 3 : 12), d = v3.distanceTo(lastPos[k]);
+            const vmax = o.userData.vmax ?? (o.userData.actor ? 3 : 12), d = tp.distanceTo(lastPos[k]);
             if (d > vmax * dt + 0.02) jumps.push({ id, kind: 'salto', t: r3(t), d: r3(d), vmax });
             if (Math.abs(sc / (lastScale[k] || sc) - 1) > 0.005) scales.push({ id, kind: 'escala', t: r3(t), from: r3(lastScale[k]), to: r3(sc) });
           }
-          if (fr) fr.objs[id] = { vis: v, inFrame: inF, pos: v3.toArray().map(r3), scale: r3(sc) };
+          if (fr) fr.objs[id] = { vis: v, inFrame: inF, pos: tp.toArray().map(r3), scale: r3(sc) };
           (seen[id] ||= { kind: tagOf(o), frames: 0 }).frames += v && inF ? 1 : 0;
-          lastPos[k].copy(v3); lastScale[k] = sc; lastIn[k] = inF ? 1 : 0; lastV[k] = v ? 1 : 0;
+          lastPos[k].copy(tp); lastScale[k] = sc; lastIn[k] = inF ? 1 : 0; lastV[k] = v ? 1 : 0;
         });
         // trocas de visibilidade de qualquer malha
         if (i > 0 && !cut) {
@@ -126,12 +126,13 @@ async function scan({ t0 = 0, t1, fps = 30, frames = false, movers = false } = {
           }
         }
         prev.set(vis); perf.rest += performance.now() - q1;
-        // objetos que andam (> 1 m) sem marca: posição no referencial do ancestral marcado mais próximo (ou do pai, sem um);
-        // os filhos de uma pessoa (braços, pernas, peças na mão) não contam
+        // objetos que andam (> 1 m) sem marca: posição no referencial do pai — quem muda a própria posição anda; peça articulada que só
+        // gira numa junta (lanço do portaló, porta do caminhão) não anda, e um grupo que anda é apontado ele mesmo (os filhos saem da
+        // lista). Os filhos de uma pessoa (braços, pernas, peças na mão) não contam
         if (movers && i % fps === 0) scene.traverse(o => {
           if (!o.parent || o.isCamera || o.isLight || exempt(o) || tagOf(o)) return;   // a própria cena não tem referencial
           const c = carrierOf(o); if (c?.userData.actor) return;
-          const p = o.getWorldPosition(new THREE.Vector3()); (c || o.parent).worldToLocal(p);
+          const p = o.getWorldPosition(new THREE.Vector3()); o.parent.worldToLocal(p);
           const p0 = local0.get(o); if (!p0) { local0.set(o, p); return; }
           const d = p.distanceTo(p0); if (d > 1 && (moved.get(o) || 0) < d) moved.set(o, d);
         });
