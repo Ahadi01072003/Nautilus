@@ -4,7 +4,7 @@
 // dela em relação a esse pai: quem está no navio é filho do navio mesmo quando pisa no cais (a coleta), o motorista é filho do
 // caminhão, o marinheiro é filho do barco. Quando o referencial da coreografia difere do pai, a posição no cais é convertida
 // pela matriz do pai no quadro (worldToLocal).
-// Poses extras além das de figure.js (exportadas com poseOf e toBody para o interior, Task 10): lean (debruçado sobre o motor), haul (puxar cabo), throw (lançar retinida; u = s desde o lançamento), crouch (agachar no
+// Poses extras além das de figure.js (exportadas com poseOf e toBody para o interior, Task 10): lean (debruçado sobre o motor), haul (puxar cabo), climb (descer escada vertical; u = descida / 0,6 m), throw (lançar retinida; u = s desde o lançamento), crouch (agachar no
 // cabeço ou no cunho), bend (debruçar sobre o hidrante ou o cabo), pedal (pisar o pedal da lixeira; u = s desde o 3.3) e seated
 // (sentado ao volante). As mãos seguem os alvos da coreografia (no referencial da pessoa) com o peso hw.
 // Também desenha o que só a equipe toca: o saco de lixo (prop 'saco-lixo') e o portaló (prop 'portalo').
@@ -52,6 +52,16 @@ const X = {
   lean: () => ({ ...I, pelvis: [0, 0.86, -0.08], pitch: 0.42, headPitch: 0.12,
     ankles: { l: [0.13, 0.12, 0.02], r: [-0.13, 0.12, -0.08] }, knees: { l: [0.05, 0, 1], r: [-0.05, 0, 1] },
     hands: { l: [0.16, 1.08, 0.42], r: [-0.16, 1.08, 0.42] }, elbows: { l: [0.7, -0.5, -0.2], r: [-0.7, -0.5, -0.2] } }),
+  // descer escada vertical (Task 11; cíclico, u = descida / 0,6 m): cada pé fica no degrau (sobe no referencial do corpo à
+  // taxa da descida) e desce dois degraus no balanço, alternados; as mãos fazem o mesmo nos montantes, defasadas de 1/4
+  climb: (u) => {
+    const ph = (o) => { const f = (((u + o) % 1) + 1) % 1; return f < 0.7 ? { k: f / 0.7, sw: 0 } : { k: 1 - sm((f - 0.7) / 0.3), sw: Math.sin(Math.PI * (f - 0.7) / 0.3) }; };
+    const fl = ph(0), fr = ph(0.5), hl = ph(0.25), hr = ph(0.75);
+    const foot = (s, p) => [s * 0.12, 0.12 + 0.42 * p.k + 0.05 * p.sw, 0.2 - 0.1 * p.sw];
+    const hand = (s, p) => [s * 0.18, 1.08 + 0.42 * p.k + 0.04 * p.sw, 0.25 - 0.08 * p.sw];
+    return { ...I, pelvis: [0, 0.9, -0.06], pitch: 0.1, headPitch: 0.3, ankles: { l: foot(1, fl), r: foot(-1, fr) },
+      knees: { l: [0.1, 0.2, 1], r: [-0.1, 0.2, 1] }, hands: { l: hand(1, hl), r: hand(-1, hr) }, elbows: { l: [0.7, -0.6, -0.3], r: [-0.7, -0.6, -0.3] } };
+  },
   // pedal da lixeira (u = s desde o 3.3): o pé direito sobe ao pedal, pisa enquanto a tampa abre, acompanha o pedal subir e volta
   pedal: (u) => {
     const D = DEPOSIT, k = sm(rg(u, 1.4, 1.62)), off = sm(rg(u, 3.72, 3.9)), on = k * (1 - off);
@@ -65,7 +75,7 @@ const X = {
 export function poseOf(p) {
   if (!p) return I;
   const n = p.name;
-  if (n === 'throw' || n === 'pedal') return X[n](p.u);
+  if (n === 'throw' || n === 'pedal' || n === 'climb') return X[n](p.u);
   if (n === 'haul') return X.haul();
   if (X[n]) return blend(I, X[n](), sm(p.u));
   const f = POSES[n]; if (!f) return I;

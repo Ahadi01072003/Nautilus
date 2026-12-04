@@ -75,7 +75,7 @@ function personChecks() {
   });
 }
 
-const T = [0, rel('s3.4', 3), rel('section', 1.5), rel('s1.1', 1.5), rel('s1.2', 1), rel('s6.2', 1.5), rel('s2.3', 0.7), rel('s2.3', 1.5), rel('s2.3', 2.8), rel('s2.1', 1.5), rel('s2.4', 0.05), rel('s2.4', 0.3), rel('s2.4', 1.1), rel('s2.4', 1.9), rel('s2.4', 2.8), rel('s2.2', 1.667), rel('dossier', 0.7)];
+const T = [0, rel('s3.4', 3), rel('section', 1.5), rel('s1.1', 1.5), rel('s1.2', 1), rel('s6.2', 1.5), rel('s6.2', 3.1), rel('s2.3', 0.7), rel('s2.3', 1.5), rel('s2.3', 2.8), rel('s2.1', 1.5), rel('s2.4', 0.05), rel('s2.4', 0.3), rel('s2.4', 1.1), rel('s2.4', 1.9), rel('s2.4', 2.8), rel('s2.2', 1.667), rel('dossier', 0.7)];
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'people.js', 'peopleDemo', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 400000 }); }
 catch (e) { log = (e.stdout || '') + (e.stderr || ''); }
@@ -136,7 +136,8 @@ ok(near(D(rel('s2.4', 0.3)).piso, 0) && near(D(rel('s2.4', 1.1)).piso, 1) && nea
   `piso, base, escada e defensa recuperados em sequência (${[rel('s2.4', 0.3), rel('s2.4', 1.1), rel('s2.4', 1.9), rel('s2.4', 2.8)].map(t => JSON.stringify(D(t))).join(' ')})`);
 
 // 6.2 tanque e mergulhador
-const tk = g(rel('s6.2', 1.5)).tank || {};
+// v2 (Task 11): técnico e vigia são animados; as vagas são os postos da coreografia, ocupados ao fim da descida (rel(s6.2, 3,1))
+const tk = g(rel('s6.2', 3.1)).tank || {};
 ok(tk.tankTech < 0.05 && tk.hatchWatch < 0.05 && tk.placeholders === 0, `técnico e vigia nas vagas do tanque, sem os bonecos provisórios (${tk.tankTech}, ${tk.hatchWatch}, ${tk.placeholders})`);
 ok(tk.clipped === true, 'personagens do tanque cortados pelo raio-X como o resto do interior');
 ok(at(rel('s1.1', 1.5), 'diver').visible === false, 'mergulhador pronto e oculto até a Task 9');

@@ -388,16 +388,20 @@ const CAM = [
   [rel('s1.2', 3.6), [6.0, 4.4, 24.5], [11.8, 1.3, 27.5], 40],
   [rel('s1.3', 0.4), [6.2, 2.4, 14.6], [10, 1.6, 14.0], 38],   // 1.3 quadro elétrico, de frente (portas abertas vistas de quina)
   [rel('s1.3', 2.8), [6.4, 2.5, 13.6], [10, 1.5, 13.9], 38],
-  [rel('s1.4', 0.6), [6.2, 2.6, 7.0], [10, 1.1, 9.0], 38],     // 1.4 hidráulica: unidade e cilindro
-  [rel('s1.4', 2.8), [6.0, 3.6, 8.4], [10, 1.1, 9.3], 38],   // sobe antes de sair: a passagem cruza a rede de incêndio (y 2,85)
-  [rel('s6.1', 0.6), [-30, 22, 18], [12, 3, 4], 42],           // 6.1 rede de incêndio, navio inteiro
-  [rel('s6.1', 2.7), [-32, 26, 4], [12, 4, 0], 42],
-  [rel('s6.2', 0.3), [3.8, 4.4, -4.2], [10, 2.8, -8.0], 38],   // 6.2 tanque em corte: técnico, vigia e ventilação (acima da rede de incêndio)
-  [rel('s6.2', 2.7), [4.2, 4.2, -5.6], [10, 2.7, -8.3], 38],
-  [rel('s6.3', 0.4), [2.6, 14.8, -18.5], [10, 12.8, -22.4], 40], // 6.3 ventilação e climatização (passa por fora da prumada de incêndio, x 6,4)
-  [rel('s6.3', 2.6), [3.2, 14.4, -21.0], [10, 12.9, -23.0], 40],
-  [rel('s6.4', 0.4), [4.5, 21.2, -35.0], [10, 20.2, -38.2], 40], // 6.4 automação: da tela de supervisão…
-  [rel('s6.4', 2.6), [-22, 34, -16], [10, 8, -12], 42],        // …à rede inteira de sensores
+  // Task 11 (spec §9.6): planos próximos de cada processo gradual (navio → mundo: x = 12 + z, y, z = −x)
+  [rel('s1.4', 0.35), [8.4, 2.0, 8.3], [9.19, 1.72, 9.45], 34],    // 1.4 flange: torquímetro na ordem cruzada e caneta de tinta, de lado
+  [rel('s1.4', 2.2), [8.25, 2.1, 8.1], [9.2, 1.62, 9.35], 34],
+  [rel('s1.4', 2.75), [7.0, 2.6, 7.6], [9.6, 1.3, 8.6], 38],       //     recua: pressão, fluido em luz e cilindro
+  [rel('s6.1', 0.3), [13.2, 2.2, -4.0], [15.4, 1.5, -1.6], 42],   // 6.1 estação de mangueira e detector (passa a bombordo das bombas)
+  [rel('s6.1', 1.5), [13.0, 2.4, -3.8], [15.2, 1.8, -1.4], 42],
+  [rel('s6.1', 2.6), [12.6, 2.2, -4.3], [15.0, 1.5, -2.4], 44],   //     névoa do esguicho cruzando o quadro para vante
+  [rel('s6.2', 0.25), [3.6, 4.6, -3.6], [9.6, 2.6, -7.3], 40],    // 6.2 tanque: tripé, vigia na manivela e técnico descendo (sob a borda do teto)
+  [rel('s6.2', 2.7), [3.9, 4.2, -3.9], [9.5, 1.9, -7.4], 40],
+  [rel('s6.3', 0.35), [2.6, 14.8, -18.5], [9.4, 13.5, -21.7], 40], // 6.3 UTA: chega por fora da sala (acima do piso técnico, y 12,82)…
+  [rel('s6.3', 1.0), [6.4, 14.3, -19.4], [9.4, 13.5, -21.7], 40],  //     …e entra para a porta, a troca do filtro e o carrinho
+  [rel('s6.3', 2.6), [6.2, 14.2, -20.0], [9.4, 13.4, -22.2], 40],
+  [rel('s6.4', 0.35), [6.4, 20.9, -36.0], [9.7, 20.1, -38.1], 40], // 6.4 automação: operador, tecla e tela…
+  [rel('s6.4', 2.6), [-22, 34, -16], [10, 8, -12], 42],        // …e o sinal acendendo a rede inteira de sensores
   [rel('s2.3', 0.6), [-12, 6.0, -2], [1.4, 4.6, -12], 40],     // 2.3 anticorrosivo no costado (plataforma e frente do tratamento)
   [rel('s2.3', 2.6), [-10, 6.0, -6], [1.4, 4.8, -14.5], 40],
   [rel('s2.1', 0.6), [-2.6, 7.9, -13.0], [1.4, 7.0, -16.5], 34], // 2.1 pintura (macro da névoa, por cima do ombro do pintor)

@@ -7,7 +7,23 @@ const { rel } = require('../hf/assets/world/timeline.js');   // v2: tempos pelos
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
 const T = [rel('s3.4', 3), rel('section', 0.9), rel('s1.2', 1), rel('s1.2', 2), rel('s1.2', 3.9), rel('s1.3', 1.5), rel('s1.3', 2), rel('s1.4', 1.5), rel('s1.4', 2), rel('s6.1', 2.3), rel('s6.2', 1.5), rel('s6.3', 1.5), rel('s6.3', 1.6), rel('s6.3', 2), rel('s6.3', 2.8), rel('s6.4', 1.5), rel('s2.4', 1),
   // Task 10: chegada, chave na tampa 1, meio da vista explodida, fim, marcha lenta; portas, varredura e LOTO
-  54, rel('s1.2', 0.45), 56.5, 58, 59.2, 59.5, 59.7, 61.5, 62.2, 62.3, 62.44, 62.9];
+  54, rel('s1.2', 0.45), 56.5, 58, 59.2, 59.5, 59.7, 61.5, 62.2, 62.3, 62.44, 62.9,
+  // Task 11: começo, meio e fim de cada beat (1.4, 6.1–6.4)
+  rel('s1.4', 0.5), rel('s1.4', 2.6), rel('s1.4', 2.8), rel('s6.1', 0.2), rel('s6.1', 1.5), rel('s6.1', 1.9), rel('s6.2', 0.3), rel('s6.2', 2.6),
+  rel('s6.3', 0.2), rel('s6.3', 1.4), rel('s6.3', 2.6), rel('s6.4', 0.8), rel('s6.4', 2.6)];
+// Task 11: instantes de sonda tirados da própria coreografia (toque do torquímetro e da caneta, mangueira, volante, haste de
+// fumaça, linha de vida, porta e filtro da UTA, tecla do console); sem a coreografia nova o teste falha nas asserções abaixo
+let CH11 = {}; try { CH11 = require('../hf/assets/world/choreo.js'); } catch (e) { /* falha adiante */ }
+const scanT = (f, t0, t1, dt = 1 / 120) => { for (let t = t0; t <= t1; t += dt) if (f(t)) return Math.round(t * 1000) / 1000; return null; };
+const P11 = {};
+try {
+  if (CH11.hydAt) { P11.click = scanT(t => CH11.hydAt(t).torque[0] > 0.5, 62, 67); P11.mark = scanT(t => { const m = CH11.hydAt(t).mark[0]; return m > 0.4 && m < 0.9; }, 62, 67); }
+  if (CH11.fireAt) { P11.hose = scanT(t => { const o = CH11.fireAt(t).hose.out; return o > 0.3 && o < 0.6; }, 64, 69); P11.valve = scanT(t => { const v = CH11.fireAt(t).valve; return v > 0.3 && v < 0.7; }, 64, 69); P11.smoke = scanT(t => CH11.fireAt(t).smoke > 0.5, 64, 69); }
+  if (CH11.tankAt) P11.line = scanT(t => CH11.tankAt(t).line.len > 1.6, 68, 72);
+  if (CH11.ahuAt) { P11.door = scanT(t => { const d = CH11.ahuAt(t).door; return d > 0.3 && d < 1.2; }, 71, 75); P11.pull = scanT(t => { const f = CH11.ahuAt(t).filterOut; return f > 0.4 && f < 0.8; }, 71, 75); }
+  if (CH11.hmiAt) P11.key = scanT(t => CH11.hmiAt(t).key > 0.5, 74, 78);
+} catch (e) { /* falha adiante */ }
+T.push(...new Set(Object.values(P11).filter(Number.isFinite)));
 let log = '';
 try { log = execFileSync('node', [path.join(__dirname, 'module_probe.cjs'), 'interior.js', 'interior', '["$tex"]', JSON.stringify(T)], { encoding: 'utf8', timeout: 600000, maxBuffer: 256 << 20 }); }
 catch (e) { log = (e.stdout || '') + (e.stderr || ''); }
@@ -29,13 +45,12 @@ ok(st(rel('s1.2', 2)).door === 0 && near(st(62.44).door, 1.6, 0.02) && near(st(r
 ok(st(59.5).thermal === 0 && st(61.5).thermal > 0.2 && st(61.5).thermal < 0.9 && st(62.2).thermal === 1, `1.3: varredura térmica de 0 a 1 (${st(59.5).thermal} → ${st(61.5).thermal} → ${st(62.2).thermal})`);
 ok(st(62.3).lock === 0 && st(62.9).lock > 0.5 && st(rel('s1.4', 1.5)).lock > 0.5, `1.3: cadeado e etiqueta LOTO acendem depois da varredura (${st(62.3).lock} → ${st(62.9).lock})`);
 ok(st(rel('s1.3', 1.5)).circuits && !st(rel('s1.2', 2)).circuits, '1.3: caminhos de luz nos barramentos com as portas abertas');
-ok(g(rel('s1.3', 2)).rod < 0.05 && g(rel('s1.4', 1.5)).rod > 0.5 && g(rel('s1.4', 1.5)).hydraulic && !g(rel('s1.3', 2)).hydraulic, `1.4: fluido em luz e cilindro estendendo (${g(rel('s1.3', 2)).rod} → ${g(rel('s1.4', 1.5)).rod})`);
-ok(g(rel('s1.4', 2)).fire < 0.05 && g(rel('s6.1', 2.3)).fire > 0.9, `6.1: rede de incêndio pressurizada no beat (${g(rel('s1.4', 2)).fire} → ${g(rel('s6.1', 2.3)).fire})`);
+ok(g(rel('s1.3', 2)).rod < 0.05 && g(rel('s1.4', 1.5)).rod < 0.05 && g(rel('s1.4', 2.8)).rod > 0.3 && g(rel('s1.4', 2.8)).hydraulic && !g(rel('s1.4', 1.5)).hydraulic, `1.4: fluido em luz e cilindro só depois do aperto (${g(rel('s1.4', 1.5)).rod} → ${g(rel('s1.4', 2.8)).rod})`);
+ok(g(rel('s1.4', 2)).fire?.pressure < 0.05 && g(rel('s6.1', 2.3)).fire?.pressure > 0.9, `6.1: rede de incêndio pressurizada no beat (${g(rel('s1.4', 2)).fire?.pressure} → ${g(rel('s6.1', 2.3)).fire?.pressure})`);
 const slot = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
-ok(g(rel('s6.2', 1.5)).tank && !g(rel('s6.1', 2.3)).tank && slot(g(rel('s6.2', 1.5)).slots?.tankTech) && slot(g(rel('s6.2', 1.5)).slots?.hatchWatch), '6.2: tanque aceso com vagas para técnico e vigia de escotilha');
+ok(g(rel('s6.2', 1.5)).tankLit && !g(rel('s6.1', 2.3)).tankLit && slot(g(rel('s6.2', 1.5)).slots?.tankTech) && slot(g(rel('s6.2', 1.5)).slots?.hatchWatch), '6.2: tanque aceso com vagas para técnico e vigia de escotilha');
 ok(g(rel('s6.3', 1.5)).air && g(rel('s6.3', 1.5)).fan !== g(rel('s6.3', 1.6)).fan && !g(rel('s6.2', 1.5)).air, `6.3: partículas de ar e ventilador girando (${g(rel('s6.3', 1.5)).fan} → ${g(rel('s6.3', 1.6)).fan})`);
-ok(g(rel('s6.3', 1.5)).filter > 0.9 && g(rel('s6.3', 2.8)).filter < 0.05, `6.3: filtro sai e volta trocado (${g(rel('s6.3', 1.5)).filter} → ${g(rel('s6.3', 2.8)).filter})`);
-ok(g(rel('s6.3', 2)).sensors === 0 && g(rel('s6.4', 1.5)).sensors >= 6 && g(rel('s6.4', 1.5)).hmi && !g(rel('s6.3', 2)).hmi, `6.4: sensores acendem e se ligam à IHM (${g(rel('s6.3', 2)).sensors} → ${g(rel('s6.4', 1.5)).sensors})`);
+ok(g(rel('s6.3', 2)).auto?.sensorsLit === 0 && g(rel('s6.4', 2.6)).auto?.sensorsLit >= 6 && g(rel('s6.4', 2.6)).hmi && !g(rel('s6.3', 2)).hmi, `6.4: sensores acendem e se ligam à IHM (${g(rel('s6.3', 2)).auto?.sensorsLit} → ${g(rel('s6.4', 2.6)).auto?.sensorsLit})`);
 
 // cada sistema dentro do casco: os 8 cantos da caixa (coordenadas locais do navio) entre fundo e topo medidos, acima do piso
 const H = require('./colliders/parcel.json');
@@ -106,7 +121,7 @@ ok(parts.length > 50 && outside.length === 0, `nenhum objeto interno fora do cas
   // ============ Task 10 · processos graduais (spec §9.6) ============
   // (a) mão, ferramenta e peça no instante do toque, medidas nos objetos desenhados (status().agree do módulo)
   const A = (t) => g(t).agree || {};
-  ok(Object.keys(g(54).people || {}).sort().join() === 'eletricista,mecanico,mecanico-2', `três pessoas no interior: mecânicos e eletricista (${Object.keys(g(54).people || {}).join(', ') || 'nenhuma'})`);
+  ok(['eletricista', 'mecanico', 'mecanico-2'].every(id => id in (g(54).people || {})), `mecânicos e eletricista no interior (${Object.keys(g(54).people || {}).join(', ') || 'nenhuma'})`);
   ok(A(54).boxHand < 0.06, `1.2: o mecânico chega com a caixa de ferramentas na mão (alça a ${A(54).boxHand} m do pulso)`);
   ok(A(56.5).wrenchA < 0.05 && A(56.5).gripA < 0.06, `1.2: chave de impacto no parafuso da tampa 1 antes de ela subir (ponta a ${A(56.5).wrenchA} m; erro da mão ${A(56.5).gripA} m)`);
   ok(A(59.7).doorHand < 0.06, `1.3: a porta abre puxada pela mão (puxador a ${A(59.7).doorHand} m do pulso)`);
@@ -209,6 +224,133 @@ ok(parts.length > 50 && outside.length === 0, `nenhum objeto interno fora do cas
     ok(MCH.sb.th0 === 0 && MCH.sb.thHalf > 0 && MCH.sb.thHalf < MCH.sb.total && MCH.sb.th1 === MCH.sb.total, `switchboard: setThermal varre os disjuntores de 0 a todos (${MCH.sb.th0}, ${MCH.sb.thHalf}, ${MCH.sb.th1}/${MCH.sb.total})`);
     ok(MCH.sb.lock0 === 0 && MCH.sb.lock1 > 0.5, `switchboard: setLock acende o LOTO (${MCH.sb.lock0} → ${MCH.sb.lock1})`);
   }
+
+  // ============ Task 11 · hidráulica, incêndio, tanque, ventilação e automação (spec §9.6 linhas 1.4, 6.1–6.4) ============
+  // (a) estado de cada unidade lido do módulo montado (status() de cada construtor, reunido no status do interior)
+  {
+    const h = (t) => g(t).hyd || {}, f = (t) => g(t).fire || {}, k = (t) => g(t).tank || {}, a = (t) => g(t).ahu || {}, u = (t) => g(t).auto || {};
+    ok(h(rel('s1.4', 0.5)).boltsDone === 0 && h(rel('s1.4', 1.5)).boltsDone > 0 && h(rel('s1.4', 1.5)).boltsDone < 8 && h(rel('s1.4', 2.6)).boltsDone === 8,
+      `1.4: boltsDone 0 → parcial → 8 dentro do beat (${h(rel('s1.4', 0.5)).boltsDone}, ${h(rel('s1.4', 1.5)).boltsDone}, ${h(rel('s1.4', 2.6)).boltsDone})`);
+    ok(h(rel('s1.4', 1.5)).pressure === 0 && h(rel('s1.4', 2.8)).pressure > 0.9, `1.4: pressão só sobe depois do aperto (${h(rel('s1.4', 1.5)).pressure} → ${h(rel('s1.4', 2.8)).pressure})`);
+    ok(f(rel('s6.1', 0.2)).pressure < 0.05 && f(rel('s6.1', 2.3)).pressure > 0.9, `6.1: rede de incêndio pressuriza 0 → 1 (${f(rel('s6.1', 0.2)).pressure} → ${f(rel('s6.1', 2.3)).pressure})`);
+    ok(f(rel('s6.1', 1.9)).mist === 0 && f(rel('s6.1', 2.3)).mist > 0.5, `6.1: névoa liga em rel(s6.1, 2) (${f(rel('s6.1', 1.9)).mist} → ${f(rel('s6.1', 2.3)).mist})`);
+    ok(f(rel('s6.1', 1.5)).detector === 0 && f(rel('s6.1', 2.3)).detector > 0.5, `6.1: detector só pisca depois do teste com a haste (${f(rel('s6.1', 1.5)).detector} → ${f(rel('s6.1', 2.3)).detector})`);
+    ok(k(rel('s6.2', 0.3)).checks === 0 && k(rel('s6.2', 2.6)).checks === 4, `6.2: checks 0 → 4 (${k(rel('s6.2', 0.3)).checks} → ${k(rel('s6.2', 2.6)).checks})`);
+    ok(a(rel('s6.3', 0.2)).filterOut === 0 && a(rel('s6.3', 1.4)).filterOut > 0.95 && a(rel('s6.3', 2.6)).filterOut === 0, `6.3: filterOut 0 → 1 → 0 (${a(rel('s6.3', 0.2)).filterOut} → ${a(rel('s6.3', 1.4)).filterOut} → ${a(rel('s6.3', 2.6)).filterOut})`);
+    ok(u(rel('s6.4', 0.8)).sensorsLit === 0 && u(rel('s6.4', 2.6)).sensorsLit >= 8, `6.4: sensores acendem em sequência (${u(rel('s6.4', 0.8)).sensorsLit} → ${u(rel('s6.4', 2.6)).sensorsLit})`);
+    const cast = ['tecnico-hidraulica', 'brigadista', 'tecnico-detector', 'tecnico-tanque', 'vigia-escotilha', 'tecnico-uta', 'operador'];
+    ok(cast.every(id => id in (g(rel('s6.2', 1.5)).people || {})), `elenco da Task 11 no interior (${cast.filter(id => !(id in (g(rel('s6.2', 1.5)).people || {}))).join(', ') || 'todos'})`);
+    const gear = g(rel('s6.2', 1.5)).gear?.['tecnico-tanque'] || [];
+    ok(['respirador', 'lanterna', 'detector', 'cinto'].every(n => gear.includes(n)), `6.2: técnico do tanque com EPI de espaço confinado (${gear.join(', ') || 'nenhum'})`);
+  }
+  // (b) mão, ferramenta e peça no instante do toque, medidas nos objetos desenhados
+  {
+    const A = (t) => (Number.isFinite(t) && g(t).agree) || {};
+    ok(A(P11.click).torqueNut < 0.01 && A(P11.click).torqueHand < 0.06, `1.4: torquímetro no 1º parafuso e na mão do técnico (${P11.click}: porca ${A(P11.click).torqueNut} m; mão ${A(P11.click).torqueHand} m)`);
+    ok(A(P11.mark).markerHand < 0.06 && A(P11.mark).markerStripe < 0.01, `1.4: a marca de tinta cresce na ponta da caneta na mão (${P11.mark}: mão ${A(P11.mark).markerHand} m; ponta ${A(P11.mark).markerStripe} m)`);
+    ok(A(P11.hose).hoseHand < 0.06, `6.1: a mangueira sai do carretel pela mão do brigadista (${P11.hose}: ${A(P11.hose).hoseHand} m)`);
+    ok(A(P11.valve).valveHand < 0.06, `6.1: o volante do hidrante gira na mão (${P11.valve}: ${A(P11.valve).valveHand} m)`);
+    ok(A(P11.smoke).poleHand < 0.06 && A(P11.smoke).poleCup < 0.05, `6.1: haste de fumaça na mão e no detector (${P11.smoke}: mão ${A(P11.smoke).poleHand} m; copo ${A(P11.smoke).poleCup} m)`);
+    ok(A(P11.line).lineDring < 0.03 && A(P11.line).crankHand < 0.06, `6.2: linha de vida na argola dorsal do técnico e vigia na manivela (${P11.line}: argola ${A(P11.line).lineDring} m; manivela ${A(P11.line).crankHand} m)`);
+    ok(A(P11.door).doorHand < 0.06, `6.3: a porta de acesso da UTA abre pela mão (${P11.door}: ${A(P11.door).doorHand} m)`);
+    ok(A(P11.pull).filterHand < 0.06, `6.3: o filtro sai pela mão do técnico (${P11.pull}: ${A(P11.pull).filterHand} m)`);
+    ok(A(P11.key).keyHand < 0.06, `6.4: o operador toca o console antes do sinal (${P11.key}: ${A(P11.key).keyHand} m)`);
+  }
+  // (c) coreografia pura: ordem e causa de cada passo
+  const need11 = ['HYD', 'hydAt', 'nutOf', 'FIRE', 'fireAt', 'TANK', 'tankAt', 'AHU', 'ahuAt', 'TRAY', 'SENSORS', 'hmiAt'].filter(k => !(k in CH));
+  ok(!need11.length, `choreo.js exporta a coreografia da Task 11 (${need11.join(', ') || 'ok'})`);
+  if (!need11.length) {
+    const DT = 1 / 240, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+    const body = (pos, ry, [x, y, z]) => [pos[0] + x * Math.cos(ry) + z * Math.sin(ry), pos[1] + y, pos[2] - x * Math.sin(ry) + z * Math.cos(ry)];
+    // 1.4 · torque em estrela, porca a porca com o torquímetro nela; marca de tinta só depois, com a caneta; pressão por último
+    const done = Array(8).fill(null), mk0 = Array(8).fill(null), mk1 = Array(8).fill(null), badH = [];
+    for (let t = 60; t <= 68; t += DT) {
+      const h = CH.hydAt(t), h2 = CH.hydAt(t + DT);
+      for (let k = 0; k < 8; k++) {
+        if (done[k] == null && h.torque[k] >= 1) done[k] = t;
+        if (mk1[k] == null && h.mark[k] >= 1) mk1[k] = t;
+        if (h2.torque[k] > h.torque[k] + 1e-9 && !(h.wrench && h.wrench.bolt === k && dist(h.wrench.tip, CH.nutOf(k)) < 0.008)) badH.push(`porca ${k} gira sem torquímetro @${t.toFixed(3)}`);
+        if (h2.mark[k] > h.mark[k] + 1e-9) { if (mk0[k] == null) mk0[k] = t; if (!(h.torque[k] >= 1) || !(h.marker && h.marker.bolt === k)) badH.push(`marca ${k} sem aperto ou sem caneta @${t.toFixed(3)}`); }
+      }
+    }
+    const order = [...done.keys()].sort((a, b) => done[a] - done[b]);
+    ok(CH.HYD.order.join() === '0,4,2,6,1,5,3,7' && done.every(Number.isFinite) && order.join() === CH.HYD.order.join(), `1.4: aperto em estrela [0,4,2,6,1,5,3,7] (${order.join(',')})`);
+    ok(done.every(v => v >= rel('s1.4') && v <= rel('s6.1')), `1.4: os 8 apertos dentro do beat (${done.map(v => v?.toFixed(2)).join(' ')})`);
+    ok(!badH.length && mk1.every(Number.isFinite), `1.4: cada porca só gira com o torquímetro nela e só ganha marca de tinta depois, com a caneta (${badH.slice(0, 3).join('; ') || 'ok'})`);
+    const pr0 = scanT(t => CH.hydAt(t).pressure > 0, 60, 68, DT), rod0 = scanT(t => CH.hydAt(t).rod > 0, 60, 68, DT);
+    ok(pr0 > Math.max(...done) && pr0 >= Math.max(...mk1) && rod0 >= pr0, `1.4: pressão sobe depois do último aperto e da última marca; o cilindro só depois (${pr0}, ${rod0})`);
+    // 6.1 · a mangueira só sai com a mão na ponta; acopla antes de abrir o volante; névoa em rel(s6.1, 2); detector depois da fumaça
+    const badF = []; let coupled = null, opened = null, mist0 = null, smoke0 = null, det0 = null, nozzle0 = null;
+    for (let t = 64; t <= 70; t += DT) {
+      const f = CH.fireAt(t), f2 = CH.fireAt(t + DT), I2 = CH.innerAt(t), b = I2.brigadista, d = I2['tecnico-detector'];
+      if (Math.abs(f2.hose.out - f.hose.out) > 1e-9 && !(b.hands?.r && b.hw?.r > 0.99 && dist(b.hands.r, f.hose.end) < 0.05)) badF.push(`mangueira sem mão @${t.toFixed(3)}`);
+      if (f2.valve > f.valve + 1e-9 && !(b.hands?.l && b.hw?.l > 0.99 && Math.abs(dist(b.hands.l, CH.FIRE.wheel.c) - CH.FIRE.wheel.r) < 0.04)) badF.push(`volante sem mão @${t.toFixed(3)}`);
+      if (f2.pole.ext !== f.pole.ext && !(d.hands?.r && d.hw?.r > 0.99 && dist(d.hands.r, f.pole.grip) < 0.05)) badF.push(`haste sem mão @${t.toFixed(3)}`);
+      if (coupled == null && f.coupled) coupled = t;
+      if (opened == null && f.valve >= 1) opened = t;
+      if (nozzle0 == null && f.nozzleOpen > 0) nozzle0 = t;
+      if (mist0 == null && f.mist > 0) mist0 = t;
+      if (smoke0 == null && f.smoke > 0) smoke0 = t;
+      if (det0 == null && f.detector > 0) det0 = t;
+    }
+    const pulled = scanT(t => CH.fireAt(t).hose.out > 0.05, 64, 70, DT);
+    ok(!badF.length, `6.1: mangueira, volante e haste só se movem na mão de quem os opera (${badF.slice(0, 3).join('; ') || 'ok'})`);
+    ok(pulled && coupled && opened && nozzle0 && mist0 && pulled < coupled && coupled < opened && opened <= nozzle0 && nozzle0 <= mist0 && Math.abs(mist0 - rel('s6.1', 2)) < 0.06,
+      `6.1: puxa, acopla e abre; névoa em rel(s6.1, 2) (puxa ${pulled}, acopla ${coupled}, abre ${opened}, esguicho ${nozzle0}, névoa ${mist0})`);
+    ok(smoke0 && det0 && det0 - smoke0 >= 0.3 && dist(CH.fireAt(smoke0 + 0.05).pole.cup, CH.FIRE.detector) < 0.05, `6.1: detector testado com a haste de fumaça e só então pisca (fumaça ${smoke0}, pisca ${det0})`);
+    // 6.2 · vigia na boca de visita; técnico desce a escada com a linha de vida pagando; checks acendem um a um
+    const k0 = rel('s6.2'), k1 = rel('s6.3'), badT = [], steps = [];
+    let prev = 0, y0 = null, yEnd = null;
+    for (let t = k0 - 0.5; t <= k1; t += DT) {
+      const k = CH.tankAt(t), I2 = CH.innerAt(t), v = I2['vigia-escotilha'], te = I2['tecnico-tanque'];
+      if (t >= k0 && flat(v.pos, CH.TANK.manhole) > 1.0) badT.push(`vigia a ${flat(v.pos, CH.TANK.manhole).toFixed(2)} m @${t.toFixed(2)}`);
+      if (k.clipped && dist(k.line.bottom, body(te.pos, te.ry, CH.TANK.dring)) > 0.01) badT.push(`linha fora da argola @${t.toFixed(2)}`);
+      if (k.clipped && Math.abs(k.line.len - dist(k.line.top, k.line.bottom)) > 1e-6) badT.push(`comprimento @${t.toFixed(2)}`);
+      if (te.pos[1] < CH.TANK.manhole[1] - 0.1 && !k.clipped) badT.push(`desce sem linha @${t.toFixed(2)}`);
+      if (te.pos[1] < CH.TANK.manhole[1] - 0.1 && te.pos[1] > CH.TANK.floor + 0.1 && flat(te.pos, CH.TANK.ladder) > 0.45) badT.push(`fora da escada @${t.toFixed(2)}`);
+      const c = Math.floor(k.checks + 1e-9); if (c > prev) { steps.push(t); prev = c; }
+      if (t <= k0) y0 = te.pos[1]; yEnd = te.pos[1];
+    }
+    ok(!badT.length, `6.2: vigia na boca de visita; técnico desce pela escada preso à linha de vida que paga junto (${badT.slice(0, 3).join('; ') || 'ok'})`);
+    ok(y0 >= CH.TANK.manhole[1] - 0.05 && yEnd <= CH.TANK.floor + 0.15, `6.2: técnico do teto ao fundo do tanque dentro do beat (${y0?.toFixed(2)} → ${yEnd?.toFixed(2)})`);
+    ok(steps.length === 4 && steps.every((s, i) => i === 0 || s - steps[i - 1] >= 0.2) && steps[0] > k0 && steps[3] < k1, `6.2: os 4 checks acendem um a um (${steps.map(s => s.toFixed(2)).join(' ')})`);
+    // 6.3 · porta pela mão no puxador; filtro velho sai e o novo entra sempre com a mão do técnico nele (no carrinho, só com o carrinho nas duas mãos)
+    const badA = [];
+    for (let t = 71; t <= 76; t += DT) {
+      const a = CH.ahuAt(t), a2 = CH.ahuAt(t + DT), p = CH.innerAt(t)['tecnico-uta'], hs = ['l', 'r'].filter(s => p.hands?.[s] && p.hw?.[s] > 0.99).map(s => p.hands[s]);
+      if (a2.door !== a.door && !hs.some(h => dist(h, CH.AHU.handleAt(a.door)) < 0.05)) badA.push(`porta @${t.toFixed(3)}`);
+      // no carrinho, o filtro só anda com o carrinho empurrado pelas duas mãos na barra
+      const pushed = a.cart && hs.length === 2 && a.cart.grips.every(gp => hs.some(h => dist(h, gp) < 0.06));
+      for (const n of ['old', 'fresh']) if (dist(a2[n].pos, a[n].pos) > 1e-7 && !hs.some(h => CH.AHU.gripsOf(a[n]).some(gp => dist(h, gp) < 0.06)) && !(a[n].inCart && pushed)) badA.push(`filtro ${n} @${t.toFixed(3)}`);
+    }
+    ok(!badA.length, `6.3: porta e filtros só se movem na mão do técnico (${badA.slice(0, 3).join('; ') || 'ok'})`);
+    // 6.4 · o operador toca o console; o sinal viaja pela eletrocalha e acende os sensores na ordem da distância
+    const key = scanT(t => CH.hmiAt(t).key > 0.5, 74, 78, DT), lit = CH.SENSORS.map((_, i) => scanT(t => CH.hmiAt(t).lit[i] > 0.5, 74, 79, DT));
+    const byDist = [...CH.SENSORS.keys()].sort((a, b) => CH.TRAY.tapS[a] - CH.TRAY.tapS[b]), byTime = [...CH.SENSORS.keys()].sort((a, b) => lit[a] - lit[b]);
+    ok(CH.SENSORS.length >= 8 && lit.every(Number.isFinite) && byTime.join() === byDist.join() && key < Math.min(...lit), `6.4: sinal viaja pela eletrocalha e acende os ${CH.SENSORS.length} sensores em ordem, depois da tecla (${key}; ${lit.map(v => v?.toFixed(2)).join(' ')})`);
+    const op = CH.innerAt(key);
+    ok(op.operador?.pose?.name === 'seated' && op.operador.hands?.r && dist(op.operador.hands.r, CH.HMI_KEY) < 0.03, `6.4: operador sentado com a mão na tecla (${op.operador?.pose?.name})`);
+    // pessoas: chegam andando (longe antes do beat), ninguém passa de 2,2 m/s no plano
+    const arrive = [['tecnico-hidraulica', 's1.4', 1.2], ['brigadista', 's6.1', 1.2], ['tecnico-detector', 's6.1', 1.0], ['tecnico-tanque', 's6.2', 0.8], ['vigia-escotilha', 's6.2', 0.8], ['tecnico-uta', 's6.3', 1.2], ['operador', 's6.4', 1.0]];
+    const late = arrive.filter(([id, b, d]) => !(flat(CH.innerAt(rel(b) - 1.5)[id].pos, CH.innerAt(rel(b) + 1.2)[id].pos) > d)).map(([id]) => id);
+    ok(!late.length, `cada pessoa da Task 11 chega andando ao posto (${late.join(', ') || 'ok'})`);
+    let fast = null;
+    for (let t = 60; t <= 79; t += 4 * DT) { const a = CH.innerAt(t), b = CH.innerAt(t + 4 * DT); for (const id of CH.INNER_IDS) { const v = flat(a[id].pos, b[id].pos) / (4 * DT); if (v > 2.2 && (!fast || v > fast.v)) fast = { id, t, v }; } }
+    ok(!fast, `ninguém anda mais que 2,2 m/s (60–79 s)${fast ? ` (${fast.id} ${fast.v.toFixed(2)} m/s em ${fast.t.toFixed(2)} s)` : ''}`);
+  }
+  // (d) modelos isolados (systems.js): peças nomeadas, setters e status, malhas fechadas
+  const SY = await systemsProbe();
+  ok(!SY.error, `systems.js monta no navegador ${SY.error || ''}`);
+  if (!SY.error) {
+    const miss = Object.entries(SY.need).filter(([, n]) => !(n.found >= n.min)).map(([k, n]) => `${k} ${n.found}/${n.min}`);
+    ok(!miss.length, `peças nomeadas de cada unidade (${miss.join(', ') || 'todas'})`);
+    ok(SY.hyd.b0 === 0 && SY.hyd.b8 === 8 && SY.hyd.p1 === 1 && SY.hyd.p0 === 0, `hydraulicUnit: setBolts/setPressure → status (${JSON.stringify(SY.hyd)})`);
+    ok(SY.fire.p === 1 && SY.fire.m === 1 && SY.fire.d === 1 && SY.fire.z === 0, `fireMain: setPressure/setMist/setDetector → status (${JSON.stringify(SY.fire)})`);
+    ok(SY.tank.c0 === 0 && SY.tank.c2 === 2 && SY.tank.c4 === 4, `confinedTank: setChecks → status (${JSON.stringify(SY.tank)})`);
+    ok(SY.ahu.seated === 0 && SY.ahu.out === 1 && SY.ahu.fan, `hvacUnit: filterOut medido pela posição dos filtros; ventilador gira (${JSON.stringify(SY.ahu)})`);
+    ok(SY.auto.l0 === 0 && SY.auto.l8 >= 8, `automationConsole: setLit → sensorsLit (${JSON.stringify(SY.auto)})`);
+    ok(SY.open.length === 0 && SY.meshes > 120, `sem arestas abertas nas cinco unidades (${SY.meshes} malhas; ${SY.open.slice(0, 5).join(', ') || 'ok'})`);
+  }
   console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO OK');
   process.exit(fails ? 1 : 0);
 })();
@@ -277,3 +419,52 @@ async function builderProbe() {
   } finally { await b.close(); srv.close(); }
 }
 
+// Task 11: sonda das unidades isoladas (systems.js)
+async function systemsProbe() {
+  const fs = require('fs'), http = require('http'), { chromium } = require('playwright');
+  const HF = path.join(__dirname, '..', 'hf');
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.css': 'text/css' };
+  const BLANK = `<!doctype html><html><head><script type="importmap">{ "imports": { "three": "./assets/vendor/three/build/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }</script></head><body></body></html>`;
+  const srv = http.createServer((req, res) => {
+    const u = req.url.split('?')[0];
+    if (u === '/__blank.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(BLANK); return; }
+    const p = path.join(HF, decodeURIComponent(u));
+    fs.readFile(p, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); res.end(d); });
+  });
+  await new Promise(r => srv.listen(0, r));
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const page = await b.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+    await page.goto(`http://localhost:${srv.address().port}/__blank.html`);
+    const r = await page.evaluate(async () => {
+      try {
+        const SYS = await import('./assets/world/systems.js');
+        const { openEdges } = await import('./assets/world/integrity.js');
+        const out = { need: {}, open: [], meshes: 0 };
+        const H = SYS.hydraulicUnit({}), F = SYS.fireMain({}), T = SYS.confinedTank({}), A = SYS.hvacUnit({}), U = SYS.automationConsole({});
+        const count = (root, re) => { let n = 0; root.traverse(o => { if (re.test(o.name)) n++; }); return n; };
+        const need = (k, root, re, min = 1) => { out.need[k] = { found: count(root, re), min }; };
+        need('flange', H.group, /^flange$/); need('porca', H.group, /^porca-\d$/, 8); need('marca-tinta', H.group, /^marca-tinta-\d$/, 8); need('manometro', H.group, /^manometro$/);
+        need('hidrante', F.group, /^hidrante$/); need('mangueira', F.group, /^mangueira$/); need('carretel', F.group, /^carretel$/); need('aspersor', F.group, /^aspersor$/);
+        need('detector', F.group, /^detector-teste$/); need('extintor', F.group, /^extintor$/, 2);
+        need('reforco', T.group, /^reforco$/, 8); need('boca-de-visita', T.group, /^boca-de-visita$/); need('escada', T.group, /^escada$/); need('tripe', T.group, /^tripe$/); need('painel-checks', T.group, /^painel-checks$/);
+        need('porta-acesso', A.group, /^porta-acesso$/); need('ventilador', A.group, /^ventilador$/); need('filtro-uta', A.group, /^filtro-uta$/); need('filtro-uta-novo', A.group, /^filtro-uta-novo$/);
+        need('tela', U.group, /^tela$/); need('teclado', U.group, /^teclado$/); need('cadeira', U.group, /^cadeira$/);
+        H.setBolts(Array(8).fill(0), Array(8).fill(0)); H.setPressure(0); const b0 = H.status().boltsDone, p0 = H.status().pressure;
+        H.setBolts(Array(8).fill(1), Array(8).fill(1)); H.setPressure(1); out.hyd = { b0, p0, b8: H.status().boltsDone, p1: H.status().pressure };
+        F.setPressure(0); F.setMist(0); F.setDetector(0); const z = F.status().pressure + F.status().mist + F.status().detector;
+        F.setPressure(1); F.setMist(1); F.setDetector(1); out.fire = { p: F.status().pressure, m: F.status().mist, d: F.status().detector, z };
+        T.setChecks(0); const c0 = T.status().checks; T.setChecks(2.5); const c2 = T.status().checks; T.setChecks(4); out.tank = { c0, c2, c4: T.status().checks };
+        A.setFilters({ pos: A.slot.toArray(), rz: 0 }, { pos: [A.slot.x + 0.9, A.slot.y, A.slot.z - 1.6], rz: 0.1 }); const seated = A.status().filterOut;
+        A.setFilters({ pos: [A.slot.x - 0.6, A.slot.y - 0.2, A.slot.z - 1.5], rz: 0.1 }, { pos: [A.slot.x + 0.9, A.slot.y, A.slot.z - 1.6], rz: 0.1 }); const outF = A.status().filterOut;
+        A.setFan(0); const f0 = A.group.getObjectByName('ventilador').rotation.z; A.setFan(1.3); const fan = A.group.getObjectByName('ventilador').rotation.z !== f0;
+        out.ahu = { seated, out: outF, fan };
+        U.setLit(Array(8).fill(0)); const l0 = U.status().sensorsLit; U.setLit(Array(8).fill(1)); out.auto = { l0, l8: U.status().sensorsLit };
+        for (const root of [H.group, F.group, T.group, A.group, U.group]) root.traverse(o => { if (!o.isMesh || o.userData.open || o.isLineSegments2) return; out.meshes++; const n = openEdges(o); if (n) out.open.push(`${o.name || o.parent?.name || o.geometry.type}:${n}`); });
+        return out;
+      } catch (e) { return { error: e.message + ' ' + (e.stack || '').split('\n')[1] }; }
+    });
+    if (errs.length && !r.error) r.error = errs[0];
+    return r;
+  } finally { await b.close(); srv.close(); }
+}

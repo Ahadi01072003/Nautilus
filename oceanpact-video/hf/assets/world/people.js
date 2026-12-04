@@ -395,23 +395,7 @@ function deckScene(ship, hull) {
 }
 
 // ---------------------------------------------------------------- 6.2 tanque: técnico e vigia de escotilha
-function tankCrew(inner) {
-  const tk = inner.tank, slots = inner.slots;
-  (inner.placeholders || []).forEach(o => o.parent && o.parent.remove(o));
-  const { T, wTop } = techRig();
-  T.group.position.set(...slots.tankTech); T.group.rotation.y = Math.PI; tk.add(T.group);
-  T.group.updateMatrix();
-  const toTank = (p) => p.clone().applyMatrix4(T.group.matrix);
-  const hatch = V(-1.2, 2.8, -0.6);
-  tk.add(mesh(tube([toTank(wTop), toTank(wTop.clone().add(V(0, 0.25, -0.2))), V(hatch.x + 0.1, 1.9, hatch.z + 0.2), V(hatch.x + 0.08, 2.75, hatch.z + 0.12), V(hatch.x + 0.4, 3.25, hatch.z + 0.15)], 0.045, 40, 8), K.mat(0x1c1f22, { rough: 0.7 }), 'mangueira-succao'));
-  // linha de resgate: argola dorsal → escotilha
-  tk.add(mesh(tube([toTank(T.pts.dring), toTank(T.pts.dring.clone().add(V(0, 0.4, -0.1))), V(hatch.x - 0.05, 2.2, hatch.z - 0.1), V(hatch.x - 0.08, 3.3, hatch.z - 0.12)], 0.008, 30, 5), K.mat(0x1f5fa8, { rough: 0.7 }), 'linha-de-resgate'));
-  // vigia na escotilha: detector na mão esquerda, rádio na direita, cabeça baixa para a abertura
-  const Wt = watchRig();
-  Wt.group.position.set(...slots.hatchWatch); Wt.group.rotation.y = Math.PI * 0.85; tk.add(Wt.group);
-  return { tech: T, watch: Wt };
-}
-
+// v2 (Task 11): os dois são pessoas animadas do interior (interior.crew, coreografia em choreo.js); aqui só são indexados
 // ---------------------------------------------------------------- mergulhador (Task 9)
 function diverModel() {
   const outer = new THREE.Group(); outer.name = 'mergulhador'; outer.userData.actor = 'mergulhador';
@@ -474,10 +458,10 @@ export function people(tex = {}, { ship = null, interior = null } = {}) {
   const weld = ship ? weldScene(ship, hull) : null;
   const deck = ship ? deckScene(ship, hull) : null;
   const lift = mewp(ship || { userData: { hull } }); group.add(lift.group);
-  const crew = interior?.tank ? tankCrew(interior) : null;
+  const crew = interior?.crew ? { tech: interior.crew.tankTech, watch: interior.crew.hatchWatch } : null;
   const dv = diverModel(); group.add(dv.group);
   const at = { welder: weld?.welder.group, fireWatch: weld?.fireWatch.group, painter: lift.painter.group, tankTech: crew?.tech.group, hatchWatch: crew?.watch.group, diver: dv.group };
-  const rigs = { welder: weld?.welder, fireWatch: weld?.fireWatch, painter: lift.painter, tankTech: crew?.tech, hatchWatch: crew?.watch, diver: dv.person };
+  const rigs = { welder: weld?.welder, fireWatch: weld?.fireWatch, painter: lift.painter, tankTech: crew?.tech.rig, hatchWatch: crew?.watch.rig, diver: dv.person };
   let lastS = stateAt(0);
   function update(s) {
     lastS = s; const t = s.t;

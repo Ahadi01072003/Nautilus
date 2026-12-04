@@ -674,7 +674,401 @@ const buildInner = () => {
     .stand(64.0, 70, { face: bW([0.4, 0, 0]) });
   return { mecanico: A, 'mecanico-2': B2, eletricista: E };
 };
-const IN = buildInner();
+// =====================================================================================================================
+// SISTEMAS (Task 11, spec v2 §9.6 linhas 1.4 e 6.1–6.4): hidráulica, incêndio, tanque, ventilação e automação.
+// Referencial 'ship' (local do navio). systems.js desenha as unidades com estas constantes; interior.js põe as pessoas e o que
+// elas tocam (torquímetro, caneta de marcação, esguicho, mangueira, haste de fumaça, linha de vida, carrinho, filtros) lendo
+// hydAt, fireAt, tankAt, ahuAt e hmiAt — ferramenta, mão e peça concordam por construção.
+// =====================================================================================================================
+// trilha de quadros-chave: [[t, valor], ...] com transição suave entre chaves vizinhas (vetores ou números)
+const keyAt = (K, t) => {
+  if (t <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++) if (t <= K[i][0]) {
+    const k = smooth(range(t, K[i - 1][0], K[i][0])), a = K[i - 1][1], b = K[i][1];
+    return Array.isArray(a) ? L3(a, b, k) : lerp(a, b, k);
+  }
+  return K[K.length - 1][1];
+};
+const add3 = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+const norm3 = (v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const yawVec = (ry, [x, y, z]) => [x * Math.cos(ry) + z * Math.sin(ry), y, -x * Math.sin(ry) + z * Math.cos(ry)];   // direção do corpo → navio
+
+// ---------- 1.4 unidade hidráulica: flange cego de 8 parafusos M16 no ramal da unidade (face das porcas para −z) ----------
+export const HYD = { at: [-10, 0.4, -2], c: [-9.45, 1.72, -2.81], R: 0.105, face: -2.792, order: [0, 4, 2, 6, 1, 5, 3, 7],
+  gauge: [-9.45, 2.06, -2.62], stance: [-9.66, 0.4, -3.22] };
+const H_A = (k) => Math.PI / 8 + k * Math.PI / 4;
+export const nutOf = (k) => [HYD.c[0] + HYD.R * Math.cos(H_A(k)), HYD.c[1] + HYD.R * Math.sin(H_A(k)), HYD.c[2]];
+const H_S = HYD.order.map((k, j) => 63.5 + 0.22 * j);           // início de cada parafuso (torquímetro assentado)
+const H_ON = 0.11, H_LIFT = 0.035, PHI0 = 3.10, PHI1 = 3.55, BAR = 0.36, W_HEAD = 0.05;
+const M_ON = [0.17, 0.25];                                      // traço da caneta depois do aperto, no mesmo parafuso (o torquímetro já saiu dele)
+export const HYD_T = { pressure: [65.34, 65.72], rod: [65.45, 66.25], wrench: [63.2, 63.5, 65.17, 65.45], marker: [63.3, 63.55, 65.33, 65.6] };
+// marca de tinta: traço radial que atravessa a porca (face −2,81) e desce para a face do flange (−2,792)
+export function stripeTip(k, m) {
+  const r = HYD.R - 0.008 + 0.042 * m, a = H_A(k), z = lerp(HYD.c[2] - 0.0015, HYD.face - 0.0015, smooth(range(m, 0.47, 0.57)));
+  return [HYD.c[0] + r * Math.cos(a), HYD.c[1] + r * Math.sin(a), z];
+}
+const lifted = (p, d) => [p[0], p[1], p[2] - d];
+function hydWrench(t) {
+  const n = H_S.length;
+  let j = -1; for (let i = 0; i < n; i++) if (H_S[i] <= t) j = i;
+  let tip, phi = PHI0, bolt = -1;
+  if (j < 0) { const k0 = HYD.order[0]; tip = lifted(nutOf(k0), H_LIFT * (1 - smooth(range(t, H_S[0] - 0.03, H_S[0])))); }
+  else {
+    const s = H_S[j], k = HYD.order[j];
+    if (t <= s + H_ON) { tip = nutOf(k); bolt = k; phi = lerp(PHI0, PHI1, smooth(range(t, s + 0.01, s + 0.10))); }
+    else {
+      const nx = j < n - 1 ? HYD.order[j + 1] : k, s1 = j < n - 1 ? H_S[j + 1] : s + 0.6;
+      const up = smooth(range(t, s + H_ON, s + H_ON + 0.02)) * (1 - smooth(range(t, s1 - 0.03, s1)));
+      tip = lifted(L3(nutOf(k), nutOf(nx), smooth(range(t, s + H_ON + 0.02, s1 - 0.03))), H_LIFT * up);
+      phi = lerp(PHI1, PHI0, smooth(range(t, s + H_ON, s1 - 0.03)));
+    }
+  }
+  const head = lifted(tip, W_HEAD), grip = add3(head, [Math.cos(phi), Math.sin(phi), 0], BAR);
+  const W = HYD_T.wrench, w = smooth(range(t, W[0], W[1])) * (1 - smooth(range(t, W[2], W[3])));
+  return { bolt, tip, phi, head, grip, w, hand: lifted(grip, 0.03) };
+}
+const MS = H_S.map(s => s + M_ON[0]), ME = H_S.map(s => s + M_ON[1]);
+function hydMarker(t) {
+  const n = H_S.length, hov = (k) => lifted(stripeTip(k, 0), 0.03);
+  let j = -1; for (let i = 0; i < n; i++) if (MS[i] - 0.02 <= t) j = i;
+  let tip, bolt = -1;
+  if (j < 0) tip = hov(HYD.order[0]);
+  else {
+    const k = HYD.order[j];
+    if (t <= ME[j]) { tip = t < MS[j] ? L3(hov(k), stripeTip(k, 0), smooth(range(t, MS[j] - 0.02, MS[j]))) : stripeTip(k, smooth(range(t, MS[j], ME[j]))); }
+    else {
+      const nx = j < n - 1 ? HYD.order[j + 1] : k, m1 = j < n - 1 ? MS[j + 1] - 0.02 : ME[j] + 0.4;
+      const e = stripeTip(k, 1), up = lifted(e, 0.03 * smooth(range(t, ME[j], ME[j] + 0.02)));
+      tip = j < n - 1 ? L3(up, hov(nx), smooth(range(t, ME[j] + 0.02, m1))) : up;
+    }
+    if (t >= MS[j] - 0.01 && t <= ME[j] + 0.01) bolt = k;
+  }
+  const W = HYD_T.marker, w = smooth(range(t, W[0], W[1])) * (1 - smooth(range(t, W[2], W[3])));
+  return { bolt, tip, w, hand: [tip[0], tip[1] - 0.02, tip[2] - 0.12] };
+}
+export function hydAt(t) {
+  const torque = Array(8).fill(0), mark = Array(8).fill(0);
+  HYD.order.forEach((k, j) => { torque[k] = smooth(range(t, H_S[j] + 0.01, H_S[j] + 0.10)); mark[k] = smooth(range(t, MS[j], ME[j])); });
+  const pressure = smooth(range(t, ...HYD_T.pressure)), rod = smooth(range(t, ...HYD_T.rod));
+  return { torque, mark, wrench: hydWrench(t), marker: hydMarker(t), pressure, rod, boltsDone: torque.filter(v => v >= 1).length };
+}
+
+// ---------- 6.1 rede de incêndio: estação de mangueira (válvula angular, carretel) e detector de fumaça sob o convés ----------
+export const FIRE = { wheel: { c: [2.25, 1.55, 3.80], r: 0.1 }, reel: { c: [1.62, 1.58, 3.95], r: 0.25, face: 3.84 }, hose0: [1.80, 1.30, 3.80],
+  detector: [0.75, 2.88, 2.55], guide: [1.80, 1.36, 3.84] };
+export const FIRE_T = { pressure: [66.25, 67.3], pull: [66.4, 66.8], couple: [66.8, 67.15], valve: [67.4, 67.65], nozzle: [67.93, 68.0], mist: [68.0, 68.12, 68.75, 68.9],
+  raise: [66.1, 66.4], ext: [66.4, 67.2], smoke: [67.3, 67.4, 67.7, 67.8], detector: [67.9, 67.98], retract: [68.35, 68.95], lower: [68.95, 69.25] };
+const B_S1 = [1.95, 0.4, 3.42], B_S2 = [1.98, 0.4, 3.17], B_S3 = [2.02, 0.4, 3.40], B_S4 = [2.05, 0.4, 3.2], B_AIM = 1.8;
+const NZ_R = [-0.04, 1.08, 0.22], NOZ_AX = norm3([0.35, 0.1, 0.93]), NZ_L = add3(NZ_R, NOZ_AX, 0.12);
+const NZ_RA = [-0.07, 1.2, 0.24], NOZ_AXA = norm3([0.12, -0.05, 0.99]), NZ_LA = add3(NZ_RA, NOZ_AXA, 0.13);
+const NZ_RD = [-0.12, 0.98, 0.2], NOZ_AXD = norm3([0.2, -0.45, 0.87]), NZ_LD = add3(NZ_RD, NOZ_AXD, 0.12);
+const NOZ_CARRY = [0.23, 0.87, 0.07];                            // esguicho na mão esquerda, ao lado do quadril
+const rimOf = (th) => [FIRE.wheel.c[0] + FIRE.wheel.r * Math.cos(th), FIRE.wheel.c[1] + FIRE.wheel.r * Math.sin(th), FIRE.wheel.c[2]];
+const valveOf = (t) => smooth(range(t, ...FIRE_T.valve));
+const thetaOf = (t) => 2.6 - 1.8 * valveOf(t);
+const D_POS = [0.48, 0.4, 1.92], D_RY = 0.405, D_VERT = [-0.21, 0.87, 0.08];
+const D_G = [0.488, 1.56, 2.243], D_DIR = norm3([FIRE.detector[0] - D_G[0], FIRE.detector[1] - D_G[1], FIRE.detector[2] - D_G[2]]);
+const D_L0 = 0.95, D_L1 = D3(D_G, FIRE.detector);
+// mãos do brigadista: a esquerda traz o esguicho, a direita puxa a ponta da mangueira; acopla, abre o volante e mira
+function brigHands(t, c) {
+  const at = (p) => body(c.pos, c.ry, p), F = FIRE_T;
+  let r = null, wr = 0, l = null, wl = 1;
+  if (t >= 66.15) {
+    wr = smooth(range(t, 66.15, 66.38));
+    if (t < F.pull[0]) r = FIRE.hose0;
+    else if (t < F.pull[1]) r = L3(FIRE.hose0, at(NZ_R), smooth(range(t, ...F.pull)));
+    else if (t < 67.8) r = at(NZ_R);
+    else if (t < 69.0) r = L3(at(NZ_R), at(NZ_RA), smooth(range(t, 67.8, 68.0)));
+    else r = L3(at(NZ_RA), at(NZ_RD), smooth(range(t, 69.0, 69.4)));
+  }
+  if (t < F.couple[0]) l = at(NOZ_CARRY);
+  else if (t < 67.25) l = L3(at(NOZ_CARRY), at(NZ_L), smooth(range(t, F.couple[0], 67.0)));
+  else if (t < F.valve[0]) l = L3(at(NZ_L), lifted(rimOf(2.6), 0.03), smooth(range(t, 67.25, F.valve[0])));
+  else if (t < F.valve[1]) l = lifted(rimOf(thetaOf(t)), 0.03);
+  else if (t < 67.8) l = L3(lifted(rimOf(0.8), 0.03), at(NZ_L), smooth(range(t, F.valve[1], 67.8)));
+  else if (t < 69.0) l = L3(at(NZ_L), at(NZ_LA), smooth(range(t, 67.8, 68.0)));
+  else { l = at(NZ_LA); wl = 1 - smooth(range(t, 69.0, 69.3)); }   // solta a esquerda; o esguicho baixa na direita
+  return { hands: { l, r }, hw: { l: l ? wl : 0, r: r ? wr : 0 } };
+}
+// mãos do técnico do detector: haste de pé na direita → erguida até o detector com a esquerda no tubo → estende, fumaça, recolhe
+function detHands(t, c) {
+  const at = (p) => body(c.pos, c.ry, p), F = FIRE_T;
+  const up = smooth(range(t, ...F.raise)) * (1 - smooth(range(t, ...F.lower)));
+  const r = L3(at(D_VERT), D_G, up);
+  const dir = norm3(L3([0, 1, 0], D_DIR, up));
+  const wl = smooth(range(t, F.raise[0], F.raise[1] - 0.05)) * (1 - smooth(range(t, F.lower[0] - 0.05, F.lower[0] + 0.2)));
+  return { hands: { r, l: wl > 0 ? add3(r, dir, 0.26) : null }, hw: { r: 1, l: wl }, dir };
+}
+export function fireAt(t) {
+  const F = FIRE_T, b = IN.brigadista.at(t), d = IN['tecnico-detector'].at(t);
+  const B = brigHands(t, b), at = (p) => body(b.pos, b.ry, p);
+  const out = smooth(range(t, ...F.pull));
+  const end = t < F.pull[0] ? FIRE.hose0 : t < F.pull[1] ? L3(FIRE.hose0, at(NZ_R), out) : B.hands.r;
+  // eixo da ponta (direção do esguicho): pendente antes de puxar; na mão segue o corpo; mira; abaixa no fim
+  const ax = (v) => yawVec(b.ry, v);
+  const axis = t < F.pull[0] ? [0, -1, 0] : t < 67.8 ? ax(NOZ_AX) : t < 69.0 ? norm3(L3(ax(NOZ_AX), ax(NOZ_AXA), smooth(range(t, 67.8, 68.0)))) : norm3(L3(ax(NOZ_AXA), ax(NOZ_AXD), smooth(range(t, 69.0, 69.4))));
+  const coupled = t >= F.couple[1];
+  // esguicho: na mão esquerda (empunhadura 0,06 atrás do centro) até acoplar; depois, preso à ponta da mangueira
+  let noz;
+  if (t < F.couple[0]) noz = { pos: B.hands.l, axis: yawVec(b.ry, [0.1, -0.6, 0.8]), on: 'hand' };
+  else if (!coupled) { const k = smooth(range(t, F.couple[0], 67.0)); noz = { pos: L3(B.hands.l, add3(end, axis, 0.12), k), axis: norm3(L3(yawVec(b.ry, [0.1, -0.6, 0.8]), axis, k)), on: 'hand', twist: smooth(range(t, 67.0, F.couple[1])) }; }
+  else noz = { pos: add3(end, axis, 0.12), axis, on: 'hose', twist: 1 };
+  const nozzleOpen = smooth(range(t, ...F.nozzle)) * (1 - smooth(range(t, F.mist[2], F.mist[3])));
+  const mist = smooth(range(t, F.mist[0], F.mist[1])) * (1 - smooth(range(t, F.mist[2], F.mist[3])));
+  const D = detHands(t, d), len = D_L0 + (D_L1 - D_L0) * (smooth(range(t, ...F.ext)) - smooth(range(t, ...F.retract)));
+  const grip = D.hands.r;
+  return { pressure: smooth(range(t, ...F.pressure)), valve: valveOf(t), wheel: thetaOf(t) - 2.6, theta: thetaOf(t),
+    hose: { out, end, axis, fill: smooth(range(t, F.valve[0] + 0.05, F.valve[1] + 0.1)) }, nozzle: noz, coupled, nozzleOpen, mist,
+    smoke: smooth(range(t, F.smoke[0], F.smoke[1])) * (1 - smooth(range(t, F.smoke[2], F.smoke[3]))), detector: smooth(range(t, ...F.detector)),
+    pole: { grip, dir: D.dir, len, ext: len, cup: add3(grip, D.dir, len) } };
+}
+
+// ---------- 6.2 tanque: boca de visita, escada, tripé com guincho e linha de vida, painel de 4 gases ----------
+export const TANK = { at: [8, 0.4, -2], manhole: [7.2, 3.23, -2.6], ladder: [6.96, 0, -2.6], floor: 0.46, rails: [-2.78, -2.42], rungTop: 3.07, rungs: 9,
+  pulley: [7.2, 5.36, -2.6], head: [7.2, 5.43, -2.6], feet: [[7.75, 3.23, -1.647], [6.1, 3.23, -2.6], [7.75, 3.23, -3.553]],
+  winch: { at: [7.519, 4.154, -3.153], axis: [0.866, 0, 0.5], r: 0.12 }, hook0: [7.6, 4.42, -3.02], panel: [8.9, 3.23, -3.55],
+  checks: [69.9, 70.4, 70.9, 71.4], dring: [0, 1.31, -0.10], clip: 68.95 };
+TANK.winch.hub = add3(TANK.winch.at, TANK.winch.axis, 0.16);
+const TT_TS = [7.55, 3.23, -2.6], TT_RY = -Math.PI / 2, CLIMB_X = 7.26;
+const E1 = [0, 1, 0], E2 = [-0.5, 0, 0.866];                     // plano da manivela (perpendicular ao eixo do tambor)
+export const crankKnob = (psi) => add3(add3(add3(TANK.winch.hub, E1, TANK.winch.r * Math.cos(psi)), E2, TANK.winch.r * Math.sin(psi)), TANK.winch.axis, 0.07);
+const DR_TS = body(TT_TS, TT_RY, TANK.dring), LEN_CLIP = D3(TANK.pulley, DR_TS);
+const CRANK_K = 8;
+// vigia de frente para o guincho, olhando ao longo do eixo do tambor: a manivela gira no plano frontal dele, à direita do peito
+const V_RY = Math.atan2(-TANK.winch.axis[0], -TANK.winch.axis[2]), V_KC = add3(TANK.winch.hub, TANK.winch.axis, 0.07);
+const V_W = [V_KC[0] - 0.15 * Math.sin(V_RY) + 0.08 * Math.cos(V_RY), 3.23, V_KC[2] - 0.15 * Math.cos(V_RY) - 0.08 * Math.sin(V_RY)], V_C = [7.92, 3.23, -2.72];                                               // rad de manivela por metro pago (redução do guincho)
+function vigHands(t, c) {
+  let r = null, w = 0;
+  if (t >= 68.3 && t < 68.4) { r = TANK.hook0; w = smooth(range(t, 68.3, 68.4)); }
+  else if (t >= 68.4 && t < 69.1) { r = t < 68.5 ? TANK.hook0 : L3(TANK.hook0, DR_TS, smooth(range(t, 68.5, 68.9))); w = 1 - smooth(range(t, 68.95, 69.1)); }
+  else if (t >= 69.2 && t < 72.15) { r = crankKnob(crankAt(t)); w = smooth(range(t, 69.2, 69.33)) * (1 - smooth(range(t, 72.0, 72.15))); }
+  return { hands: { r }, hw: { r: r ? w : 0 } };
+}
+function crankAt(t) {
+  if (t < TANK.clip) return 0;
+  const te = IN['tecnico-tanque'].at(Math.min(t, 71.8));            // no fundo, o guincho para
+  return CRANK_K * Math.max(0, D3(TANK.pulley, body(te.pos, te.ry, TANK.dring)) - LEN_CLIP);
+}
+export function tankAt(t) {
+  const clipped = t >= TANK.clip, te = IN['tecnico-tanque'].at(t);
+  let bottom;
+  if (clipped) bottom = body(te.pos, te.ry, TANK.dring);
+  else if (t < 68.4) bottom = TANK.hook0;
+  else bottom = vigHands(t, IN['vigia-escotilha'].at(t)).hands.r || TANK.hook0;
+  const psi = crankAt(t);
+  return { clipped, line: { top: TANK.pulley, bottom, len: D3(TANK.pulley, bottom) }, hook: bottom, crank: psi, knob: crankKnob(psi),
+    checks: TANK.checks.reduce((a, c) => a + range(t, c, c + 0.12), 0) };
+}
+
+// ---------- 6.3 unidade de tratamento de ar: porta de acesso, filtro trocado com o carrinho ----------
+const AHU_AT = [22, 12.82, -2];
+const aW = (p) => [AHU_AT[0] + p[0], AHU_AT[1] + p[1], AHU_AT[2] + p[2]];
+const RYZ = (ry, rz, [x, y, z]) => { const cz = Math.cos(rz), sz = Math.sin(rz); const x1 = x * cz - y * sz, y1 = x * sz + y * cz; return [x1 * Math.cos(ry) + z * Math.sin(ry), y1, -x1 * Math.sin(ry) + z * Math.cos(ry)]; };
+export const AHU = { at: AHU_AT, slot: aW([-0.45, 0.95, -0.28]), panel: [0.05, 0.6, 0.6], door: { hinge: [-0.69, -0.61], w: 0.44, y: [0.62, 1.32], open: 1.45, handleY: 1.1 },
+  cart: { deck: 0.55, slotDx: 0.05, slotDz: 0.11, bar: 0.42, barY: 1.0, barHalf: 0.18, d: 0.76 },
+  // puxador da porta aberta a radianos (dobradiça na aresta de ré; abre para −z)
+  handleAt: (a) => aW([-0.69 + 0.40 * Math.cos(a) - 0.035 * Math.sin(a), 1.1, -0.61 - 0.40 * Math.sin(a) - 0.035 * Math.cos(a)]),
+  // pegas de um filtro { pos, ry, rz }: duas na aresta da frente (−z local) e duas na de cima
+  gripsOf: (f) => [[0, 0.18, -0.3], [0, -0.18, -0.3], [0, 0.3, 0.15], [0, 0.3, -0.15]].map(p => add3(f.pos, RYZ(f.ry || 0, f.rz || 0, p))) };
+// cada transferência UTA ↔ carrinho leva 0,7 s em velocidade uniforme pelo comprimento do arco (pico ≤ 2,7 m/s)
+export const AHU_T = { cartIn: [69.6, 71.6], step: [71.6, 71.8], door: [71.85, 72.1, 74.66, 74.9], pull: [72.3, 72.66], toCart: [72.66, 73.36], take: [73.36, 73.46],
+  fromCart: [73.46, 74.16], push: [74.16, 74.52], back: [74.9, 75.12], cartOut: [75.12, 77.0] };
+const U_PUSH = aW([-0.17, 0, -1.15]), U1 = aW([-0.15, 0, -0.92]), U2 = aW([-0.15, 0, -1.45]), U3 = aW([0.0, 0, -1.15]), U_START = aW([-2.77, 0, -1.15]), U_END = aW([2.2, 0, -1.15]);
+const doorOf = (t) => { const D = AHU_T.door; return AHU.door.open * (smooth(range(t, D[0], D[1])) - smooth(range(t, D[2], D[3]))); };
+const doorHand = (a) => add3(AHU.handleAt(a), [-Math.sin(a), 0, -Math.cos(a)], 0.03);
+// carrinho: centro e rumo; empurrado, fica 0,76 m à frente de quem empurra (barra a 0,34 m do peito)
+const CART_D = 0.76;
+const cartOf = (c) => ({ pos: [c.pos[0] + CART_D * Math.sin(c.ry), AHU_AT[1], c.pos[2] + CART_D * Math.cos(c.ry)], ry: c.ry });
+const cartGrips = (k) => [1, -1].map(s => add3(k.pos, yawVec(k.ry, [s * AHU.cart.barHalf, AHU.cart.barY, -AHU.cart.bar])));   // [esquerda, direita] de quem empurra
+const cartSlot = (k, s) => ({ pos: add3(k.pos, yawVec(k.ry, [-s * AHU.cart.slotDz, AHU.cart.deck + 0.3, AHU.cart.slotDx])), ry: k.ry, rz: 0 });   // s = +1: vaga A (direita), −1: vaga B (esquerda)
+const handOn = (f) => add3(AHU.gripsOf(f)[0], RYZ(f.ry || 0, f.rz || 0, [0, 0, 1]), -0.04);   // pulso 4 cm atrás da pega da frente
+const SLOT_F = { pos: AHU.slot, ry: 0, rz: 0 }, PRE_F = { pos: add3(AHU.slot, [0, 0, -0.65]), ry: 0, rz: 0 };
+const lerpF = (a, b, k) => ({ pos: L3(a.pos, b.pos, k), ry: lerp(a.ry, b.ry, k), rz: lerp(a.rz || 0, b.rz || 0, k) });
+// caminho suave por vários poses (Catmull-Rom na posição, linear por trecho no ângulo), u em [0, 1]
+function pathF(P, u) {
+  const n = P.length - 1, x = Math.min(n - 1e-9, Math.max(0, u * n)), i = Math.floor(x), f = x - i;
+  const p0 = P[Math.max(0, i - 1)].pos, p1 = P[i].pos, p2 = P[i + 1].pos, p3 = P[Math.min(n, i + 2)].pos;
+  const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (-a + 3 * b - 3 * c + d) * f * f * f);
+  return { pos: [0, 1, 2].map(j => cr(p0[j], p1[j], p2[j], p3[j])), ry: lerp(P[i].ry, P[i + 1].ry, f), rz: 0 };
+}
+// o mesmo caminho percorrido por comprimento de arco: velocidade proporcional a dk/dt, sem trancos entre trechos desiguais
+function arcF(P, n = 48) {
+  const S = [], acc = [0];
+  for (let i = 0; i <= n; i++) S.push(pathF(P, i / n));
+  for (let i = 1; i <= n; i++) acc.push(acc[i - 1] + D3(S[i - 1].pos, S[i].pos));
+  const L = acc[n];
+  return (k) => {
+    const s = clamp01(k) * L; let i = 0; while (i < n - 1 && acc[i + 1] < s) i++;
+    const f = acc[i + 1] > acc[i] ? (s - acc[i]) / (acc[i + 1] - acc[i]) : 0;
+    return { pos: L3(S[i].pos, S[i + 1].pos, f), ry: lerp(S[i].ry, S[i + 1].ry, f), rz: 0 };
+  };
+}
+let CART_PARK = null, ARC_OLD = null, ARC_NEW = null;
+function ahuState(t) {
+  const T = AHU_T, c = IN['tecnico-uta'].at(t);
+  if (!CART_PARK) {
+    CART_PARK = cartOf(IN['tecnico-uta'].at(T.cartIn[1]));
+    // sobe só o bastante para livrar os trilhos da vaga (0,12 m) e gira em torno do técnico, rente ao peito
+    const A = cartSlot(CART_PARK, 1), Bv = cartSlot(CART_PARK, -1), above = (f) => ({ ...f, pos: add3(f.pos, [0, 0.15, 0]) });
+    ARC_OLD = arcF([PRE_F, { pos: aW([0.1, 1.0, -0.92]), ry: Math.PI / 4, rz: 0 }, above(A), A]);
+    ARC_NEW = arcF([Bv, above(Bv), { pos: aW([0.08, 1.0, -0.94]), ry: Math.PI / 4, rz: 0 }, PRE_F]);
+  }
+  const pushing = t < T.cartIn[1] || t >= T.cartOut[0];
+  const cart = pushing ? cartOf(c) : CART_PARK;
+  let old, fresh;
+  if (t < T.pull[0]) old = { ...SLOT_F };
+  else if (t < T.pull[1]) old = lerpF(SLOT_F, PRE_F, trapU(range(t, ...T.pull), 0.3));
+  else if (t < T.toCart[1]) old = ARC_OLD(trapU(range(t, ...T.toCart), 0.25));
+  else old = { ...cartSlot(cart, 1), inCart: true };
+  if (t < T.fromCart[0]) fresh = { ...cartSlot(cart, -1), inCart: true };
+  else if (t < T.fromCart[1]) fresh = ARC_NEW(trapU(range(t, ...T.fromCart), 0.25));
+  else if (t < T.push[1]) fresh = lerpF(PRE_F, SLOT_F, trapU(range(t, ...T.push), 0.3));
+  else fresh = { ...SLOT_F };
+  return { c, cart, old, fresh, door: doorOf(t) };
+}
+const occ = (f) => 1 - clamp01(D3(f.pos, AHU.slot) / 0.6);
+function ahuHands(t, S) {
+  const T = AHU_T, g = cartGrips(S.cart), D = AHU_T.door;
+  let r = null, l = null, wr = 1, wl = 0;
+  const oldH = handOn(S.old), newH = handOn(S.fresh);
+  if (t < T.cartIn[1]) { l = g[0]; r = g[1]; wl = 1; }
+  else if (t < D[0]) { r = L3(g[1], doorHand(0), smooth(range(t, T.cartIn[1], D[0] - 0.02))); l = g[0]; wl = 1 - smooth(range(t, T.cartIn[1], T.cartIn[1] + 0.15)); }
+  else if (t < D[1]) r = doorHand(S.door);
+  else if (t < T.pull[0]) r = L3(doorHand(AHU.door.open), handOn(SLOT_F), smooth(range(t, D[1], T.pull[0])));
+  else if (t < T.take[0]) r = oldH;
+  else if (t < T.take[1]) r = L3(oldH, newH, smooth(range(t, ...T.take)));
+  else if (t < T.push[1]) r = newH;
+  else if (t < D[2]) r = L3(newH, doorHand(AHU.door.open), smooth(range(t, T.push[1], D[2])));
+  else if (t < D[3]) r = doorHand(S.door);
+  else if (t < T.cartOut[0]) { r = L3(doorHand(0), g[1], smooth(range(t, D[3], T.cartOut[0]))); l = g[0]; wl = smooth(range(t, T.back[0], T.cartOut[0])); }
+  else { l = g[0]; r = g[1]; wl = wr = 1 - smooth(range(t, T.cartOut[1], T.cartOut[1] + 0.3)); }
+  return { hands: { l, r }, hw: { l: l ? wl : 0, r: r ? wr : 0 } };
+}
+export function ahuAt(t) {
+  const S = ahuState(t), g = cartGrips(S.cart);
+  return { door: S.door, old: S.old, fresh: S.fresh, cart: { pos: S.cart.pos, ry: S.cart.ry, grips: g }, filterOut: 1 - Math.max(occ(S.old), occ(S.fresh)), fan: (9 * t) % TAU };
+}
+
+// ---------- 6.4 automação: console no passadiço, eletrocalha até os porões e a casa de ventilação, 8 sensores ----------
+export const HMI = { at: [38, 19.2, -2], seat: [38.25, 19.2, -2.5] };
+export const HMI_KEY = [38.25, 20.015, -2.24];
+const TN = { con: [38, 18.9, -2.0], a: [38, 18.9, 0.6], b: [30, 18.9, 0.6], br: [30, 15.0, 0.6], h: [30, 3.05, 0.6], fwd: [40, 3.05, 0.6], aft: [-44, 3.05, 0.6], ahu: [22, 15.0, 0.6] };
+const RUNS = { trunk: [TN.con, TN.a, TN.b, TN.br, TN.h], ahu: [TN.br, TN.ahu], fwd: [TN.h, TN.fwd], aft: [TN.h, [16, 3.05, 0.6], [-4, 3.05, 0.6], [-19.3, 3.05, 0.6], [-41, 3.05, 0.6], TN.aft] };
+const S_TRUNK_BR = D3(TN.con, TN.a) + D3(TN.a, TN.b) + D3(TN.b, TN.br), S_TRUNK_H = S_TRUNK_BR + D3(TN.br, TN.h);
+// sensores: posição, trecho da eletrocalha e a descida do cabo da calha até o sensor
+export const SENSORS = [
+  { id: 'proa', at: [40, 2.55, 0.6], run: 'fwd', drop: [] },
+  { id: 'uta', at: [22.5, 14.36, -1.75], run: 'ahu', drop: [[22.5, 15.0, -1.75]] },
+  { id: 'tanque', at: [9.6, 3.3, -1.0], run: 'aft', drop: [[9.6, 3.05, -0.2], [9.6, 3.3, -0.2]] },
+  { id: 'bombas', at: [-3, 1.88, -0.8], run: 'aft', drop: [[-3, 3.05, -0.8]] },
+  { id: 'hpu', at: [-10.45, 1.32, -2.3], run: 'aft', drop: [[-10.45, 3.05, -2.3]] },
+  { id: 'quadro', at: [-14.9, 2.55, -1.9], run: 'aft', drop: [[-14.9, 3.05, -1.9]] },
+  { id: 'motor', at: [-28, 2.2, -0.6], run: 'aft', drop: [[-28, 3.05, -0.6]] },
+  { id: 'leme', at: [-44, 2.55, 0.6], run: 'aft', drop: [] },
+];
+const tapOf = (s) => s.run === 'ahu' ? [s.at[0], TN.br[1], TN.br[2]] : [s.at[0], TN.h[1], TN.h[2]];
+const pathLen = (P) => P.slice(1).reduce((a, p, i) => a + D3(P[i], p), 0);
+export const TRAY = { nodes: TN, runs: RUNS, taps: SENSORS.map(tapOf), drops: SENSORS.map(s => [tapOf(s), ...s.drop, s.at]),
+  tapS: SENSORS.map(s => { const tp = tapOf(s); const base = s.run === 'ahu' ? S_TRUNK_BR + Math.abs(TN.br[0] - tp[0]) : S_TRUNK_H + Math.abs(TN.h[0] - tp[0]); return base + pathLen([tp, ...s.drop, s.at]); }),
+  speed: 105, trunkBr: S_TRUNK_BR, trunkH: S_TRUNK_H };
+export const HMI_T = { key: [75.95, 76.0, 76.05, 76.1], sig: 76.08 };
+export function hmiAt(t) {
+  const K = HMI_T.key, key = smooth(range(t, K[0], K[1])) * (1 - smooth(range(t, K[2], K[3])));
+  const s = Math.max(0, (t - HMI_T.sig) * TRAY.speed);               // frente do sinal (m de eletrocalha a partir do console)
+  const lit = TRAY.tapS.map(d => smooth(range(t, HMI_T.sig + d / TRAY.speed, HMI_T.sig + d / TRAY.speed + 0.08)));
+  return { key, s, lit, sensorsLit: lit.filter(v => v > 0.5).length };
+}
+function hmiHands(t, c) {
+  const at = (p) => body(c.pos, c.ry, p);
+  const sit = smooth(range(t, 75.7, 75.9)) * (1 - smooth(range(t, 77.6, 77.9)));
+  const press = smooth(range(t, HMI_T.key[0], HMI_T.key[1])) * (1 - smooth(range(t, HMI_T.key[2], HMI_T.key[3])));
+  const key = [HMI_KEY[0], HMI_KEY[1] + 0.02 - 0.012 * press, HMI_KEY[2] - 0.015];
+  const rest = at([-0.14, 0.86, 0.36]), r = t < 75.8 ? rest : t < HMI_T.key[0] ? L3(rest, key, smooth(range(t, 75.8, HMI_T.key[0]))) : t < 76.2 ? key : L3(key, rest, smooth(range(t, 76.2, 76.5)));
+  return { hands: { r, l: at([0.2, 0.84, 0.34]) }, hw: { r: sit, l: sit } };
+}
+
+// ---------- roteiros dos sistemas ----------
+const buildSystems = () => {
+  // 1.4: técnico chega pela proa com o torquímetro e a caneta, aperta em estrela, olha o manômetro e se afasta para ré
+  const HT = new Script('tecnico-hidraulica', 'ship', [-5.4, 0.4, -4.25], -Math.PI / 2);
+  HT.stand(0, 60.0, {})
+    .walk(60.0, 63.3, [[-7.0, 0.4, -4.0], [-8.6, 0.4, -3.6], HYD.stance], { face: 0.12 })
+    .stand(63.3, 65.5, { pose: 'work', face: 0.12 })
+    .stand(65.5, 66.0, { face: [HYD.gauge[0], 0.4, HYD.gauge[2]] })
+    .walk(66.0, 67.6, [[-10.4, 0.4, -3.5], [-11.0, 0.4, -2.95]], { face: [HYD.at[0], 0.4, HYD.at[2]] })
+    .stand(67.6, 90, { face: [HYD.at[0], 0.4, HYD.at[2]] });
+  // 6.1: brigadista chega com o esguicho, puxa a ponta da mangueira do carretel, acopla, abre o volante e mira a névoa
+  const BR = new Script('brigadista', 'ship', [-0.4, 0.4, 2.2], Math.PI / 2);
+  BR.stand(0, 63.8, {})
+    .walk(63.8, 66.15, [B_S1], { face: 0 })
+    .stand(66.15, FIRE_T.pull[0], { pose: 'lean', face: 0, blend: 0.25 })
+    .move(FIRE_T.pull[0], FIRE_T.pull[1], B_S2, { pose: 'idle', face: 0, blend: 0.35 })
+    .stand(FIRE_T.pull[1], FIRE_T.couple[1], { face: 0 })
+    .move(FIRE_T.couple[1], FIRE_T.valve[0], B_S3, { pose: 'idle', face: 0, blend: 0.2 })
+    .stand(FIRE_T.valve[0], 67.8, { face: 0 })
+    .move(67.8, 68.0, B_S4, { pose: 'idle', face: B_AIM, blend: 0.2 })
+    .stand(68.0, 90, { face: B_AIM });
+  // 6.1: técnico do detector chega com a haste de fumaça em pé, ergue até o detector, estende, testa, recolhe e abaixa
+  const DT = new Script('tecnico-detector', 'ship', [-1.6, 0.4, 0.9], 1.1);
+  DT.stand(0, 64.1, {})
+    .walk(64.1, 66.1, [D_POS], { face: D_RY })
+    .stand(66.1, 90, { face: D_RY });
+  // 6.2: técnico do tanque atravessa o teto do tanque, é preso à linha de vida, entra pela boca de visita e desce a escada
+  const climbU = (k) => (te, u) => (TANK.rungTop - lerp(TANK.rungTop, TANK.floor, k(u))) / 0.6;
+  const descK = (u) => trapU(u, 0.25);
+  const TT = new Script('tecnico-tanque', 'ship', [9.85, 3.23, -1.15], -2.0);
+  TT.stand(0, 66.5, {})
+    .walk(66.5, 68.55, [[8.6, 3.23, -2.0], TT_TS], { face: TT_RY })
+    .stand(68.55, 69.05, { face: TT_RY })
+    .move(69.05, 69.3, [7.30, 3.23, -2.6], { pose: 'idle', face: TT_RY, blend: 0.2 })
+    .move(69.3, 69.4, [CLIMB_X, TANK.rungTop, -2.6], { pose: 'climb', face: TT_RY, blend: 0.1, u: () => 0 })
+    .move(69.4, 71.8, [CLIMB_X, TANK.floor, -2.6], { pose: 'climb', face: TT_RY, blend: 0.01, k: (t) => descK(range(t, 69.4, 71.8)), u: climbU(descK) })
+    .move(71.8, 72.1, [7.6, TANK.floor, -2.6], { pose: 'idle', face: TT_RY, blend: 0.3 })
+    .stand(72.1, 90, { face: [8.6, 0.46, -2.0] });
+  // 6.2: vigia vai ao tripé, pega o gancho da linha, prende na argola dorsal do técnico e paga a linha na manivela do guincho
+  const VG = new Script('vigia-escotilha', 'ship', [9.95, 3.23, -0.95], -2.4);
+  VG.stand(0, 66.4, {})
+    .walk(66.4, 68.3, [[8.9, 3.23, -2.3], V_W], { face: V_RY })
+    .stand(68.3, 68.5, { face: TANK.hook0 })
+    .move(68.5, 68.8, V_C, { pose: 'idle', face: DR_TS, blend: 0.25 })
+    .stand(68.8, 68.95, { face: DR_TS })
+    .move(68.95, 69.25, V_W, { pose: 'idle', face: V_RY, blend: 0.25 })
+    .stand(69.25, 72.1, { pose: 'lean', face: V_RY, blend: 0.3 })
+    .stand(72.1, 90, { face: TANK.manhole });
+  // 6.3: técnico empurra o carrinho com o filtro novo, abre a porta, troca o filtro, fecha e leva o velho no carrinho
+  const T = AHU_T, UT = new Script('tecnico-uta', 'ship', U_START, Math.PI / 2);
+  UT.stand(0, T.cartIn[0], { face: Math.PI / 2 })
+    .walk(T.cartIn[0], T.cartIn[1], [U_PUSH], { face: Math.PI / 2 })
+    .move(T.step[0], T.step[1], U1, { pose: 'idle', face: 0, blend: 0.2 })
+    .stand(T.step[1], T.pull[0], { face: 0 })
+    .move(T.pull[0], T.pull[1], U2, { pose: 'idle', face: 0, blend: 0.2, k: (t) => trapU(range(t, ...T.pull), 0.3) })
+    .move(T.toCart[0], T.toCart[1], U3, { pose: 'lean', face: Math.PI / 2, blend: 0.3 })
+    .stand(T.toCart[1], T.fromCart[0], { pose: 'lean', blend: 0.01 })
+    .move(T.fromCart[0], T.fromCart[1], U2, { pose: 'idle', face: 0, blend: 0.3 })
+    .move(T.push[0], T.push[1], U1, { pose: 'idle', face: 0, blend: 0.01, k: (t) => trapU(range(t, ...T.push), 0.3) })
+    .stand(T.push[1], T.back[0], { face: 0 })
+    .move(T.back[0], T.back[1], U_PUSH, { pose: 'idle', face: Math.PI / 2, blend: 0.2 })
+    .walk(T.cartOut[0], T.cartOut[1], [U_END], { face: Math.PI / 2 })
+    .stand(T.cartOut[1], 90, { face: Math.PI / 2 });
+  // 6.4: operador chega ao console, senta e toca a tela; o sinal viaja pela eletrocalha
+  const OP = new Script('operador', 'ship', [36.4, 19.2, -3.9], 0.8);
+  OP.stand(0, 73.6, {})
+    .walk(73.6, 75.4, [[37.2, 19.2, -3.25], [37.8, 19.2, -2.6]], { face: Math.PI / 2 })
+    .move(75.45, 75.85, HMI.seat, { pose: 'seated', face: 0, blend: 0.4 })
+    .stand(75.85, 77.6, { pose: 'seated', blend: 0.01 })
+    .stand(77.6, 90, { pose: 'seated', blend: 0.01 });
+  return { 'tecnico-hidraulica': HT, brigadista: BR, 'tecnico-detector': DT, 'tecnico-tanque': TT, 'vigia-escotilha': VG, 'tecnico-uta': UT, operador: OP };
+};
+
+// mãos das pessoas dos sistemas, aplicadas em innerAt
+function systemsHands(t, o) {
+  const hy = hydAt(t), ht = o['tecnico-hidraulica'];
+  ht.hands = { r: hy.wrench.hand, l: hy.marker.hand }; ht.hw = { r: hy.wrench.w, l: hy.marker.w };
+  for (const [id, f] of [['brigadista', brigHands], ['tecnico-detector', detHands], ['vigia-escotilha', vigHands], ['operador', hmiHands]]) { const c = o[id], h = f(t, c); c.hands = h.hands; c.hw = h.hw; }
+  const ut = o['tecnico-uta'], uh = ahuHands(t, ahuState(t)); ut.hands = uh.hands; ut.hw = uh.hw;
+}
+
+const IN = { ...buildInner(), ...buildSystems() };
 export const INNER_IDS = Object.keys(IN);
 // mãos do eletricista: esquerda com a câmera (peito → mão → mira em cada varredura → peito); direita nos puxadores e no cadeado
 function elecHands(t, c) {
@@ -712,6 +1106,7 @@ export function innerAt(t) {
   }
   const e = o.eletricista, h = elecHands(t, e); e.hands = h.hands; e.hw = h.hw;
   e.camera = t >= 59.25 && t < 62.65 ? 'hand' : 'strap';
+  systemsHands(t, o);
   return o;
 }
 export function toolboxAt(t) {

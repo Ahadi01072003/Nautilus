@@ -286,6 +286,11 @@ const PPE = {
   diver: { suit: ['dry'], suitName: 'roupa-seca', head: 'diver', bailout: true, gear: ['cinto'] },
   lookout: { suit: ['orange'], helmet: 'yellow', gear: ['oculos', 'radio'] },
   crew: { suit: ['navy'], helmet: 'white', gear: ['colete'] },
+  // Task 11: espaço confinado (máscara facial inteira, lanterna, detector de 4 gases, cinto com argola dorsal),
+  // vigia da boca de visita (rádio e detector) e brigadista (roupa antichama com capacete)
+  confined: { suit: ['navy'], helmet: 'white', gear: ['respirador', 'lanterna', 'detector', 'cinto'], fullFace: true },
+  hatch: { suit: ['orange'], helmet: 'yellow', gear: ['radio', 'detector'] },
+  brigade: { suit: ['fr', 'frPants'], helmet: 'yellow', gear: ['oculos'] },
 };
 export const PPE_TYPES = Object.freeze(Object.keys(PPE));
 const IDLE = {
