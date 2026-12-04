@@ -128,10 +128,12 @@ async function scan({ t0 = 0, t1, fps = 30, frames = false, movers = false } = {
         prev.set(vis); perf.rest += performance.now() - q1;
         // objetos que andam (> 1 m) sem marca: posição no referencial do pai — quem muda a própria posição anda; peça articulada que só
         // gira numa junta (lanço do portaló, porta do caminhão) não anda, e um grupo que anda é apontado ele mesmo (os filhos saem da
-        // lista). Os filhos de uma pessoa (braços, pernas, peças na mão) não contam
+        // lista). Os filhos de uma pessoa ou de um equipamento marcado (braços, pernas, peças na mão; lança telescópica, haste de
+        // cilindro, garfos, cabos do guindaste) são articulação do portador, acompanhado ele mesmo; carga ou gancho que leva carga
+        // de um lugar a outro recebe marca própria
         if (movers && i % fps === 0) scene.traverse(o => {
           if (!o.parent || o.isCamera || o.isLight || exempt(o) || tagOf(o)) return;   // a própria cena não tem referencial
-          const c = carrierOf(o); if (c?.userData.actor) return;
+          if (carrierOf(o)) return;
           const p = o.getWorldPosition(new THREE.Vector3()); o.parent.worldToLocal(p);
           const p0 = local0.get(o); if (!p0) { local0.set(o, p); return; }
           const d = p.distanceTo(p0); if (d > 1 && (moved.get(o) || 0) < d) moved.set(o, d);

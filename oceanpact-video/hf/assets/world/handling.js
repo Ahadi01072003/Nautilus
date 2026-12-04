@@ -56,7 +56,7 @@ export function handling(tex = {}, opts = {}) {
   };
 
   // ---- 4.1 içamento ----
-  const E = CARGO.equip, winch = deckWinch(); group.add(winch);
+  const E = CARGO.equip, winch = deckWinch(); winch.userData.prop = 'guincho-carga'; winch.userData.vmax = 3; group.add(winch);
   const sling = slingSet(WINCH_PADEYES, E.size[1]); winch.add(sling.group);
   const REST = E.size[1] + 0.06;   // anel deitado sobre o protetor (restH do diretor)
   const zc = [-4.8, 28.2], zr = 4.2;   // círculo de área isolada em volta do ponto de pega, até 0,6 m da beira do cais
@@ -75,8 +75,8 @@ export function handling(tex = {}, opts = {}) {
   const cPlan = new THREE.Color(HANDLING_COLORS.plan), cOk = new THREE.Color(HANDLING_COLORS.ok), cTmp = new THREE.Color();
 
   // ---- 4.3 módulo de 20 pés na reach stacker ----
-  const module = containerModule(); group.add(module);
-  const stacker = reachStacker(STACKER, { operator: seatedOperator({ helmet: 'white', actor: 'operador-reach' }) }); group.add(stacker.group);
+  const module = containerModule(); module.userData.prop = 'modulo-20pes'; module.userData.vmax = 4; group.add(module);
+  const stacker = reachStacker(STACKER, { operator: seatedOperator({ helmet: 'white', actor: 'operador-reach' }) }); stacker.group.userData.prop = 'reach-stacker'; stacker.group.userData.vmax = 5; group.add(stacker.group);
   const zone43 = fx.perimeter(roundRect(-16, -0.6, 15.5, 23.6, 1.2), HANDLING_COLORS.zone, { y: Y0 + 0.03, width: 0.14 }); group.add(zone43.group);
   const cones43 = [[-16.35, 15.2], [-16.35, 23.9], [-8.5, 15.15], [-8.5, 23.95], [-0.95, 15.15], [-0.95, 23.95]].map(([x, z]) => { const c = trafficCone(); c.position.set(x, Y0, z); group.add(c); return c; });
   const B = STACKER.box, modPts = [];
@@ -84,8 +84,8 @@ export function handling(tex = {}, opts = {}) {
   const modPath = fx.flowLine(modPts, HANDLING_COLORS.plan, { width: 0.05, pulses: 5, speed: 1.0, glow: 2.4 }); group.add(modPath.group);
 
   // ---- 4.4 empilhadeira com o palete de sobressalentes ----
-  const fork = forkliftTruck({ operator: seatedOperator({ helmet: 'yellow', actor: 'operador-empilhadeira' }) }); group.add(fork.group);
-  const pallet = sparesPallet(); group.add(pallet);
+  const fork = forkliftTruck({ operator: seatedOperator({ helmet: 'yellow', actor: 'operador-empilhadeira' }) }); fork.group.userData.prop = 'empilhadeira'; fork.group.userData.vmax = 4; group.add(fork.group);
+  const pallet = sparesPallet(); pallet.userData.prop = 'palete'; pallet.userData.vmax = 4; group.add(pallet);
 
   let last = null;
   function update(s) {

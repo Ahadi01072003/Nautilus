@@ -267,7 +267,7 @@ function mewp(ship) {
   const secs = [[0.34, 0.38, 2.3], [0.27, 0.31, 2.3], [0.21, 0.25, 2.3]].map(([w, h, L]) => { const m = mesh(new THREE.BoxGeometry(w, h, L).translate(0, 0, L / 2), yel, 'lanca'); root.add(m); return m; });
   const cyl = mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5), steel, 'lanca'); root.add(cyl);
   // cesto: piso 0,8 × 1,8, corrimão a 1,1 m, travessa intermediária, rodapé, caixa de comando e ponto de ancoragem
-  const basket = new THREE.Group(); root.add(basket);
+  const basket = new THREE.Group(); basket.name = 'cesto'; basket.userData.prop = 'plataforma-cesto'; basket.userData.vmax = 1.5; root.add(basket);
   const rail = K.mat(0xe0a21a, { rough: 0.45, metal: 0.3 });
   const posts = [[0, -0.9], [0, 0.9], [0.8, -0.9], [0.8, 0.9], [0.8, 0], [0, 0]];
   basket.add(mesh(new THREE.BoxGeometry(0.8, 0.05, 1.8).translate(0.4, 0.025, 0), K.mat(0x3a3f44, { rough: 0.8, metal: 0.4 }), 'cesto'));
@@ -349,7 +349,7 @@ function deckScene(ship, hull) {
     const i0 = [0, 1, 2].find(i => Math.abs(n.getComponent(i)) > 0.5), i1 = (i0 + 1) % 3, i2 = (i0 + 2) % 3, ax = (i) => V().setComponent(i, 1);
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), neon);   // base (a1, a2, n) destra: plano perpendicular ao eixo da varredura
     sheet.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax(i1), ax(i2), ax(i0))); sheet.scale.set(box.s[i1] + 0.12, box.s[i2] + 0.12, 1);
-    sheet.renderOrder = 4; sheet.visible = false; sheet.userData.noEdges = true; g.add(sheet);
+    sheet.renderOrder = 4; sheet.visible = false; sheet.userData.noEdges = true; sheet.userData.fx = true; g.add(sheet);
     items.push({ id, n, c, e, t0, t1, planes, wg, fg, sheet, k: 0 });
   };
   const rustT = (c) => K.mat(c, { tri: 'painted', triScale: 2.2, aS: 0.95, nS: 1.5, rough: 0.95, metal: 0.25 });

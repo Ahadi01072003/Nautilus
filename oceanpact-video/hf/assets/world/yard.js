@@ -235,7 +235,7 @@ export function yard(tex = {}) {
   const mastLights = masts.map(m => { const l = new THREE.PointLight(0xffe2b8, 0, 90, 1.6); l.position.set(m.position.x + 4, Y0 + 29, m.position.z); group.add(l); return l; });
   // guindaste treliçado sobre esteiras, estacionado de frente para o cais
   const crane = crawlerCrane({ rig: 'none' });   // a lingada do 4.1 é desenhada em handling.js (segue a carga)
-  crane.group.position.set(...CRANE.pos); group.add(crane.group);
+  crane.group.position.set(...CRANE.pos); crane.group.userData.prop = 'guindaste'; crane.group.userData.vmax = 1; group.add(crane.group);
 
   function update(s) {
     updateFenders(s);

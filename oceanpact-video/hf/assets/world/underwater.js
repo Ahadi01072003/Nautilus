@@ -523,10 +523,10 @@ export function underwater(tex = {}, { ship, diver = null, diverRig = null } = {
   const LENS_WIN = [[rel('surface', 0.42), rel('surface', 1.75)], [rel('s2.2', 0.53), rel('s2.2', 1.17)], [rel('s2.2', 4.92), rel('s2.2', 4.96)]];
 
   // ---- ROV (frente = +z local): flutuador, placas, propulsores vetorizados, domo da câmera, faróis, laser, manipulador
-  const rov = rovModel(); group.add(rov.group);
+  const rov = rovModel(); rov.group.userData.prop = 'rov'; rov.group.userData.vmax = 2; group.add(rov.group);
   const rovSpot = new THREE.SpotLight(0xdff4ff, 0, 16, 0.55, 0.6, 1.6); rovSpot.position.set(0, 0.06, 0.55); rov.group.add(rovSpot, rovSpot.target); rovSpot.target.position.set(0, -0.3, 6);
   const tether = mesh(new THREE.BufferGeometry(), MAT.tether(), 'cabo-rov', false); tether.visible = false; group.add(tether);
-  const float = mesh(new THREE.SphereGeometry(0.22, 14, 10).scale(1, 0.6, 1), MAT.tether(), 'boia-cabo'); float.visible = false; group.add(float);
+  const float = mesh(new THREE.SphereGeometry(0.22, 14, 10).scale(1, 0.6, 1), MAT.tether(), 'boia-cabo'); float.visible = false; float.userData.prop = 'boia-cabo'; float.userData.vmax = 2; group.add(float);
   const laserG = new THREE.BufferGeometry(); laserG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
   const laser = new THREE.Mesh(laserG, new THREE.MeshBasicMaterial({ color: hot(0x39ff7a, 2.2), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   laser.name = 'laser-rov'; laser.frustumCulled = false; laser.visible = false; group.add(laser);

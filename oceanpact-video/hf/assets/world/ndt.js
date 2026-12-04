@@ -447,7 +447,7 @@ export function ndt(tex = {}, opts = {}) {
   const DV = [V(-7.9, 8.65, -4.9), V(-7.9, 12.75, -4.6), V(-7.9, 13.05, -7.0), V(-7.61, 12.15, -7.0)], DR = [0.3, 0.26, 0.065];
   const dLen = DV.slice(1).map((p, i) => p.distanceTo(DV[i])), dTot = dLen.reduce((a, b) => a + b, 0);
   const davitAt = (u) => { let d = u * dTot; for (let i = 0; i < 3; i++) { if (d <= dLen[i] || i === 2) { const k = Math.min(1, d / dLen[i]); return { p: DV[i].clone().lerp(DV[i + 1], k), seg: i, dir: DV[i + 1].clone().sub(DV[i]).normalize() }; } d -= dLen[i]; } };
-  const ringM = glowMat(NEON, 3.2), ring = mk(new THREE.TorusGeometry(1, 0.03, 6, 48), ringM, 'anel-varredura', false); ring.renderOrder = 6; s54.add(ring);
+  const ringM = glowMat(NEON, 3.2), ring = mk(new THREE.TorusGeometry(1, 0.03, 6, 48), ringM, 'anel-varredura', false); ring.renderOrder = 6; ring.userData.fx = true; s54.add(ring);
   const ringHalo = mk(new THREE.TorusGeometry(1, 0.1, 6, 48), glowMat(NEON, 0.8, { opacity: 0.35 }), 'anel-varredura-halo', false); ring.add(ringHalo);
   const OFF = [V(-0.215, 0, 0), V(-0.215, 0, 0), V(-0.14, 0, 0), V(-0.04, 0, 0)];   // trilha na face de ré (lado da câmera)
   const trailPts = [DV[0].clone().add(OFF[0]), DV[0].clone().lerp(DV[1], 0.5).add(OFF[0]), DV[1].clone().add(OFF[1]), DV[1].clone().lerp(DV[2], 0.5).add(OFF[2]), DV[2].clone().add(OFF[2]), DV[3].clone().add(OFF[3])].map(v => v.toArray());
