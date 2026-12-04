@@ -14,6 +14,8 @@ const wrap = (fx) => ({ ...fx, set: ({ u = 1, t = 0 } = {}) => { fx.update(u, t)
 // ---------- partículas suaves (pontos com tamanho e alfa por vértice; disco suave ou anel de bolha) ----------
 // O tamanho é em metros: o mundo chama setPointScale(alturaDoViewport / (2·tan(fov/2))) a cada quadro.
 const POINT_MATS = [];
+// efeito de luz/partícula: fora do portão "nada do nada" (tools/gradual_scan.cjs), que acompanha só malhas sólidas
+const fxGroup = () => { const g = new THREE.Group(); g.userData.fx = true; return g; };
 export function setPointScale(px) { for (const m of POINT_MATS) m.uniforms.uScale.value = px; }
 // materiais de pontos de outros módulos (ex.: partículas do subaquático) recebem a mesma escala em metros
 export function trackPoints(m) { POINT_MATS.push(m); return m; }
@@ -59,7 +61,7 @@ export function sparks({ seed = 1, rate = 1, color = 0xff6a1a, origin = [0, 1, 0
     const v = d.clone().multiplyScalar(Math.cos(ph)).addScaledVector(b1, Math.sin(ph) * Math.cos(th)).addScaledVector(b2, Math.sin(ph) * Math.sin(th)).multiplyScalar(s);
     P.push({ v, life: 0.35 + 0.75 * R(), period: 0.6 + 0.9 * R(), phase: R() * 10, hue: R() });
   }
-  const group = new THREE.Group(), o = new THREE.Vector3(...origin), G = 9.81;
+  const group = fxGroup(), o = new THREE.Vector3(...origin), G = 9.81;
   const heads = softPoints(count, hot(0xffb468, 3.2)); group.add(heads);
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 6), 3));
   tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 6), 3));
@@ -102,7 +104,7 @@ export function sparks({ seed = 1, rate = 1, color = 0xff6a1a, origin = [0, 1, 0
 export function paintMist({ seed = 2, origin = [0, 0, 0], dir = [1, 0, 0], color = 0xdfe7ea, count = 260, length = 1.6, spread = 0.5 } = {}) {
   const R = K.rng(seed), P = [];
   for (let i = 0; i < count; i++) P.push({ phase: R(), life: 0.5 + 0.5 * R(), j: [R() * 2 - 1, R() * 2 - 1], drift: R() });
-  const group = new THREE.Group(), pts = softPoints(count, new THREE.Color(color).multiplyScalar(0.9), { additive: false }); group.add(pts);
+  const group = fxGroup(), pts = softPoints(count, new THREE.Color(color).multiplyScalar(0.9), { additive: false }); group.add(pts);
   const o = new THREE.Vector3(...origin), d = new THREE.Vector3(...dir).normalize();
   const s1 = new THREE.Vector3(0, 1, 0).cross(d); if (s1.lengthSq() < 1e-4) s1.set(1, 0, 0); s1.normalize(); const s2 = new THREE.Vector3().crossVectors(d, s1);
   const update = (u, t) => {
@@ -123,7 +125,7 @@ export function paintMist({ seed = 2, origin = [0, 0, 0], dir = [1, 0, 0], color
 export function bubbles({ seed = 3, origin = [0, -5, 0], count = 90, rise = 1.1, wobble = 0.12, surfaceY = 0, rate = 1 } = {}) {
   const R = K.rng(seed), P = [];
   for (let i = 0; i < count; i++) P.push({ phase: R() * 20, sp: rise * (0.7 + 0.6 * R()), f: 2 + 3 * R(), r0: 0.012 + 0.03 * R(), off: [R() - 0.5, R() - 0.5] });
-  const group = new THREE.Group(), pts = softPoints(count, hot(0xcfefff, 1.6), { additive: true, ring: 1 }); group.add(pts);
+  const group = fxGroup(), pts = softPoints(count, hot(0xcfefff, 1.6), { additive: true, ring: 1 }); group.add(pts);
   const o = new THREE.Vector3(...origin), H = Math.max(0.5, surfaceY - o.y);
   const update = (u, t) => {
     const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
@@ -146,7 +148,7 @@ export function bubbles({ seed = 3, origin = [0, -5, 0], count = 90, rise = 1.1,
 export function smoke({ seed = 5, origins = [[0, 0, 0]], dir = [-1, 0.4, 0], speed = 2.2, rise = 1.4, drift = [0, 0, 1.2], rate = 4, life = 7,
   size0 = 0.7, size1 = 6, color = 0x5d5a56, alpha = 0.55, emit = () => true } = {}) {
   const N = Math.ceil(life * rate), n = origins.length * N;
-  const group = new THREE.Group(), pts = softPoints(n, new THREE.Color(color), { additive: false }); group.add(pts);
+  const group = fxGroup(), pts = softPoints(n, new THREE.Color(color), { additive: false }); group.add(pts);
   const d = new THREE.Vector3(...dir).normalize();
   const update = (u, t) => {
     const pp = pts.geometry.attributes.position.array, ps = pts.geometry.attributes.aSize.array, pa = pts.geometry.attributes.aAlpha.array;
@@ -176,7 +178,7 @@ export function smoke({ seed = 5, origins = [[0, 0, 0]], dir = [-1, 0.4, 0], spe
 // Cada partícula tem fase fixa (semente) e anda com velocidade constante; espalhamento radial fixo em torno da curva.
 export function stream(points, { seed = 7, color = 0xe8f6ff, count = 120, speed = 2.4, spread = 0.12, size = 0.07, alpha = 0.8 } = {}) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, 'centripetal');
-  const L = curve.getLength(), group = new THREE.Group(), pts = softPoints(count, hot(color, 1.6)); group.add(pts);
+  const L = curve.getLength(), group = fxGroup(), pts = softPoints(count, hot(color, 1.6)); group.add(pts);
   const P = Array.from({ length: count }, (_, i) => ({ ph: hash(i * 3.7 + seed), a: hash(i * 5.3 + seed * 2) * TAU, r: Math.sqrt(hash(i * 7.1 + seed * 3)) * spread, k: 0.75 + 0.5 * hash(i * 1.9 + seed) }));
   const v = new THREE.Vector3(), tg = new THREE.Vector3(), n1 = new THREE.Vector3(), n2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const update = (u, t) => {
@@ -214,7 +216,7 @@ const FLOW_FS = CLIP_FS + `uniform vec3 uColor; uniform float uFill, uT, uPulses
 export function flowLine(points, color, { width = 0.07, speed = 0.9, pulses = 4, glow = 3.2 } = {}) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, 'centripetal');
   const L = curve.getLength(), seg = Math.max(16, Math.ceil(L * 3));
-  const group = new THREE.Group();
+  const group = fxGroup();
   const mk = (r, a, k) => {
     const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: hot(color, k) }, uFill: { value: 0 }, uT: { value: 0 }, uPulses: { value: pulses * L / 20 }, uAlpha: { value: a } },
       vertexShader: FLOW_VS, fragmentShader: FLOW_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, clipping: true });
@@ -257,7 +259,7 @@ export function perimeter(shape, color = 0xff6a1a, { width = 0.16, y = 0.03, fil
   const sh = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
   const fm = new THREE.MeshBasicMaterial({ color: hot(color, 1.2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
   const area = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), fm); area.position.y = y - 0.005; area.renderOrder = 2; area.userData.open = true;   // preenchimento plano da zona: decalque, não sólido
-  const group = new THREE.Group(); group.add(area, line);
+  const group = fxGroup(); group.add(area, line);
   const update = (u, t) => {
     m.uniforms.uReveal.value = K.smooth(K.range(u, 0, 0.7)) * 1.001; m.uniforms.uT.value = t * 0.8; m.uniforms.uAlpha.value = K.smooth(K.range(u, 0, 0.3));
     fm.opacity = fill * K.smooth(K.range(u, 0.5, 1)) * (0.8 + 0.2 * Math.sin(t * 3));
@@ -311,7 +313,7 @@ function glowTex() {
 export function glowSprite(color = 0xff6a1a, size = 1) {
   const m = new THREE.SpriteMaterial({ map: glowTex(), color: hot(color, 4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const s = new THREE.Sprite(m); s.scale.setScalar(size); s.renderOrder = 6;
-  const group = new THREE.Group(); group.add(s);
+  const group = fxGroup(); group.add(s);
   const update = (u) => { m.opacity = u; s.scale.setScalar(size * (0.6 + 0.4 * u)); group.visible = u > 0.001; };
   update(0, 0);
   return wrap({ group, update });

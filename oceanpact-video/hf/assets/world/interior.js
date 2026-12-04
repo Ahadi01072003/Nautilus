@@ -536,8 +536,8 @@ export function interior(tex = {}, opts = {}) {
   const hm = hmi(M); place('hmi', hm.group, L('bridge'), 0, L('bridge')[1] - 0.8);
 
   // personagens-base no tanque (kit); a Task 8 troca por técnico com EPI completo e vigia (people.at.tankTech/hatchWatch)
-  const tech = worker(Math.PI); tech.position.set(...tk.slots.tankTech); tk.group.add(tech);
-  const watch = worker(Math.PI * 0.85); watch.position.set(...tk.slots.hatchWatch); tk.group.add(watch);
+  const tech = worker(Math.PI, 'tanque-tecnico-base'); tech.position.set(...tk.slots.tankTech); tk.group.add(tech);
+  const watch = worker(Math.PI * 0.85, 'tanque-vigia-base'); watch.position.set(...tk.slots.hatchWatch); tk.group.add(watch);
   tk.det.group.position.set(tk.slots.tankTech[0], tk.slots.tankTech[1] + 1.25, tk.slots.tankTech[2] - 0.16);
 
   // linhas de luz (cores: neon do raio-X nos sistemas; vermelho na rede de incêndio; laranja na segurança)

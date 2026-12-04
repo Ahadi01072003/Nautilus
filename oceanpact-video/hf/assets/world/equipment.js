@@ -947,8 +947,8 @@ export function excavatorShear() {
 // operário com EPI (v2, Task 5): a pessoa articulada de figure.js — tripulante com macacão de faixas refletivas, colete,
 // capacete branco, luvas e botas (~1,75 m, malhas fechadas). Origem nos pés, olhando para +z girado de rot.
 // =====================================================================================================
-export function worker(rot = 0) {
-  const p = person({ ppe: 'crew', seed: 7 });
+export function worker(rot = 0, actor = null) {
+  const p = person({ ppe: 'crew', seed: 7, actor });
   p.group.rotation.y = rot; p.group.name = 'operario';
   return p.group;
 }

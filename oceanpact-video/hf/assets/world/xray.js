@@ -124,7 +124,7 @@ export function xray(ship, { interior: inner = null } = {}) {
     innerDraw.push(o);
   });
 
-  const sheet = scanSheet(), group = new THREE.Group(); group.name = 'raioX'; group.add(sheet);
+  const sheet = scanSheet(), group = new THREE.Group(); group.name = 'raioX'; group.add(sheet); sheet.userData.fx = true;   // plano de varredura: luz, fora do portão "nada do nada"
   const BELOW = -0.6, sc = new THREE.Vector3(), nW = new THREE.Vector3(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);   // abaixo da linha d'água a água esconde
   let last = {};
   // quem desenha um ponto local do navio (status e teste): real, longe, linhas, interior

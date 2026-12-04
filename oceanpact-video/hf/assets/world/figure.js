@@ -123,7 +123,7 @@ export function ik(A, C, l1, l2, pole) {
 
 // ---------------------------------------------------------------- figura articulada
 export function figure(o = {}) {
-  const group = new THREE.Group();
+  const group = new THREE.Group(); group.userData.figure = true; if (o.actor) group.userData.actor = o.actor;   // portão "nada do nada" (spec §9.6)
   const body = new THREE.Group(); body.name = 'tronco'; group.add(body);
   const head = new THREE.Group(); head.name = 'cabeca'; head.position.set(0, 0.58, 0); body.add(head);
   const top = o.suit?.top || MAT.orange(), bottom = o.suit?.bottom || top, suitName = o.suitName || 'macacao';
@@ -327,14 +327,14 @@ export const POSES = {
 };
 const CYCLIC = new Set(['idle', 'walk', 'work']);
 // mistura de duas poses (vetores por lerp, ângulos por lerp; direções do pé renormalizadas no setPose)
-function blend(a, b, w) {
+export function blend(a, b, w) {
   const mix = (x, y) => Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * w) : typeof x === 'number' ? x + (y - x) * w : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).map(k => [k, mix(x[k], y?.[k] ?? x[k])])) : x;
   return mix(a, b);
 }
-export function person({ ppe = 'crew', seed = 0 } = {}) {
+export function person({ ppe = 'crew', seed = 0, actor = null } = {}) {
   const cfg = PPE[ppe]; if (!cfg) throw new Error(`EPI desconhecido: ${ppe}`);
   const h = (n) => { const s = Math.sin((seed + 1) * 127.1 + n * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const rig = figure({ ...cfg, suit: { top: MAT[cfg.suit[0]](), bottom: MAT[cfg.suit[1] || cfg.suit[0]]() }, skin: SKINS[Math.floor(h(1) * SKINS.length)] });
+  const rig = figure({ ...cfg, actor, suit: { top: MAT[cfg.suit[0]](), bottom: MAT[cfg.suit[1] || cfg.suit[0]]() }, skin: SKINS[Math.floor(h(1) * SKINS.length)] });
   const group = rig.group; group.name = 'pessoa-' + ppe;
   group.scale.setScalar(0.98 + 0.04 * h(2));
   const pose = (name = 'idle', u = 0) => {

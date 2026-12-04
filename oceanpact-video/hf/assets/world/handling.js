@@ -76,7 +76,7 @@ export function handling(tex = {}, opts = {}) {
 
   // ---- 4.3 módulo de 20 pés na reach stacker ----
   const module = containerModule(); group.add(module);
-  const stacker = reachStacker(STACKER, { operator: seatedOperator({ helmet: 'white' }) }); group.add(stacker.group);
+  const stacker = reachStacker(STACKER, { operator: seatedOperator({ helmet: 'white', actor: 'operador-reach' }) }); group.add(stacker.group);
   const zone43 = fx.perimeter(roundRect(-16, -0.6, 15.5, 23.6, 1.2), HANDLING_COLORS.zone, { y: Y0 + 0.03, width: 0.14 }); group.add(zone43.group);
   const cones43 = [[-16.35, 15.2], [-16.35, 23.9], [-8.5, 15.15], [-8.5, 23.95], [-0.95, 15.15], [-0.95, 23.95]].map(([x, z]) => { const c = trafficCone(); c.position.set(x, Y0, z); group.add(c); return c; });
   const B = STACKER.box, modPts = [];
@@ -84,7 +84,7 @@ export function handling(tex = {}, opts = {}) {
   const modPath = fx.flowLine(modPts, HANDLING_COLORS.plan, { width: 0.05, pulses: 5, speed: 1.0, glow: 2.4 }); group.add(modPath.group);
 
   // ---- 4.4 empilhadeira com o palete de sobressalentes ----
-  const fork = forkliftTruck({ operator: seatedOperator({ helmet: 'yellow' }) }); group.add(fork.group);
+  const fork = forkliftTruck({ operator: seatedOperator({ helmet: 'yellow', actor: 'operador-empilhadeira' }) }); group.add(fork.group);
   const pallet = sparesPallet(); group.add(pallet);
 
   let last = null;
